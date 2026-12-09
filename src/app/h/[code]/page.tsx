@@ -206,7 +206,6 @@ async function buildDynamicStoryResolution(
         };
       }
 
-      const needsSignedUrl = hasPin || moment.kind === "SEALED";
       const photo = moment.media.find((m) => m.kind === "PHOTO" || !m.kind);
       const avMedia = moment.media.find(
         (m) => m.kind === "AUDIO" || m.kind === "VIDEO"
@@ -214,12 +213,10 @@ async function buildDynamicStoryResolution(
 
       let photoUrl: string | null = null;
       if (photo) {
-        photoUrl = needsSignedUrl
-          ? await storage.getSignedReadUrl(
-              photo.storageKey,
-              SIGNED_READ_TTL_SECONDS
-            )
-          : storage.getPublicUrl(photo.storageKey);
+        photoUrl = await storage.getSignedReadUrl(
+          photo.storageKey,
+          SIGNED_READ_TTL_SECONDS
+        );
       }
 
       let mediaKind: "AUDIO" | "VIDEO" | null = null;
@@ -253,12 +250,10 @@ async function buildDynamicStoryResolution(
   const galleryPhotos: StoryViewPhoto[] = await Promise.all(
     galleryPhotoMedia.map(async (photo) => ({
       id: photo.id,
-      url: hasPin
-        ? await storage.getSignedReadUrl(
-            photo.storageKey,
-            SIGNED_READ_TTL_SECONDS
-          )
-        : storage.getPublicUrl(photo.storageKey),
+      url: await storage.getSignedReadUrl(
+        photo.storageKey,
+        SIGNED_READ_TTL_SECONDS
+      ),
       alt: "Foto da galeria",
     }))
   );
