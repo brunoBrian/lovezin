@@ -128,7 +128,6 @@ export async function createPixPayment(
 
   const accessToken = getAccessToken();
   const useCentPixMock =
-    process.env.NODE_ENV !== "production" &&
     process.env.MERCADO_PAGO_MOCK_CENT_PIX === "true";
   const transactionAmount = useCentPixMock
     ? 0.01

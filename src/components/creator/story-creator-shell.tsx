@@ -1642,6 +1642,7 @@ export function StoryCreatorShell({
                       storyId={storyId}
                       role="GALLERY"
                       multiple
+                      maxFiles={maxPhotos - galleryPhotos.length}
                       label="Adicionar fotos à galeria"
                       onUploaded={handleGalleryUploaded}
                     />

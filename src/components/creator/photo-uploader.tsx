@@ -50,6 +50,8 @@ export interface PhotoUploaderProps {
   multiple?: boolean;
   disabled?: boolean;
   label?: string;
+  /** Max number of files to accept in a single selection (extras are silently truncated). */
+  maxFiles?: number;
   onUploaded?: (photo: UploadedPhoto) => void;
   /** Optional override for image analysis (useful for testing in non-canvas environments). */
   analyzeImage?: (file: File) => Promise<ImageAnalysisResult>;
@@ -254,6 +256,7 @@ export function PhotoUploader({
   multiple = false,
   disabled = false,
   label = "Escolher foto",
+  maxFiles,
   onUploaded,
   analyzeImage = defaultAnalyzeImage,
   processImage = defaultProcessImage,
@@ -349,8 +352,12 @@ export function PhotoUploader({
   }
 
   async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []);
+    let files = Array.from(event.target.files ?? []);
     if (files.length === 0) return;
+
+    if (maxFiles != null && maxFiles > 0) {
+      files = files.slice(0, maxFiles);
+    }
 
     setError(null);
     setSuccessMessage(null);
