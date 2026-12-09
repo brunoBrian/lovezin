@@ -139,9 +139,12 @@ export function StoryView({
             <p className="text-sm font-semibold">
               Aperte para ouvir a história contada
             </p>
+            {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
             <audio
               controls
+              playsInline
               preload="metadata"
+              crossOrigin="anonymous"
               src={narrationAudioUrl}
               aria-label="Aperte para ouvir a história contada"
               className="w-full"
@@ -210,9 +213,12 @@ export function StoryView({
                         </p>
                         {moment.mediaUrl && moment.mediaKind === "AUDIO" ? (
                           <div className="mt-4">
+                            {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
                             <audio
                               controls
+                              playsInline
                               preload="metadata"
+                              crossOrigin="anonymous"
                               src={moment.mediaUrl}
                               aria-label={`Áudio do momento ${moment.title}`}
                               className="w-full"
@@ -225,6 +231,7 @@ export function StoryView({
                               controls
                               playsInline
                               preload="metadata"
+                              crossOrigin="anonymous"
                               src={moment.mediaUrl}
                               aria-label={`Vídeo do momento ${moment.title}`}
                               className="max-h-96 w-full"
@@ -273,6 +280,7 @@ export function StoryView({
                 controls
                 playsInline
                 preload="metadata"
+                crossOrigin="anonymous"
                 src={galleryVideoUrl}
                 aria-label="Vídeo da história"
                 className="max-h-96 w-full"

@@ -226,12 +226,12 @@ async function buildDynamicStoryResolution(
       let mediaUrl: string | null = null;
       if (avMedia && (avMedia.kind === "AUDIO" || avMedia.kind === "VIDEO")) {
         mediaKind = avMedia.kind;
-        mediaUrl = needsSignedUrl
-          ? await storage.getSignedReadUrl(
-              avMedia.storageKey,
-              SIGNED_READ_TTL_SECONDS
-            )
-          : storage.getPublicUrl(avMedia.storageKey);
+        // Always use signed URLs for audio/video — public URLs lack CORS/range
+        // headers that mobile browsers require for media playback.
+        mediaUrl = await storage.getSignedReadUrl(
+          avMedia.storageKey,
+          SIGNED_READ_TTL_SECONDS
+        );
       }
 
       return serializeMomentBase(moment, photoUrl, mediaKind, mediaUrl);
@@ -263,22 +263,21 @@ async function buildDynamicStoryResolution(
     }))
   );
 
+  // Always use signed URLs for video — same CORS/range issue as audio.
   const galleryVideoUrl = galleryVideoMedia
-    ? hasPin
-      ? await storage.getSignedReadUrl(
-          galleryVideoMedia.storageKey,
-          SIGNED_READ_TTL_SECONDS
-        )
-      : storage.getPublicUrl(galleryVideoMedia.storageKey)
+    ? await storage.getSignedReadUrl(
+        galleryVideoMedia.storageKey,
+        SIGNED_READ_TTL_SECONDS
+      )
     : null;
 
+  // Always use signed URLs for audio — public URLs lack CORS/range headers
+  // that mobile browsers require for media playback.
   const narrationAudioUrl = narrationMedia
-    ? hasPin
-      ? await storage.getSignedReadUrl(
-          narrationMedia.storageKey,
-          SIGNED_READ_TTL_SECONDS
-        )
-      : storage.getPublicUrl(narrationMedia.storageKey)
+    ? await storage.getSignedReadUrl(
+        narrationMedia.storageKey,
+        SIGNED_READ_TTL_SECONDS
+      )
     : null;
 
   return {
