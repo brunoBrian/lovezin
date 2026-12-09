@@ -93,7 +93,6 @@ export function ThemedAudioPlayer({ src, label }: ThemedAudioPlayerProps) {
           ref={audioRef}
           src={src}
           preload="metadata"
-          crossOrigin="anonymous"
           playsInline
         />
         <button
