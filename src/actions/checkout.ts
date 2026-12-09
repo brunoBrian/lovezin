@@ -29,7 +29,13 @@ const CheckoutFormSchema = z.object({
   storyId: z.string().trim().min(1, "História inválida."),
   planId: z.enum(["essencial", "completo", "inesquecivel"]),
   email: z.string().trim().optional(),
+  promoCode: z.string().trim().optional(),
 });
+
+/** Active promo codes — maps code (uppercase) to override price in cents. */
+const ACTIVE_PROMOS: Record<string, number> = {
+  TESTE: 1,
+};
 
 const EmailSchema = z.string().trim().email("Informe um e-mail válido.");
 
@@ -91,7 +97,10 @@ export async function createCheckoutPixAction(
     };
   }
 
-  const { storyId, planId, email: rawEmail } = parsed.data;
+  const { storyId, planId, email: rawEmail, promoCode } = parsed.data;
+  const promoOverrideCents = promoCode
+    ? ACTIVE_PROMOS[promoCode.toUpperCase()]
+    : undefined;
 
   // Authorize session cookie matches storyId (intentionally allows PAID stories
   // even after editUntil expires so Essencial users can still upgrade to unlock editing)
@@ -224,6 +233,7 @@ export async function createCheckoutPixAction(
       externalReference: story.id,
       idempotencyKey: `${story.id}-${kind}-${planId}-${randomUUID()}`,
       notificationUrl: resolveNotificationUrl(),
+      ...(promoOverrideCents != null ? { overrideAmountCents: promoOverrideCents } : {}),
     });
 
     const createdPayment = await prisma.payment.create({

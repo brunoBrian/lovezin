@@ -29,6 +29,8 @@ export interface CreatePixPaymentParams {
   idempotencyKey: string;
   notificationUrl?: string;
   expiresInMinutes?: number;
+  /** When set, overrides amountCents for the actual MP charge (promo pricing). */
+  overrideAmountCents?: number;
 }
 
 export interface CreatePixPaymentResult {
@@ -120,15 +122,17 @@ function isPublicWebhookUrl(rawUrl: string | undefined): rawUrl is string {
 export async function createPixPayment(
   params: CreatePixPaymentParams
 ): Promise<CreatePixPaymentResult> {
-  if (!Number.isInteger(params.amountCents) || params.amountCents < 100) {
+  const effectiveCents = params.overrideAmountCents ?? params.amountCents;
+  if (!Number.isInteger(effectiveCents) || effectiveCents < 1) {
     throw new Error(
-      `Invalid Pix payment amountCents: ${String(params.amountCents)}`
+      `Invalid Pix payment amountCents: ${String(effectiveCents)}`
     );
   }
 
   const accessToken = getAccessToken();
-  // TODO: remover após teste em produção — valor fixo de 1 centavo
-  const transactionAmount = 0.01;
+  const transactionAmount = params.overrideAmountCents != null
+    ? Number((params.overrideAmountCents / 100).toFixed(2))
+    : Number((params.amountCents / 100).toFixed(2));
   const expiresMinutes = params.expiresInMinutes ?? DEFAULT_PIX_EXPIRY_MINUTES;
   const defaultExpiresAt = new Date(Date.now() + expiresMinutes * 60 * 1000);
 

@@ -36,10 +36,14 @@ export async function generateMetadata({
 
 export default async function CreateStoryPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ occasion: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { occasion: occasionParam } = await params;
+  const query = await searchParams;
+  const promoCode = typeof query.promo === "string" ? query.promo : null;
   const occasion = getOccasion(occasionParam);
 
   if (!occasion) {
@@ -184,6 +188,7 @@ export default async function CreateStoryPage({
         mode="create"
         occasion={occasion}
         initialStory={initialStory}
+        promoCode={promoCode}
       />
     </main>
   );

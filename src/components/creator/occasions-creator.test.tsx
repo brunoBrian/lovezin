@@ -242,7 +242,7 @@ describe("Occasion-driven creator coverage", () => {
 
   it("calls notFound() on /criar/[occasion] for unknown slug without touching DB", async () => {
     await expect(
-      CreateStoryPage({ params: Promise.resolve({ occasion: "invalido" }) })
+      CreateStoryPage({ params: Promise.resolve({ occasion: "invalido" }), searchParams: Promise.resolve({}) })
     ).rejects.toThrow("NEXT_NOT_FOUND");
 
     expect(notFoundMock).toHaveBeenCalledTimes(1);

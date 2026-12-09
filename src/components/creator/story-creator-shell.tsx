@@ -118,6 +118,7 @@ export interface StoryCreatorShellProps {
   mode: "create" | "edit";
   occasion: OccasionConfig;
   initialStory: CreatorStoryData | null;
+  promoCode?: string | null;
 }
 
 const INITIAL_MAGIC_STATE: MagicLinkFormState = { status: "idle", message: "" };
@@ -242,6 +243,7 @@ export function StoryCreatorShell({
   mode,
   occasion,
   initialStory,
+  promoCode,
 }: StoryCreatorShellProps) {
   const resumeEmailId = useId();
   const creatorNameId = useId();
@@ -1959,6 +1961,7 @@ export function StoryCreatorShell({
                   initialEmail={initialStory?.creatorEmail ?? ""}
                   initialPlanId={checkoutTargetPlan}
                   currentPaidPlanId={mode === "edit" ? paidPlanId : null}
+                  promoCode={promoCode}
                   onRemoveExcessItems={() =>
                     startTransition(() => setStep("momentos"))
                   }
