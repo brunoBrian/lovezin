@@ -64,10 +64,10 @@ export function parseYoutubeVideoId(rawUrl: string): string | null {
 
 /**
  * Returns the privacy-enhanced YouTube embed URL with autoplay enabled
- * (intended to be mounted only after an explicit user click).
+ * and JS API for play/pause control via postMessage.
  */
 export function getYoutubeEmbedUrl(videoId: string): string {
-  return `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`;
+  return `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&enablejsapi=1&origin=${typeof window !== "undefined" ? window.location.origin : ""}`;
 }
 
 /**

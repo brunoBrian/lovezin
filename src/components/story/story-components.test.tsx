@@ -6,27 +6,17 @@ import { StoryView } from "./story-view";
 import { YoutubeMusicFacade } from "./youtube-music-facade";
 
 describe("YoutubeMusicFacade", () => {
-  it("does not mount an iframe until the user clicks 'Tocar nossa música'", async () => {
-    const user = userEvent.setup();
-
+  it("auto-loads the iframe with autoplay for immediate playback", () => {
     const { container } = render(
       <YoutubeMusicFacade url="https://www.youtube.com/watch?v=dQw4w9WgXcQ" />
     );
 
-    expect(container.querySelector("iframe")).toBeNull();
-
-    const playButton = screen.getByRole("button", {
-      name: /tocar nossa música/i,
-    });
-    expect(playButton).toBeInTheDocument();
-
-    await user.click(playButton);
-
     const iframe = container.querySelector("iframe");
     expect(iframe).not.toBeNull();
-    expect(iframe?.getAttribute("src")).toBe(
-      "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0"
+    expect(iframe?.getAttribute("src")).toContain(
+      "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"
     );
+    expect(iframe?.getAttribute("src")).toContain("autoplay=1");
   });
 
   it("renders nothing for an invalid or non-YouTube URL", () => {
@@ -142,8 +132,7 @@ describe("StoryView", () => {
     expect(screen.getByText("Ana & Lucas")).toBeInTheDocument();
     expect(screen.getByText("Cada dia ao seu lado é meu favorito.")).toBeInTheDocument();
     expect(screen.getByText("Primeiro encontro")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /tocar nossa música/i })).toBeInTheDocument();
-    expect(container.querySelector("iframe")).toBeNull();
+    expect(container.querySelector("iframe")).not.toBeNull();
   });
 
   it("opens an accessible enlarged image modal on click and closes it", async () => {

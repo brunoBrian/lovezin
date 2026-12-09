@@ -5,6 +5,14 @@ import { mswServer } from "./msw/server";
 
 vi.mock("server-only", () => ({}));
 
+// Stub IntersectionObserver for framer-motion and other viewport-aware components
+class IntersectionObserverMock {
+  observe = vi.fn();
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+}
+vi.stubGlobal("IntersectionObserver", IntersectionObserverMock);
+
 beforeAll(() => {
   mswServer.listen({ onUnhandledRequest: "error" });
 });
