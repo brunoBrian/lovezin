@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight, Gift, RotateCcw, Sparkles } from "lucide-react";
 import Image from "next/image";
+import { ExpandableImage } from "@/components/ui/expandable-image";
 import {
   startTransition,
   useCallback,
@@ -230,9 +231,12 @@ export function SurpriseExperience({
                   <p className="text-sm font-semibold">
                     Aperte para ouvir a história contada
                   </p>
+                  {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
                   <audio
                     controls
+                    playsInline
                     preload="metadata"
+                    crossOrigin="anonymous"
                     src={narrationAudioUrl}
                     aria-label="Aperte para ouvir a história contada"
                     className="w-full"
@@ -280,13 +284,11 @@ export function SurpriseExperience({
                         <article className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] shadow-sm">
                           {moment.photoUrl ? (
                             <div className="relative aspect-[4/3] w-full overflow-hidden">
-                              <Image
+                              <ExpandableImage
                                 src={moment.photoUrl}
                                 alt={moment.photoAlt || moment.title}
-                                fill
                                 unoptimized={isLocalPreviewUrl(moment.photoUrl)}
                                 sizes="(max-width: 768px) 100vw, 640px"
-                                className="object-cover"
                               />
                             </div>
                           ) : null}
@@ -304,9 +306,12 @@ export function SurpriseExperience({
                             </p>
                             {moment.mediaUrl && moment.mediaKind === "AUDIO" ? (
                               <div className="mt-4">
+                                {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
                                 <audio
                                   controls
+                                  playsInline
                                   preload="metadata"
+                                  crossOrigin="anonymous"
                                   src={moment.mediaUrl}
                                   aria-label={`Áudio do momento ${moment.title}`}
                                   className="w-full"
@@ -319,6 +324,7 @@ export function SurpriseExperience({
                                   controls
                                   playsInline
                                   preload="metadata"
+                                  crossOrigin="anonymous"
                                   src={moment.mediaUrl}
                                   aria-label={`Vídeo do momento ${moment.title}`}
                                   className="max-h-96 w-full"
@@ -351,13 +357,11 @@ export function SurpriseExperience({
                         key={photo.id}
                         className="relative aspect-square overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)]"
                       >
-                        <Image
+                        <ExpandableImage
                           src={photo.url}
                           alt={photo.alt || "Foto da história"}
-                          fill
                           unoptimized={isLocalPreviewUrl(photo.url)}
                           sizes="(max-width: 768px) 50vw, 220px"
-                          className="object-cover"
                         />
                       </div>
                     ))}
@@ -375,6 +379,7 @@ export function SurpriseExperience({
                       controls
                       playsInline
                       preload="metadata"
+                      crossOrigin="anonymous"
                       src={galleryVideoUrl}
                       aria-label="Vídeo da história"
                       className="max-h-96 w-full"
