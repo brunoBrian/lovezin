@@ -60,8 +60,13 @@ function formatRecipientNames(names: string[]): string {
   return `${clean.slice(0, -1).join(", ")} & ${clean[clean.length - 1]}`;
 }
 
-function isLocalPreviewUrl(url: string): boolean {
-  return url.startsWith("blob:") || url.startsWith("data:");
+function shouldSkipOptimization(url: string): boolean {
+  return (
+    url.startsWith("blob:") ||
+    url.startsWith("data:") ||
+    url.startsWith("https://storage.googleapis.com/") ||
+    url.includes("storage.googleapis.com/")
+  );
 }
 
 /**
@@ -194,7 +199,7 @@ export function StoryView({
                           <ExpandableImage
                             src={moment.photoUrl}
                             alt={moment.photoAlt || moment.title}
-                            unoptimized={isLocalPreviewUrl(moment.photoUrl)}
+                            unoptimized={shouldSkipOptimization(moment.photoUrl)}
                             sizes="(max-width: 768px) 100vw, 640px"
                           />
                         </div>
@@ -261,7 +266,7 @@ export function StoryView({
                   <ExpandableImage
                     src={photo.url}
                     alt={photo.alt || "Foto da história"}
-                    unoptimized={isLocalPreviewUrl(photo.url)}
+                    unoptimized={shouldSkipOptimization(photo.url)}
                     sizes="(max-width: 768px) 50vw, 220px"
                   />
                 </div>
