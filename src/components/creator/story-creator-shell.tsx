@@ -53,6 +53,7 @@ import {
 } from "@/lib/plans";
 import type { OccasionConfig, Question } from "@/occasions";
 import type { ThemeId } from "@/themes";
+import { parseYoutubeVideoId } from "@/lib/youtube";
 import { CheckoutPanel } from "./checkout-panel";
 import { ConversationalInterview } from "./conversational-interview";
 import {
@@ -1818,18 +1819,33 @@ export function StoryCreatorShell({
                     </button>
                   </div>
                 ) : (
-                  <input
-                    id={musicUrlId}
-                    type="url"
-                    disabled={isFormDisabled}
-                    value={musicUrl}
-                    onChange={(e) => setMusicUrl(e.target.value)}
-                    onBlur={() =>
-                      persistPatch({ musicUrl: musicUrl.trim() || null })
-                    }
-                    placeholder="https://www.youtube.com/watch?v=..."
-                    className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
-                  />
+                  <>
+                    <input
+                      id={musicUrlId}
+                      type="url"
+                      disabled={isFormDisabled}
+                      value={musicUrl}
+                      onChange={(e) => setMusicUrl(e.target.value)}
+                      onBlur={() =>
+                        persistPatch({ musicUrl: musicUrl.trim() || null })
+                      }
+                      placeholder="https://www.youtube.com/watch?v=..."
+                      className={`rounded-lg border px-3 py-2 text-sm text-neutral-900 focus:outline-none disabled:bg-neutral-100 ${
+                        musicUrl.trim() && !parseYoutubeVideoId(musicUrl)
+                          ? "border-red-400 focus:border-red-500"
+                          : "border-neutral-300 focus:border-neutral-900"
+                      }`}
+                    />
+                    {musicUrl.trim() && !parseYoutubeVideoId(musicUrl) ? (
+                      <p className="text-xs text-red-600">
+                        Link inválido. Cole um link do YouTube (ex: youtube.com/watch?v=... ou youtu.be/...).
+                      </p>
+                    ) : musicUrl.trim() && parseYoutubeVideoId(musicUrl) ? (
+                      <p className="text-xs text-emerald-700">
+                        Link do YouTube válido.
+                      </p>
+                    ) : null}
+                  </>
                 )}
               </div>
 
@@ -1854,6 +1870,71 @@ export function StoryCreatorShell({
 
           {step === "revisao" ? (
             <div className="flex flex-col gap-5">
+              {(() => {
+                const checks = [
+                  {
+                    label: "Dedicatória",
+                    done: Boolean(dedication.trim()),
+                    step: "para-quem" as CreatorStepId,
+                  },
+                  {
+                    label: "Pelo menos 1 momento",
+                    done: moments.length > 0,
+                    step: "momentos" as CreatorStepId,
+                  },
+                  {
+                    label: "Fotos nos momentos",
+                    done:
+                      moments.length === 0 ||
+                      moments.some((m) => m.photoUrl),
+                    step: "momentos" as CreatorStepId,
+                  },
+                  {
+                    label: "Fotos na galeria",
+                    done: galleryPhotos.length > 0,
+                    step: "momentos" as CreatorStepId,
+                  },
+                ];
+                const incomplete = checks.filter((c) => !c.done);
+                if (incomplete.length === 0) return null;
+                return (
+                  <section
+                    aria-label="Checklist de conteúdo"
+                    className="rounded-2xl border border-amber-300 bg-amber-50 p-5 shadow-xs sm:p-6"
+                  >
+                    <h2 className="text-sm font-semibold text-amber-900">
+                      Sua história pode ficar ainda melhor
+                    </h2>
+                    <ul className="mt-2 flex flex-col gap-1.5">
+                      {checks.map((item) => (
+                        <li
+                          key={item.label}
+                          className="flex items-center gap-2 text-xs"
+                        >
+                          {item.done ? (
+                            <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                          ) : (
+                            <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full border border-amber-400 text-[10px] text-amber-600">!</span>
+                          )}
+                          <span className={item.done ? "text-neutral-500 line-through" : "text-amber-900 font-medium"}>
+                            {item.label}
+                          </span>
+                          {!item.done ? (
+                            <button
+                              type="button"
+                              onClick={() => startTransition(() => setStep(item.step))}
+                              className="ml-auto text-[11px] font-medium text-amber-800 underline underline-offset-2 hover:text-amber-700"
+                            >
+                              Completar
+                            </button>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })()}
+
               <section
                 aria-label="Entrega agendada"
                 className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6"

@@ -137,6 +137,15 @@ function formatCompactValue(
   // countdown
   const remaining = computeCountdown(referenceDate, now);
   if (remaining.finished) {
+    const daysSince = Math.floor(
+      (now.getTime() - referenceDate.getTime()) / 86_400_000
+    );
+    if (daysSince > 0) {
+      return {
+        text: `${daysSince.toLocaleString("pt-BR")} ${pluralize(daysSince, "dia", "dias")} desde a celebração`,
+        isoDate,
+      };
+    }
     return { text: "Chegou o grande dia!", isoDate };
   }
   return {
@@ -374,14 +383,41 @@ export function RelationshipCounter({
       <p className="text-xs font-medium uppercase tracking-widest text-[var(--fg-muted)]">
         {label}
       </p>
-      {remaining.finished ? (
-        <p
-          suppressHydrationWarning
-          className="mt-2 font-[family-name:var(--font-display)] text-2xl font-semibold text-[var(--accent)]"
-        >
-          Chegou o grande dia!
-        </p>
-      ) : (
+      {remaining.finished ? (() => {
+        const daysSince = Math.floor(
+          (now.getTime() - referenceDate.getTime()) / 86_400_000
+        );
+        if (daysSince > 0) {
+          return (
+            <time
+              dateTime={isoDate}
+              suppressHydrationWarning
+              className="mt-2 flex items-baseline justify-center gap-2"
+            >
+              <span
+                suppressHydrationWarning
+                className="font-[family-name:var(--font-display)] text-4xl font-semibold tabular-nums text-[var(--accent)]"
+              >
+                {daysSince}
+              </span>
+              <span
+                suppressHydrationWarning
+                className="text-sm text-[var(--fg-muted)]"
+              >
+                {pluralize(daysSince, "dia", "dias")} desde a celebração
+              </span>
+            </time>
+          );
+        }
+        return (
+          <p
+            suppressHydrationWarning
+            className="mt-2 font-[family-name:var(--font-display)] text-2xl font-semibold text-[var(--accent)]"
+          >
+            Chegou o grande dia!
+          </p>
+        );
+      })() : (
         <time
           dateTime={isoDate}
           suppressHydrationWarning

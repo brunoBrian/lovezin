@@ -22,8 +22,8 @@ export const maesOccasion: OccasionConfig = {
     creatorName: true,
   },
   counter: {
-    kind: "none",
-    label: "Para a minha mãe",
+    kind: "days-since",
+    label: "Dias desde o Dia das Mães",
   },
   themes: ["classico", "polaroid", "noite-estrelada", "cinema", "lavanda", "jardim", "aurora", "oceano", "rustico", "galaxia"],
   defaultTheme: "classico",

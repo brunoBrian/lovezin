@@ -22,8 +22,8 @@ export const paisOccasion: OccasionConfig = {
     creatorName: true,
   },
   counter: {
-    kind: "none",
-    label: "Para o meu pai",
+    kind: "days-since",
+    label: "Dias desde o Dia dos Pais",
   },
   themes: ["classico", "cinema", "polaroid", "noite-estrelada", "jardim", "aurora", "lavanda", "oceano", "rustico", "galaxia"],
   defaultTheme: "classico",

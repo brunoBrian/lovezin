@@ -48,13 +48,13 @@
 
 | #   | Melhoria                                                                     | Area    | Complexidade | Status  |
 | --- | ---------------------------------------------------------------------------- | ------- | ------------ | ------- |
-| 25  | **Aviso de historia curta antes de pagar** — checklist com atalhos           | Criacao | Media        | A fazer |
-| 26  | **Ver como quem recebe** — preview completo antes do Pix                     | Criacao | Alta         | A fazer |
-| 27  | **Validar a musica** — testar embed ao colar link                            | Criacao | Media        | A fazer |
-| 28  | **Bloquear foto repetida** — deduplicacao na galeria                         | Criacao | Baixa        | A fazer |
-| 29  | **Mais fotos por plano** — ajustar limites                                   | Criacao | Baixa        | A fazer |
-| 30  | **Temas completos** — ajustar caso precise os temas Oceano, Rustico, Galaxia | Criacao | Alta         | A fazer |
-| 31  | **Contador de Maes, Pais e Natal** — "Dias desde" com marco, Natal pos-25    | Criacao | Media        | A fazer |
+| 25  | **Aviso de historia curta antes de pagar** — checklist com atalhos           | Criacao | Media        | Feito   |
+| 26  | **Ver como quem recebe** — preview completo antes do Pix                     | Criacao | Alta         | Feito   |
+| 27  | **Validar a musica** — testar embed ao colar link                            | Criacao | Media        | Feito   |
+| 28  | **Bloquear foto repetida** — deduplicacao na galeria                         | Criacao | Baixa        | Feito   |
+| 29  | **Mais fotos por plano** — ajustar limites                                   | Criacao | Baixa        | Feito   |
+| 30  | **Temas completos** — ajustar caso precise os temas Oceano, Rustico, Galaxia | Criacao | Alta         | Feito   |
+| 31  | **Contador de Maes, Pais e Natal** — "Dias desde" com marco, Natal pos-25    | Criacao | Media        | Feito   |
 
 ## Sprint 6 — Venda e operacao
 

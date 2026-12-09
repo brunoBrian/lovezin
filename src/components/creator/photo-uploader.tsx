@@ -364,8 +364,20 @@ export function PhotoUploader({
 
     try {
       if (multiple && files.length > 1) {
+        // Deduplicate by file name + size
+        const seen = new Set<string>();
+        const uniqueFiles: File[] = [];
+        for (const file of files) {
+          const fingerprint = `${file.name}::${file.size}`;
+          if (!seen.has(fingerprint)) {
+            seen.add(fingerprint);
+            uniqueFiles.push(file);
+          }
+        }
+        const skipped = files.length - uniqueFiles.length;
+
         const analyzed = await Promise.all(
-          files.map(async (file, index) => {
+          uniqueFiles.map(async (file, index) => {
             const analysis = await analyzeImage(file);
             const quality = analyzeImageQuality({
               width: analysis.width,
@@ -381,6 +393,12 @@ export function PhotoUploader({
             };
           })
         );
+
+        if (skipped > 0) {
+          setSuccessMessage(
+            `${skipped} ${skipped === 1 ? "foto duplicada removida" : "fotos duplicadas removidas"} da seleção.`
+          );
+        }
 
         revokePreview(previewUrl);
         batchItems.forEach((item) => revokePreview(item.previewUrl));
