@@ -8,6 +8,7 @@ import {
   generateMagicDraft,
   generateMomentRewrites,
   generateNarrativeArc,
+  spellCheckTexts,
   type MagicDraftAnswer,
 } from "@/lib/ai/narrator";
 import {
@@ -829,6 +830,156 @@ export async function generateNarrativeArcAction(
       status: "error",
       code: "INTERNAL_ERROR",
       message: "Não foi possível gerar o arco narrativo agora. Tente novamente.",
+    };
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Spell-check (Item 43) — free, no AI quota consumed                */
+/* ------------------------------------------------------------------ */
+
+export type SpellCheckActionResult =
+  | {
+      status: "success";
+      dedication: string;
+      intro: string;
+      epilogue: string;
+      moments: Array<{ id: string; title: string; text: string }>;
+    }
+  | { status: "unavailable" }
+  | { status: "error"; message: string };
+
+export async function spellCheckStoryAction(
+  storyId: string
+): Promise<SpellCheckActionResult> {
+  try {
+    const auth = await authorizeStoryMutation(storyId);
+    if (!auth.ok) {
+      return { status: "error", message: auth.error };
+    }
+
+    if (!isAiConfigured()) {
+      return { status: "unavailable" };
+    }
+
+    const story = await prisma.story.findUnique({
+      where: { id: auth.story.id },
+      select: {
+        dedication: true,
+        intro: true,
+        epilogue: true,
+        moments: {
+          orderBy: { position: "asc" },
+          select: { id: true, title: true, text: true },
+        },
+      },
+    });
+
+    if (!story) {
+      return { status: "error", message: "História não encontrada." };
+    }
+
+    // Collect all texts to spell-check in a flat array
+    const entries: Array<{ key: string; text: string }> = [];
+    if (story.dedication.trim()) {
+      entries.push({ key: "dedication", text: story.dedication });
+    }
+    if (story.intro?.trim()) {
+      entries.push({ key: "intro", text: story.intro });
+    }
+    if (story.epilogue?.trim()) {
+      entries.push({ key: "epilogue", text: story.epilogue });
+    }
+    for (const m of story.moments) {
+      entries.push({ key: `moment_title_${m.id}`, text: m.title });
+      if (m.text.trim()) {
+        entries.push({ key: `moment_text_${m.id}`, text: m.text });
+      }
+    }
+
+    if (entries.length === 0) {
+      return {
+        status: "success",
+        dedication: story.dedication,
+        intro: story.intro ?? "",
+        epilogue: story.epilogue ?? "",
+        moments: story.moments,
+      };
+    }
+
+    const aiResult = await callAiSafely(() =>
+      spellCheckTexts(entries.map((e) => e.text))
+    );
+
+    if (!aiResult.ok) {
+      return { status: "unavailable" };
+    }
+
+    const corrected = aiResult.value.texts;
+    if (corrected.length !== entries.length) {
+      // AI returned wrong count — skip corrections
+      return {
+        status: "success",
+        dedication: story.dedication,
+        intro: story.intro ?? "",
+        epilogue: story.epilogue ?? "",
+        moments: story.moments,
+      };
+    }
+
+    // Map corrections back
+    const correctionMap = new Map<string, string>();
+    for (let i = 0; i < entries.length; i++) {
+      correctionMap.set(entries[i]!.key, corrected[i]!);
+    }
+
+    const newDedication = correctionMap.get("dedication") ?? story.dedication;
+    const newIntro = correctionMap.get("intro") ?? story.intro ?? "";
+    const newEpilogue = correctionMap.get("epilogue") ?? story.epilogue ?? "";
+
+    // Persist corrections
+    await prisma.$transaction(async (tx) => {
+      await tx.story.update({
+        where: { id: auth.story.id },
+        data: {
+          dedication: newDedication,
+          intro: newIntro || null,
+          epilogue: newEpilogue || null,
+        },
+      });
+
+      for (const m of story.moments) {
+        const newTitle =
+          correctionMap.get(`moment_title_${m.id}`) ?? m.title;
+        const newText =
+          correctionMap.get(`moment_text_${m.id}`) ?? m.text;
+        if (newTitle !== m.title || newText !== m.text) {
+          await tx.moment.update({
+            where: { id: m.id },
+            data: { title: newTitle, text: newText },
+          });
+        }
+      }
+    });
+
+    revalidateStoryIfPaid(auth.story);
+
+    return {
+      status: "success",
+      dedication: newDedication,
+      intro: newIntro,
+      epilogue: newEpilogue,
+      moments: story.moments.map((m) => ({
+        id: m.id,
+        title: correctionMap.get(`moment_title_${m.id}`) ?? m.title,
+        text: correctionMap.get(`moment_text_${m.id}`) ?? m.text,
+      })),
+    };
+  } catch (error) {
+    console.error("Unexpected error in spellCheckStoryAction:", error);
+    return {
+      status: "error",
+      message: "Não foi possível verificar a ortografia.",
     };
   }
 }

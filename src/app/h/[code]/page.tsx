@@ -625,6 +625,7 @@ export default async function PublicStoryPage({
           moments={story.moments}
           galleryPhotos={story.galleryPhotos}
           galleryVideoUrl={story.galleryVideoUrl}
+          firstOpenedAt={story.firstOpenedAt}
           footerSlot={
             allowReaction ? (
               <ReactionForm

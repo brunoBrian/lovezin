@@ -10,7 +10,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Recordarme — Presente digital personalizado",
+    default: "Recordarme — Transforme lembranças em um presente emocionante",
     template: "%s · Recordarme",
   },
   description:

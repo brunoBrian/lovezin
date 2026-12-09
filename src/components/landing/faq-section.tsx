@@ -70,7 +70,7 @@ export function FaqSection() {
             id="faq-heading"
             className="text-2xl font-bold tracking-tight text-[#231B15] sm:text-3xl"
           >
-            Perguntas frequentes
+            Dúvidas frequentes
           </h2>
           <p className="mx-auto max-w-2xl text-sm text-[#5C4D42] sm:text-base">
             Tudo o que você precisa saber antes de criar seu presente digital.

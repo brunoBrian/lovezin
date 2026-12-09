@@ -308,6 +308,47 @@ export async function generateMagicDraft(
   };
 }
 
+/* ------------------------------------------------------------------ */
+/*  Spell-check (Item 43) — free, no quota consumed                   */
+/* ------------------------------------------------------------------ */
+
+const SpellCheckOutputSchema = z.object({
+  texts: z.array(z.string()),
+});
+
+export interface SpellCheckResult {
+  texts: string[];
+  usage: AiGenerationMeta;
+}
+
+export async function spellCheckTexts(
+  texts: string[]
+): Promise<SpellCheckResult> {
+  const system = [
+    "Você é um corretor ortográfico de português brasileiro (PT-BR).",
+    "Corrija APENAS erros de ortografia, acentuação e pontuação.",
+    "NÃO altere o estilo, a ordem das palavras, a estrutura ou o significado.",
+    "NÃO adicione ou remova frases.",
+    "Se o texto já estiver correto, retorne-o exatamente como está.",
+    "Retorne a mesma quantidade de textos na mesma ordem.",
+  ].join("\n");
+
+  const prompt = [
+    `Corrija a ortografia dos ${texts.length} textos abaixo. Retorne exatamente ${texts.length} textos corrigidos no array "texts":`,
+    "",
+    ...texts.map((t, i) => `[${i + 1}] ${t}`),
+  ].join("\n");
+
+  const { data, usage } = await runStructuredGeneration({
+    system,
+    prompt,
+    schema: SpellCheckOutputSchema,
+    maxOutputTokens: Math.max(500, texts.join("").length * 2),
+  });
+
+  return { texts: data.texts, usage };
+}
+
 export async function generateNarrativeArc(
   params: GenerateNarrativeArcParams
 ): Promise<NarrativeArcResult & { usage: AiGenerationMeta }> {

@@ -25,6 +25,7 @@ import {
 } from "react";
 import {
   generateNarrativeArcAction,
+  spellCheckStoryAction,
   type NarrativeArcActionState,
 } from "@/actions/ai";
 import {
@@ -198,6 +199,7 @@ export interface StoryCreatorShellProps {
   occasion: OccasionConfig;
   initialStory: CreatorStoryData | null;
   promoCode?: string | null;
+  initialPlanId?: PlanId | null;
 }
 
 const INITIAL_MAGIC_STATE: MagicLinkFormState = { status: "idle", message: "" };
@@ -323,6 +325,7 @@ export function StoryCreatorShell({
   occasion,
   initialStory,
   promoCode,
+  initialPlanId: initialPlanIdProp,
 }: StoryCreatorShellProps) {
   const resumeEmailId = useId();
   const creatorNameId = useId();
@@ -356,8 +359,11 @@ export function StoryCreatorShell({
   const [giftPreviewOpen, setGiftPreviewOpen] = useState<boolean>(false);
   const [mobilePreviewOpen, setMobilePreviewOpen] = useState<boolean>(false);
   const [checkoutTargetPlan, setCheckoutTargetPlan] =
-    useState<PlanId>("completo");
+    useState<PlanId>(initialPlanIdProp ?? "completo");
   const [showResumeForm, setShowResumeForm] = useState(false);
+  const [spellCheckStatus, setSpellCheckStatus] = useState<
+    "idle" | "running" | "done" | "error"
+  >("idle");
 
   const minRecipientNames = Math.max(1, occasion.fields.recipientNames.min);
   const maxRecipientNames = Math.max(
@@ -2012,6 +2018,56 @@ export function StoryCreatorShell({
                   </section>
                 );
               })()}
+
+              {storyId ? (
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={spellCheckStatus === "running" || isFormDisabled}
+                    onClick={() => {
+                      setSpellCheckStatus("running");
+                      startTransition(async () => {
+                        try {
+                          const result = await spellCheckStoryAction(storyId);
+                          if (result.status === "success") {
+                            setDedication(result.dedication);
+                            setIntro(result.intro);
+                            setEpilogue(result.epilogue);
+                            setMoments((prev) =>
+                              prev.map((m) => {
+                                const corrected = result.moments.find(
+                                  (c) => c.id === m.id
+                                );
+                                return corrected
+                                  ? { ...m, title: corrected.title, text: corrected.text }
+                                  : m;
+                              })
+                            );
+                            setSpellCheckStatus("done");
+                          } else {
+                            setSpellCheckStatus("error");
+                          }
+                        } catch {
+                          setSpellCheckStatus("error");
+                        }
+                      });
+                    }}
+                    className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-semibold text-neutral-800 hover:bg-neutral-100 disabled:opacity-50"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    {spellCheckStatus === "running"
+                      ? "Corrigindo..."
+                      : spellCheckStatus === "done"
+                        ? "Ortografia corrigida"
+                        : "Corrigir ortografia"}
+                  </button>
+                  {spellCheckStatus === "done" ? (
+                    <span className="text-xs text-emerald-700">Pronto!</span>
+                  ) : spellCheckStatus === "error" ? (
+                    <span className="text-xs text-red-700">Indisponível</span>
+                  ) : null}
+                </div>
+              ) : null}
 
               <section
                 aria-label="Entrega agendada"

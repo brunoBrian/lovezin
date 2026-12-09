@@ -44,6 +44,7 @@ export default async function CreateStoryPage({
   const { occasion: occasionParam } = await params;
   const query = await searchParams;
   const promoCode = typeof query.promo === "string" ? query.promo : null;
+  const planFromUrl = typeof query.plano === "string" && isPlanId(query.plano) ? query.plano : null;
   const occasion = getOccasion(occasionParam);
 
   if (!occasion) {
@@ -189,6 +190,7 @@ export default async function CreateStoryPage({
         occasion={occasion}
         initialStory={initialStory}
         promoCode={promoCode}
+        initialPlanId={planFromUrl}
       />
     </main>
   );

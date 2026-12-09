@@ -15,6 +15,7 @@ import {
 import { GalleryLightbox, type GalleryImage } from "./gallery-lightbox";
 import { RelationshipCounter } from "./relationship-counter";
 import { SealedMomentCard } from "./sealed-moment-card";
+import { CelebrationAnimation } from "./celebration-animation";
 import type { StoryViewProps } from "./story-view";
 import { ThemedAudioPlayer } from "./themed-audio-player";
 import { ThemeWrapper } from "./theme-wrapper";
@@ -30,6 +31,8 @@ export interface SurpriseExperienceProps
   };
   /** Optional slot rendered at the end of Act 4 (Climax), e.g. private ReactionForm. */
   footerSlot?: ReactNode;
+  /** If set, this is a returning visitor — skip envelope and offer re-open. */
+  firstOpenedAt?: string | null;
 }
 
 const ACT_LABELS = ["Envelope", "Dedicatória", "História", "Clímax"] as const;
@@ -140,12 +143,20 @@ export function SurpriseExperience({
   galleryPhotos = [],
   galleryVideoUrl,
   footerSlot,
+  firstOpenedAt,
   className,
 }: SurpriseExperienceProps) {
-  const [act, setAct] = useState(0);
+  const isReturningVisitor = Boolean(firstOpenedAt);
+  const [act, setAct] = useState(isReturningVisitor ? 2 : 0);
   const [isOpening, setIsOpening] = useState(false);
 
   const sortedMoments = [...moments].sort((a, b) => a.position - b.position);
+  const regularMoments = sortedMoments.filter(
+    (m) => !(m.kind === "SEALED" && m.isSealedLocked)
+  );
+  const sealedLockedMoments = sortedMoments.filter(
+    (m) => m.kind === "SEALED" && m.isSealedLocked
+  );
   const titleText = formatRecipientNames(recipientNames);
 
   const goToAct = useCallback((nextAct: number) => {
@@ -393,10 +404,10 @@ export function SurpriseExperience({
               aria-label="História"
               className="flex flex-col gap-8"
             >
-              {sortedMoments.length > 0 ? (
+              {regularMoments.length > 0 ? (
                 <ol className="flex flex-col gap-6">
-                  {sortedMoments.map((moment) => {
-                    if (moment.kind === "SEALED" || moment.isSealedLocked) {
+                  {regularMoments.map((moment) => {
+                    if (moment.kind === "SEALED") {
                       return (
                         <RevealMomentItem key={moment.id}>
                           <SealedMomentCard moment={moment} />
@@ -548,6 +559,8 @@ export function SurpriseExperience({
               aria-label="Clímax"
               className="flex flex-col items-center gap-8 text-center"
             >
+              <CelebrationAnimation themeId={themeId} />
+
               {counterStartAt && occasion.counter.kind !== "none" ? (
                 <div className="w-full">
                   <RelationshipCounter
@@ -586,20 +599,48 @@ export function SurpriseExperience({
                 {occasion.surprise.climaxCopy}
               </p>
 
+              {sealedLockedMoments.length > 0 ? (
+                <section
+                  aria-label="Cartas lacradas"
+                  className="flex w-full flex-col gap-4"
+                >
+                  <h3 className="font-[family-name:var(--font-display)] text-2xl font-semibold">
+                    Para abrir depois
+                  </h3>
+                  <ol className="flex flex-col gap-4">
+                    {sealedLockedMoments.map((moment) => (
+                      <li key={moment.id}>
+                        <SealedMomentCard moment={moment} />
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              ) : null}
+
               {footerSlot ? <div className="w-full">{footerSlot}</div> : null}
 
-              {/* Item 21: "Rever do início" */}
+              {/* Item 21: "Rever do início" / Item 42: "Abrir como surpresa" */}
               <button
                 type="button"
                 onClick={() => goToAct(0)}
                 className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-5 py-2.5 text-sm font-medium transition hover:opacity-85 motion-reduce:transition-none"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                Rever do início
+                {isReturningVisitor
+                  ? "Abrir de novo como surpresa"
+                  : "Rever do início"}
               </button>
 
               <footer className="w-full border-t border-[var(--border)] pt-6 text-center text-xs text-[var(--fg-muted)]">
-                Feito com Recordarme
+                Feito com{" "}
+                <a
+                  href="https://recordarme.com.br"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium underline underline-offset-2 transition-colors hover:text-[var(--accent)]"
+                >
+                  Recordarme
+                </a>
               </footer>
             </section>
           ) : null}

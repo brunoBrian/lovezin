@@ -94,6 +94,12 @@ export function StoryView({
   className,
 }: StoryViewProps) {
   const sortedMoments = [...moments].sort((a, b) => a.position - b.position);
+  const regularMoments = sortedMoments.filter(
+    (m) => !(m.kind === "SEALED" && m.isSealedLocked)
+  );
+  const sealedLockedMoments = sortedMoments.filter(
+    (m) => m.kind === "SEALED" && m.isSealedLocked
+  );
   const titleText = formatRecipientNames(recipientNames);
 
   return (
@@ -162,14 +168,14 @@ export function StoryView({
           </section>
         ) : null}
 
-        {sortedMoments.length > 0 ? (
+        {regularMoments.length > 0 ? (
           <section aria-label="Linha do tempo" className="flex flex-col gap-6">
             <h2 className="text-center font-[family-name:var(--font-display)] text-2xl font-semibold">
               Nossos momentos
             </h2>
             <ol className="flex flex-col gap-6">
-              {sortedMoments.map((moment) => {
-                if (moment.kind === "SEALED" || moment.isSealedLocked) {
+              {regularMoments.map((moment) => {
+                if (moment.kind === "SEALED") {
                   return (
                     <li key={moment.id} className="flex flex-col gap-4">
                       <SealedMomentCard moment={moment} />
@@ -303,8 +309,31 @@ export function StoryView({
           </section>
         ) : null}
 
+        {sealedLockedMoments.length > 0 ? (
+          <section aria-label="Cartas lacradas" className="flex flex-col gap-4">
+            <h2 className="text-center font-[family-name:var(--font-display)] text-2xl font-semibold">
+              Para abrir depois
+            </h2>
+            <ol className="flex flex-col gap-4">
+              {sealedLockedMoments.map((moment) => (
+                <li key={moment.id}>
+                  <SealedMomentCard moment={moment} />
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : null}
+
         <footer className="border-t border-[var(--border)] pt-6 text-center text-xs text-[var(--fg-muted)]">
-          Feito com Recordarme
+          Feito com{" "}
+          <a
+            href="https://recordarme.com.br"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium underline underline-offset-2 transition-colors hover:text-[var(--accent)]"
+          >
+            Recordarme
+          </a>
         </footer>
       </div>
     </ThemeWrapper>

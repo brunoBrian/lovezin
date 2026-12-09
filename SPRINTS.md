@@ -72,10 +72,10 @@
 
 | #   | Melhoria                                                                   | Area     | Complexidade | Status  |
 | --- | -------------------------------------------------------------------------- | -------- | ------------ | ------- |
-| 39  | **Cartas lacradas no fim** — secao "Para abrir depois"                     | Presente | Media        | A fazer |
-| 40  | **"Feito com Recordarme" com link** — CTA discreto pos-final               | Presente | Baixa        | A fazer |
-| 41  | **Celebracao no final** — animacao de tema (petalas, estrelas, neve)       | Presente | Media        | A fazer |
-| 42  | **Segunda visita** — historia direto, opcao "abrir de novo como surpresa"  | Presente | Media        | A fazer |
-| 43  | **Correcao ortografica automatica** — ao publicar, sem gastar cota IA      | Criacao  | Media        | A fazer |
-| 44  | **Plano da landing ja marcado** — "Comecar com Inesquecivel" pre-seleciona | Criacao  | Baixa        | A fazer |
-| 45  | **Ajustes de texto** — FAQ e titulo da aba                                 | Venda    | Baixa        | A fazer |
+| 39  | **Cartas lacradas no fim** — secao "Para abrir depois"                     | Presente | Media        | Feito   |
+| 40  | **"Feito com Recordarme" com link** — CTA discreto pos-final               | Presente | Baixa        | Feito   |
+| 41  | **Celebracao no final** — animacao de tema (petalas, estrelas, neve)       | Presente | Media        | Feito   |
+| 42  | **Segunda visita** — historia direto, opcao "abrir de novo como surpresa"  | Presente | Media        | Feito   |
+| 43  | **Correcao ortografica automatica** — ao publicar, sem gastar cota IA      | Criacao  | Media        | Feito   |
+| 44  | **Plano da landing ja marcado** — "Comecar com Inesquecivel" pre-seleciona | Criacao  | Baixa        | Feito   |
+| 45  | **Ajustes de texto** — FAQ e titulo da aba                                 | Venda    | Baixa        | Feito   |

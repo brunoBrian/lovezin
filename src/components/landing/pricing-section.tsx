@@ -135,7 +135,7 @@ export function PricingSection() {
 
               <div className="mt-8">
                 <Link
-                  href="/criar/casal"
+                  href={`/criar/casal?plano=${planId}`}
                   className={`inline-flex w-full items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635] ${
                     plan.highlighted
                       ? "bg-[#8B2635] text-white hover:bg-[#731E2B]"
