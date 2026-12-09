@@ -326,6 +326,7 @@ export function StoryCreatorShell({
     toDateTimeLocalValue(initialStory?.openAt)
   );
   const [openAtError, setOpenAtError] = useState<string | null>(null);
+  const [counterDateError, setCounterDateError] = useState<string | null>(null);
   const [pinInput, setPinInput] = useState("");
   const [hasSurprisePin, setHasSurprisePin] = useState<boolean>(
     Boolean(initialStory?.hasSurprisePin)
@@ -783,6 +784,8 @@ export function StoryCreatorShell({
     }
   }
 
+  const counterDateRequired = occasion.counter.kind !== "none";
+
   // Plan used for feature gating: paid plan in edit mode, selected plan in create mode
   const effectivePlanId: PlanId = paidPlanId ?? checkoutTargetPlan;
   const effectivePlan = PLANS[effectivePlanId];
@@ -1187,7 +1190,15 @@ export function StoryCreatorShell({
                 disabled={isFormDisabled}
                 onAnswerChange={handleInterviewAnswerChange}
                 onAnswerCommit={handleInterviewAnswerCommit}
-                onComplete={() => startTransition(() => setStep("momentos"))}
+                onComplete={() => {
+                  if (counterDateRequired && !counterStartAt) {
+                    setCounterDateError("Preencha a data para continuar.");
+                    handleToggleAllFields(true);
+                    return;
+                  }
+                  setCounterDateError(null);
+                  startTransition(() => setStep("momentos"));
+                }}
                 onOpenMagicDraft={() =>
                   startTransition(() => setMagicDraftOpen(true))
                 }
@@ -1292,11 +1303,14 @@ export function StoryCreatorShell({
                   <input
                     id={counterDateId}
                     type="date"
+                    required
                     disabled={isFormDisabled}
                     value={counterStartAt}
+                    aria-invalid={counterDateError ? true : undefined}
                     onChange={(e) => {
                       const val = e.target.value;
                       setCounterStartAt(val);
+                      if (val) setCounterDateError(null);
                       persistPatch({
                         counterStartAt: val
                           ? new Date(`${val}T00:00:00Z`).toISOString()
@@ -1305,6 +1319,11 @@ export function StoryCreatorShell({
                     }}
                     className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
                   />
+                  {counterDateError ? (
+                    <p role="alert" className="text-xs font-medium text-red-700">
+                      {counterDateError}
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
 
@@ -1384,7 +1403,14 @@ export function StoryCreatorShell({
                   )}
                   <button
                     type="button"
-                    onClick={() => startTransition(() => setStep("momentos"))}
+                    onClick={() => {
+                      if (counterDateRequired && !counterStartAt) {
+                        setCounterDateError("Preencha a data para continuar.");
+                        return;
+                      }
+                      setCounterDateError(null);
+                      startTransition(() => setStep("momentos"));
+                    }}
                     className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800"
                   >
                     Continuar para Momentos
@@ -1692,6 +1718,40 @@ export function StoryCreatorShell({
                   />
                 </div>
               ) : null}
+
+              {/* Carta final guiada */}
+              <div className="flex flex-col gap-3 border-t border-neutral-200 pt-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-neutral-900">
+                    Carta final
+                  </h3>
+                  <p className="mt-1 text-xs text-neutral-500">
+                    Escreva a mensagem que fecha a história. Pense no que você
+                    gostaria que a pessoa sentisse ao terminar de ler.
+                  </p>
+                </div>
+                <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
+                  <p className="text-xs font-medium text-neutral-600">
+                    Inspiração para sua carta:
+                  </p>
+                  <ul className="flex flex-col gap-1 text-xs text-neutral-500">
+                    <li>• O que você mais quer que essa pessoa saiba?</li>
+                    <li>• O que vocês viveram que mais marcou você?</li>
+                    <li>• Como você imagina o futuro de vocês?</li>
+                  </ul>
+                </div>
+                <textarea
+                  rows={5}
+                  disabled={isFormDisabled}
+                  value={epilogue}
+                  onChange={(e) => setEpilogue(e.target.value)}
+                  onBlur={() =>
+                    persistPatch({ epilogue: epilogue.trim() || null })
+                  }
+                  placeholder="Escreva sua carta final aqui..."
+                  className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                />
+              </div>
 
               <div className="flex items-center justify-between">
                 <button

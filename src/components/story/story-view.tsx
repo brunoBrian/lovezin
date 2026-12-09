@@ -1,4 +1,5 @@
 import { ExpandableImage } from "@/components/ui/expandable-image";
+import { formatDatePtBr } from "@/lib/format-date";
 import type { CounterKind } from "@/occasions";
 import type { ThemeId } from "@/themes";
 import { RelationshipCounter } from "./relationship-counter";
@@ -112,8 +113,21 @@ export function StoryView({
           </h1>
           {creatorName?.trim() ? (
             <p className="mt-3 text-sm text-[var(--fg-muted)]">
-              Feito com carinho por {creatorName.trim()}
+              {creatorName.trim()} preparou esta história para{" "}
+              {recipientNames.filter((n) => n.trim()).length > 1
+                ? "vocês"
+                : "você"}
             </p>
+          ) : null}
+          {counterStartAt ? (
+            <div className="mt-3">
+              <RelationshipCounter
+                kind={occasion.counter.kind}
+                label={occasion.counter.label}
+                startAt={counterStartAt}
+                compact
+              />
+            </div>
           ) : null}
         </header>
 
@@ -124,14 +138,6 @@ export function StoryView({
           >
             <p className="whitespace-pre-line">{intro.trim()}</p>
           </section>
-        ) : null}
-
-        {counterStartAt ? (
-          <RelationshipCounter
-            kind={occasion.counter.kind}
-            label={occasion.counter.label}
-            startAt={counterStartAt}
-          />
         ) : null}
 
         {musicUrl ? <YoutubeMusicFacade url={musicUrl} /> : null}
@@ -206,7 +212,7 @@ export function StoryView({
                       <div className="p-5 sm:p-6">
                         {moment.date?.trim() ? (
                           <p className="text-xs font-medium uppercase tracking-widest text-[var(--accent)]">
-                            {moment.date.trim()}
+                            {formatDatePtBr(moment.date.trim())}
                           </p>
                         ) : null}
                         <h3 className="mt-1 font-[family-name:var(--font-display)] text-xl font-semibold">
@@ -290,12 +296,31 @@ export function StoryView({
           </section>
         ) : null}
 
+        {counterStartAt ? (
+          <RelationshipCounter
+            kind={occasion.counter.kind}
+            label={occasion.counter.label}
+            startAt={counterStartAt}
+          />
+        ) : null}
+
+        {galleryPhotos.length > 0 ? (
+          <div className="relative w-full overflow-hidden rounded-[var(--radius)] border border-[var(--border)] shadow-sm">
+            <ExpandableImage
+              src={galleryPhotos[galleryPhotos.length - 1]!.url}
+              alt={galleryPhotos[galleryPhotos.length - 1]!.alt || "Foto especial"}
+              unoptimized={shouldSkipOptimization(galleryPhotos[galleryPhotos.length - 1]!.url)}
+              sizes="(max-width: 768px) 100vw, 640px"
+            />
+          </div>
+        ) : null}
+
         {epilogue?.trim() ? (
           <section
-            aria-label="Epílogo"
-            className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] p-6 text-center shadow-sm"
+            aria-label="Carta final"
+            className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] p-8 text-center shadow-sm sm:p-10"
           >
-            <p className="whitespace-pre-line text-base leading-relaxed text-[var(--fg-muted)]">
+            <p className="whitespace-pre-line font-[family-name:var(--font-display)] text-lg leading-relaxed sm:text-xl">
               {epilogue.trim()}
             </p>
           </section>

@@ -7,6 +7,8 @@ export interface RelationshipCounterProps {
   kind: CounterKind;
   label: string;
   startAt: string | Date | null;
+  /** When true, renders a single-line compact version without card styling. */
+  compact?: boolean;
 }
 
 interface CalendarBreakdown {
@@ -88,10 +90,66 @@ function pluralize(value: number, singular: string, plural: string): string {
  * Live counter component supporting `time-together`, `days-since`, `age`,
  * `countdown`, and `none` (returns `null`).
  */
+function formatCompactValue(
+  kind: CounterKind,
+  referenceDate: Date,
+  now: Date,
+  label: string
+): { text: string; isoDate: string } {
+  const isoDate = referenceDate.toISOString();
+
+  if (kind === "time-together") {
+    const diff = computeCalendarDiff(referenceDate, now);
+    const totalDays = Math.max(
+      0,
+      Math.floor((now.getTime() - referenceDate.getTime()) / 86_400_000)
+    );
+    const parts: string[] = [];
+    if (diff.years > 0)
+      parts.push(`${diff.years} ${pluralize(diff.years, "ano", "anos")}`);
+    if (diff.months > 0)
+      parts.push(`${diff.months} ${pluralize(diff.months, "mês", "meses")}`);
+    parts.push(
+      `${totalDays.toLocaleString("pt-BR")} ${pluralize(totalDays, "dia", "dias")}`
+    );
+    return { text: `${label} ${parts.join(", ")}`, isoDate };
+  }
+
+  if (kind === "days-since") {
+    const totalDays = Math.max(
+      0,
+      Math.floor((now.getTime() - referenceDate.getTime()) / 86_400_000)
+    );
+    return {
+      text: `${label} ${totalDays.toLocaleString("pt-BR")} ${pluralize(totalDays, "dia", "dias")}`,
+      isoDate,
+    };
+  }
+
+  if (kind === "age") {
+    const diff = computeCalendarDiff(referenceDate, now);
+    return {
+      text: `${label} ${diff.years} ${pluralize(diff.years, "ano", "anos")}`,
+      isoDate,
+    };
+  }
+
+  // countdown
+  const remaining = computeCountdown(referenceDate, now);
+  if (remaining.finished) {
+    return { text: "Chegou o grande dia!", isoDate };
+  }
+  return {
+    text: `${label} ${remaining.days}d ${remaining.hours}h ${remaining.minutes}m ${remaining.seconds}s`,
+    isoDate,
+  };
+}
+
 export function RelationshipCounter({
   kind,
   label,
   startAt,
+  compact = false,
 }: RelationshipCounterProps) {
   const referenceDate = parseDate(startAt);
   const [now, setNow] = useState<Date>(() => new Date());
@@ -122,6 +180,19 @@ export function RelationshipCounter({
 
   if (kind === "none" || !referenceDate) {
     return null;
+  }
+
+  if (compact) {
+    const { text, isoDate } = formatCompactValue(kind, referenceDate, now, label);
+    return (
+      <time
+        dateTime={isoDate}
+        suppressHydrationWarning
+        className="text-sm tabular-nums text-[var(--fg-muted)]"
+      >
+        {text}
+      </time>
+    );
   }
 
   const isoDate = referenceDate.toISOString();

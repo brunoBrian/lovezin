@@ -2,9 +2,27 @@
 
 import Link from "next/link";
 import Script from "next/script";
-import { useActionState } from "react";
+import { useActionState, useSyncExternalStore } from "react";
 import { saveConsentAction, type ConsentActionState } from "@/actions/consent";
 import type { ConsentStatus } from "@/lib/analytics/consent";
+
+/** Routes where analytics / consent banner must NOT appear. */
+const EXCLUDED_PATH_PREFIXES = ["/h/", "/exemplo/", "/q/"];
+
+function usePathname() {
+  return useSyncExternalStore(
+    (cb) => {
+      window.addEventListener("popstate", cb);
+      return () => window.removeEventListener("popstate", cb);
+    },
+    () => window.location.pathname,
+    () => "/"
+  );
+}
+
+function isPresentationRoute(pathname: string) {
+  return EXCLUDED_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
 
 export interface ConsentBannerProps {
   initialConsent: ConsentStatus | null;
@@ -114,6 +132,12 @@ export function ConsentBanner({
   googleAdsId,
   googleAdsConversionLabel,
 }: ConsentBannerProps) {
+  const pathname = usePathname();
+
+  if (isPresentationRoute(pathname)) {
+    return null;
+  }
+
   const initialState: ConsentActionState = {
     status: "idle",
     consent: initialConsent,

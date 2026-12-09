@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight, Gift, RotateCcw, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { ExpandableImage } from "@/components/ui/expandable-image";
+import { formatDatePtBr } from "@/lib/format-date";
 import {
   startTransition,
   useCallback,
@@ -130,11 +131,8 @@ export function SurpriseExperience({
         {/* Step Indicator */}
         <nav
           aria-label="Atos da história"
-          className="flex items-center justify-between gap-3"
+          className="flex items-center justify-center"
         >
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-[var(--fg-muted)]">
-            Ato {act + 1} de {TOTAL_ACTS} · {ACT_LABELS[act]}
-          </p>
           <ol className="flex items-center gap-1.5">
             {ACT_LABELS.map((label, index) => {
               const isCurrent = index === act;
@@ -182,15 +180,31 @@ export function SurpriseExperience({
                   {titleText}
                 </h1>
                 {creatorName?.trim() ? (
-                  <p className="text-sm text-[var(--fg-muted)]">
-                    Preparado com carinho por {creatorName.trim()}
+                  <p className="mt-1 text-base leading-relaxed text-[var(--fg-muted)]">
+                    {creatorName.trim()} preparou isto para{" "}
+                    {recipientNames.filter((n) => n.trim()).length > 1
+                      ? "vocês"
+                      : "você"}
                   </p>
+                ) : (
+                  <p className="mt-1 text-base leading-relaxed text-[var(--fg-muted)]">
+                    Alguém preparou algo especial para{" "}
+                    {recipientNames.filter((n) => n.trim()).length > 1
+                      ? "vocês"
+                      : "você"}
+                  </p>
+                )}
+                {counterStartAt && occasion.counter.kind !== "none" ? (
+                  <div className="mt-2">
+                    <RelationshipCounter
+                      kind={occasion.counter.kind}
+                      label={occasion.counter.label}
+                      startAt={counterStartAt}
+                      compact
+                    />
+                  </div>
                 ) : null}
               </div>
-
-              <p className="max-w-md text-base leading-relaxed text-[var(--fg-muted)]">
-                {occasion.surprise.envelopeCopy}
-              </p>
 
               <button
                 type="button"
@@ -212,9 +226,6 @@ export function SurpriseExperience({
                 <p className="text-xs font-medium uppercase tracking-[0.2em] text-[var(--accent)]">
                   Para {titleText}
                 </p>
-                <h2 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-semibold">
-                  Uma dedicatória especial
-                </h2>
               </header>
 
               {intro?.trim() ? (
@@ -255,14 +266,6 @@ export function SurpriseExperience({
               aria-label="História"
               className="flex flex-col gap-8"
             >
-              <header className="text-center">
-                <p className="text-xs font-medium uppercase tracking-[0.2em] text-[var(--accent)]">
-                  Linha do tempo
-                </p>
-                <h2 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-semibold">
-                  Nossos momentos
-                </h2>
-              </header>
 
               {sortedMoments.length > 0 ? (
                 <ol className="flex flex-col gap-6">
@@ -299,7 +302,7 @@ export function SurpriseExperience({
                           <div className="p-5 sm:p-6">
                             {moment.date?.trim() ? (
                               <p className="text-xs font-medium uppercase tracking-widest text-[var(--accent)]">
-                                {moment.date.trim()}
+                                {formatDatePtBr(moment.date.trim())}
                               </p>
                             ) : null}
                             <h3 className="mt-1 font-[family-name:var(--font-display)] text-xl font-semibold">
@@ -394,16 +397,8 @@ export function SurpriseExperience({
           {act === 3 ? (
             <section
               aria-label="Clímax"
-              className="flex flex-col items-center gap-6 text-center"
+              className="flex flex-col items-center gap-8 text-center"
             >
-              <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--accent)]">
-                <Sparkles className="h-6 w-6" aria-hidden="true" />
-              </div>
-
-              <h2 className="font-[family-name:var(--font-display)] text-3xl font-semibold sm:text-4xl">
-                {occasion.surprise.climaxCopy}
-              </h2>
-
               {counterStartAt && occasion.counter.kind !== "none" ? (
                 <div className="w-full">
                   <RelationshipCounter
@@ -414,13 +409,28 @@ export function SurpriseExperience({
                 </div>
               ) : null}
 
+              {galleryPhotos.length > 0 ? (
+                <div className="relative w-full overflow-hidden rounded-[var(--radius)] border border-[var(--border)] shadow-sm">
+                  <ExpandableImage
+                    src={galleryPhotos[galleryPhotos.length - 1]!.url}
+                    alt={galleryPhotos[galleryPhotos.length - 1]!.alt || "Foto especial"}
+                    unoptimized={shouldSkipOptimization(galleryPhotos[galleryPhotos.length - 1]!.url)}
+                    sizes="(max-width: 768px) 100vw, 640px"
+                  />
+                </div>
+              ) : null}
+
               {epilogue?.trim() ? (
-                <div className="w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] p-6 shadow-sm sm:p-8">
-                  <p className="whitespace-pre-line font-[family-name:var(--font-display)] text-lg leading-relaxed sm:text-xl">
+                <div className="w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] p-8 shadow-sm sm:p-10">
+                  <p className="whitespace-pre-line font-[family-name:var(--font-display)] text-xl leading-relaxed sm:text-2xl">
                     {epilogue.trim()}
                   </p>
                 </div>
               ) : null}
+
+              <p className="font-[family-name:var(--font-display)] text-2xl font-semibold leading-snug sm:text-3xl">
+                {occasion.surprise.climaxCopy}
+              </p>
 
               {footerSlot ? <div className="w-full">{footerSlot}</div> : null}
 
