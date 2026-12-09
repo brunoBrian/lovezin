@@ -2,8 +2,10 @@ import { ExpandableImage } from "@/components/ui/expandable-image";
 import { formatDatePtBr } from "@/lib/format-date";
 import type { CounterKind } from "@/occasions";
 import type { ThemeId } from "@/themes";
+import { GalleryGrid, type GalleryImage } from "./gallery-lightbox";
 import { RelationshipCounter } from "./relationship-counter";
 import { SealedMomentCard } from "./sealed-moment-card";
+import { ThemedAudioPlayer } from "./themed-audio-player";
 import { ThemeWrapper } from "./theme-wrapper";
 import { YoutubeMusicFacade } from "./youtube-music-facade";
 
@@ -143,23 +145,10 @@ export function StoryView({
         {musicUrl ? <YoutubeMusicFacade url={musicUrl} /> : null}
 
         {narrationAudioUrl ? (
-          <section
-            aria-label="Áudio da história contada"
-            className="flex flex-col gap-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] p-5 shadow-sm"
-          >
-            <p className="text-sm font-semibold">
-              Aperte para ouvir a história contada
-            </p>
-            {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-            <audio
-              controls
-              playsInline
-              preload="auto"
-              src={narrationAudioUrl}
-              aria-label="Aperte para ouvir a história contada"
-              className="w-full"
-            />
-          </section>
+          <ThemedAudioPlayer
+            src={narrationAudioUrl}
+            label="Ouvir a história contada"
+          />
         ) : null}
 
         {dedication.trim() ? (
@@ -223,14 +212,9 @@ export function StoryView({
                         </p>
                         {moment.mediaUrl && moment.mediaKind === "AUDIO" ? (
                           <div className="mt-4">
-                            {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-                            <audio
-                              controls
-                              playsInline
-                              preload="auto"
+                            <ThemedAudioPlayer
                               src={moment.mediaUrl}
-                              aria-label={`Áudio do momento ${moment.title}`}
-                              className="w-full"
+                              label={`Áudio: ${moment.title}`}
                             />
                           </div>
                         ) : null}
@@ -260,21 +244,14 @@ export function StoryView({
             <h2 className="text-center font-[family-name:var(--font-display)] text-2xl font-semibold">
               Galeria
             </h2>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {galleryPhotos.map((photo) => (
-                <div
-                  key={photo.id}
-                  className="relative aspect-square overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)]"
-                >
-                  <ExpandableImage
-                    src={photo.url}
-                    alt={photo.alt || "Foto da história"}
-                    unoptimized={shouldSkipOptimization(photo.url)}
-                    sizes="(max-width: 768px) 50vw, 220px"
-                  />
-                </div>
-              ))}
-            </div>
+            <GalleryGrid
+              images={galleryPhotos.map((p) => ({
+                id: p.id,
+                url: p.url,
+                alt: p.alt || "Foto da história",
+                unoptimized: shouldSkipOptimization(p.url),
+              }))}
+            />
           </section>
         ) : null}
 

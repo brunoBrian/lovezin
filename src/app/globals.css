@@ -266,6 +266,25 @@
   animation: nebula-drift-shift 18s ease-in-out infinite;
 }
 
+/* --- Envelope open (Surprise Experience) ----------------------------- */
+@keyframes envelope-lift {
+  0% { transform: translateY(0) scale(1); opacity: 1; }
+  40% { transform: translateY(-0.5rem) scale(1.03); opacity: 1; }
+  100% { transform: translateY(-3rem) scale(0.95); opacity: 0; }
+}
+
+/* --- Line-by-line text reveal (Carta / Dedicatória) ------------------ */
+@keyframes line-reveal {
+  from { opacity: 0; transform: translateY(0.75rem); filter: blur(2px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+/* --- Moment card scroll entrance ------------------------------------- */
+@keyframes moment-enter {
+  from { opacity: 0; transform: translateY(1.5rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 /* Ensure content sits above animation overlays */
 [data-bg-animation]:not([data-bg-animation="none"]) > * {
   position: relative;

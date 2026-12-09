@@ -36,13 +36,13 @@
 
 | #   | Melhoria                                                                                                       | Area     | Complexidade | Status  |
 | --- | -------------------------------------------------------------------------------------------------------------- | -------- | ------------ | ------- |
-| 18  | **Envelope que abre de verdade** — animacao de lacre/envelope                                                  | Presente | Alta         | A fazer |
-| 19  | **Carta revelada aos poucos** — linha a linha, tipografia de carta                                             | Presente | Media        | A fazer |
-| 20  | **Momentos revelados um a um** — entrada ao rolar, foto primeiro, texto depois                                 | Presente | Media        | A fazer |
-| 21  | **Navegacao de presente** — botao "Continuar" / deslizar, sem Anterior/Proximo                                 | Presente | Media        | A fazer |
-| 22  | **Galeria em tela cheia** — lightbox com deslizar entre fotos                                                  | Presente | Media        | A fazer |
-| 23  | **Player de audio proprio** — botao estilizado com tema                                                        | Presente | Media        | A fazer |
-| 24  | **Cartao de musica compacto** — sem miniatura, musica entre atos (avaliar usar youtube ou outro player gratis) | Presente | Media        | A fazer |
+| 18  | **Envelope que abre de verdade** — animacao de lacre/envelope                                                  | Presente | Alta         | Feito   |
+| 19  | **Carta revelada aos poucos** — linha a linha, tipografia de carta                                             | Presente | Media        | Feito   |
+| 20  | **Momentos revelados um a um** — entrada ao rolar, foto primeiro, texto depois                                 | Presente | Media        | Feito   |
+| 21  | **Navegacao de presente** — botao "Continuar" / deslizar, sem Anterior/Proximo                                 | Presente | Media        | Feito   |
+| 22  | **Galeria em tela cheia** — lightbox com deslizar entre fotos                                                  | Presente | Media        | Feito   |
+| 23  | **Player de audio proprio** — botao estilizado com tema                                                        | Presente | Media        | Feito   |
+| 24  | **Cartao de musica compacto** — sem miniatura, musica entre atos (avaliar usar youtube ou outro player gratis) | Presente | Media        | Feito   |
 
 ## Sprint 5 — Criacao e validacao
 

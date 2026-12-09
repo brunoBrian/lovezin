@@ -134,10 +134,6 @@ export function ConsentBanner({
 }: ConsentBannerProps) {
   const pathname = usePathname();
 
-  if (isPresentationRoute(pathname)) {
-    return null;
-  }
-
   const initialState: ConsentActionState = {
     status: "idle",
     consent: initialConsent,
@@ -147,6 +143,10 @@ export function ConsentBanner({
     ConsentActionState,
     FormData
   >(saveConsentAction, initialState);
+
+  if (isPresentationRoute(pathname)) {
+    return null;
+  }
 
   const consent =
     state.status === "saved" ? state.consent : initialConsent;

@@ -1,6 +1,6 @@
 "use client";
 
-import { Play } from "lucide-react";
+import { Music, Pause, Play } from "lucide-react";
 import Image from "next/image";
 import { startTransition, useState } from "react";
 import {
@@ -12,6 +12,8 @@ import {
 export interface YoutubeMusicFacadeProps {
   url: string;
   title?: string;
+  /** Compact mode shows a small bar instead of a full thumbnail. */
+  compact?: boolean;
 }
 
 /**
@@ -23,6 +25,7 @@ export interface YoutubeMusicFacadeProps {
 export function YoutubeMusicFacade({
   url,
   title = "Nossa música no YouTube",
+  compact = false,
 }: YoutubeMusicFacadeProps) {
   const videoId = parseYoutubeVideoId(url);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -36,6 +39,47 @@ export function YoutubeMusicFacade({
       setIsPlaying(true);
     });
   };
+
+  if (compact) {
+    return (
+      <section
+        aria-label="Trilha sonora"
+        className="overflow-hidden rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] shadow-sm"
+      >
+        {isPlaying ? (
+          <div className="relative h-20 w-full overflow-hidden rounded-[var(--radius)]">
+            <iframe
+              src={getYoutubeEmbedUrl(videoId)}
+              title={title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              className="h-full w-full border-0"
+            />
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={handlePlay}
+            aria-label="Tocar trilha sonora"
+            className="flex w-full items-center gap-3 px-5 py-3 text-left transition hover:opacity-85 motion-reduce:transition-none"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)]">
+              <Play className="ml-0.5 h-4 w-4 fill-current" aria-hidden="true" />
+            </span>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-sm font-semibold">Trilha sonora</span>
+              <span className="truncate text-xs text-[var(--fg-muted)]">
+                Toque para ouvir a música
+              </span>
+            </span>
+            <Music
+              className="ml-auto h-4 w-4 shrink-0 text-[var(--fg-muted)]"
+              aria-hidden="true"
+            />
+          </button>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section
