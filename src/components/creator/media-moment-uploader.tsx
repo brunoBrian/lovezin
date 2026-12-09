@@ -3,6 +3,10 @@
 import { Check, Mic, Square, Upload, Video } from "lucide-react";
 import { startTransition, useEffect, useId, useRef, useState } from "react";
 import { registerMediaAction, requestUploadUrlAction } from "@/actions/story";
+import {
+  ensureIosCompatibleAudio,
+  pickSupportedAudioMime,
+} from "@/lib/audio/ios-compatible-audio";
 
 export const MAX_AUDIO_DURATION_SEC = 120;
 export const MAX_VIDEO_DURATION_SEC = 30;
@@ -29,27 +33,6 @@ export interface MediaMomentUploaderProps {
     file: File | Blob,
     kind: "AUDIO" | "VIDEO"
   ) => Promise<number | null>;
-}
-
-function pickSupportedAudioMime(): string {
-  if (typeof MediaRecorder === "undefined") {
-    return "audio/webm";
-  }
-  const candidates = [
-    "audio/webm;codecs=opus",
-    "audio/webm",
-    "audio/mp4",
-    "audio/ogg;codecs=opus",
-  ];
-  for (const mime of candidates) {
-    if (
-      typeof MediaRecorder.isTypeSupported === "function" &&
-      MediaRecorder.isTypeSupported(mime)
-    ) {
-      return mime;
-    }
-  }
-  return "audio/webm";
 }
 
 function formatSeconds(totalSeconds: number): string {
@@ -217,12 +200,16 @@ export function MediaMomentUploader({
         Math.max(1, Math.round(measuredDuration))
       );
 
-      const fallbackMime = kind === "AUDIO" ? "audio/webm" : "video/mp4";
-      const mimeType = fileOrBlob.type || fallbackMime;
+      const uploadPayload =
+        kind === "AUDIO"
+          ? await ensureIosCompatibleAudio(fileOrBlob)
+          : fileOrBlob;
+      const fallbackMime = kind === "AUDIO" ? "audio/mp4" : "video/mp4";
+      const mimeType = uploadPayload.type || fallbackMime;
 
       const urlResult = await requestUploadUrlAction(storyId, {
         mimeType,
-        sizeBytes: fileOrBlob.size,
+        sizeBytes: uploadPayload.size,
         role: "MOMENT",
         momentId,
       });
@@ -240,7 +227,7 @@ export function MediaMomentUploader({
       const putResponse = await fetch(uploadUrl, {
         method: "PUT",
         headers: requiredHeaders,
-        body: fileOrBlob,
+        body: uploadPayload,
       });
 
       if (!putResponse.ok) {
@@ -255,7 +242,7 @@ export function MediaMomentUploader({
         storageKey,
         kind,
         mimeType,
-        sizeBytes: fileOrBlob.size,
+        sizeBytes: uploadPayload.size,
         role: "MOMENT",
         momentId,
         durationSec: roundedDuration,
@@ -272,7 +259,7 @@ export function MediaMomentUploader({
       let localUrl = "";
       if (typeof URL.createObjectURL === "function") {
         try {
-          localUrl = URL.createObjectURL(fileOrBlob);
+          localUrl = URL.createObjectURL(uploadPayload);
         } catch {
           localUrl = "";
         }
@@ -357,7 +344,11 @@ export function MediaMomentUploader({
       streamRef.current = stream;
 
       const mimeType = pickSupportedAudioMime();
-      const recorder = new MediaRecorder(stream, { mimeType });
+      const recorder =
+        typeof MediaRecorder.isTypeSupported === "function" &&
+        MediaRecorder.isTypeSupported(mimeType)
+          ? new MediaRecorder(stream, { mimeType })
+          : new MediaRecorder(stream);
       recorderRef.current = recorder;
       chunksRef.current = [];
 

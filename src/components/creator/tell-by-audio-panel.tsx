@@ -26,6 +26,10 @@ import {
   tellByAudioAction,
   type TellByAudioActionState,
 } from "@/actions/tell-by-audio";
+import {
+  ensureIosCompatibleAudio,
+  pickSupportedAudioMime,
+} from "@/lib/audio/ios-compatible-audio";
 import { getUpgradePriceCents, PLANS, type PlanId } from "@/lib/plans";
 import type { Tone } from "@/occasions";
 import { formatReaisCompact } from "./theme-picker";
@@ -51,27 +55,6 @@ export interface TellByAudioPanelProps {
 
 const INITIAL_STATE: TellByAudioActionState = { status: "idle" };
 const MAX_RECORDING_SECONDS = 120;
-
-function pickSupportedAudioMime(): string {
-  if (typeof MediaRecorder === "undefined") {
-    return "audio/webm";
-  }
-  const candidates = [
-    "audio/webm;codecs=opus",
-    "audio/webm",
-    "audio/mp4",
-    "audio/ogg;codecs=opus",
-  ];
-  for (const mime of candidates) {
-    if (
-      typeof MediaRecorder.isTypeSupported === "function" &&
-      MediaRecorder.isTypeSupported(mime)
-    ) {
-      return mime;
-    }
-  }
-  return "audio/webm";
-}
 
 function formatSeconds(totalSeconds: number): string {
   const mins = Math.floor(totalSeconds / 60);
@@ -218,10 +201,11 @@ export function TellByAudioPanel({
     });
 
     try {
-      const mimeType = blob.type || "audio/webm";
+      const compatibleBlob = await ensureIosCompatibleAudio(blob);
+      const mimeType = compatibleBlob.type || "audio/mp4";
       const presigned = await requestUploadUrlAction(storyId, {
         mimeType,
-        sizeBytes: blob.size,
+        sizeBytes: compatibleBlob.size,
         role: "NARRATION",
       });
 
@@ -236,7 +220,7 @@ export function TellByAudioPanel({
       const uploadRes = await fetch(presigned.data.uploadUrl, {
         method: "PUT",
         headers: presigned.data.requiredHeaders,
-        body: blob,
+        body: compatibleBlob,
       });
 
       if (!uploadRes.ok) {
@@ -251,7 +235,7 @@ export function TellByAudioPanel({
         storageKey: presigned.data.storageKey,
         kind: "AUDIO",
         mimeType,
-        sizeBytes: blob.size,
+        sizeBytes: compatibleBlob.size,
         role: "NARRATION",
         durationSec,
       });
@@ -266,7 +250,7 @@ export function TellByAudioPanel({
 
       const previewUrl =
         typeof URL.createObjectURL === "function"
-          ? URL.createObjectURL(blob)
+          ? URL.createObjectURL(compatibleBlob)
           : presigned.data.uploadUrl;
 
       const nextAudio: NarrationAudioInfo = {
@@ -302,7 +286,11 @@ export function TellByAudioPanel({
       chunksRef.current = [];
 
       const mimeType = pickSupportedAudioMime();
-      const recorder = new MediaRecorder(stream, { mimeType });
+      const recorder =
+        typeof MediaRecorder.isTypeSupported === "function" &&
+        MediaRecorder.isTypeSupported(mimeType)
+          ? new MediaRecorder(stream, { mimeType })
+          : new MediaRecorder(stream);
       recorderRef.current = recorder;
 
       recorder.ondataavailable = (event) => {
@@ -322,7 +310,9 @@ export function TellByAudioPanel({
           }
           streamRef.current = null;
         }
-        const blob = new Blob(chunksRef.current, { type: mimeType });
+        const blob = new Blob(chunksRef.current, {
+          type: recorder.mimeType || mimeType,
+        });
         const duration = Math.max(1, elapsedRef.current);
         startTransition(() => {
           setIsRecording(false);
