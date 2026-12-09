@@ -7,10 +7,8 @@ import {
   Check,
   GripVertical,
   Lock,
-  Mic,
   Plus,
   Trash2,
-  Video,
 } from "lucide-react";
 import { startTransition, useActionState, useId, useState } from "react";
 import {
@@ -27,10 +25,6 @@ import {
 } from "@/lib/plans";
 import type { Tone } from "@/occasions";
 import { AiRewritePanel } from "./ai-rewrite-panel";
-import {
-  MediaMomentUploader,
-  type UploadedMomentMedia,
-} from "./media-moment-uploader";
 import { MomentSuggestions } from "./moment-suggestions";
 import { PhotoUploader, type UploadedPhoto } from "./photo-uploader";
 import { formatReaisCompact } from "./theme-picker";
@@ -187,9 +181,6 @@ export function MomentsEditor({
   const [unlockAtDrafts, setUnlockAtDrafts] = useState<Record<string, string>>(
     {}
   );
-  const [activeMediaTab, setActiveMediaTab] = useState<
-    Record<string, "AUDIO" | "VIDEO" | null>
-  >({});
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<
@@ -201,14 +192,6 @@ export function MomentsEditor({
     !PLANS[paidPlanId].allowSealedMoments;
   const upgradeToInesquecivelCents =
     sealedLocked && paidPlanId && paidPlanId !== "inesquecivel"
-      ? getUpgradePriceCents(paidPlanId, "inesquecivel")
-      : null;
-
-  const audioVideoLocked =
-    paidPlanId !== null &&
-    !PLANS[paidPlanId].allowAudioOrVideoMoments;
-  const upgradeAudioVideoCents =
-    audioVideoLocked && paidPlanId && paidPlanId !== "inesquecivel"
       ? getUpgradePriceCents(paidPlanId, "inesquecivel")
       : null;
 
@@ -413,9 +396,7 @@ export function MomentsEditor({
       : null;
     const nextKind: CreatorMoment["kind"] = nextSealed
       ? "SEALED"
-      : moment.mediaKind === "AUDIO" || moment.mediaKind === "VIDEO"
-        ? moment.mediaKind
-        : "STANDARD";
+      : "STANDARD";
 
     const updated = sortedMoments.map((m) =>
       m.id === moment.id
@@ -538,97 +519,6 @@ export function MomentsEditor({
           startTransition(() => setActionError(res.error));
         }
       });
-    }
-  }
-
-  function handleMomentMediaUploaded(
-    momentId: string,
-    uploaded: UploadedMomentMedia
-  ) {
-    const existing = sortedMoments.find((m) => m.id === momentId);
-    const oldMediaId = existing?.mediaId ?? null;
-    const nextKind: CreatorMoment["kind"] =
-      existing?.kind === "SEALED" ? "SEALED" : uploaded.kind;
-
-    startTransition(() => {
-      setActionError(null);
-      onMomentsChange(
-        sortedMoments.map((m) =>
-          m.id === momentId
-            ? {
-                ...m,
-                kind: nextKind,
-                mediaKind: uploaded.kind,
-                mediaUrl: uploaded.url,
-                mediaId: uploaded.mediaId,
-                mediaDurationSec: uploaded.durationSec,
-              }
-            : m
-        )
-      );
-      setActiveMediaTab((prev) => ({ ...prev, [momentId]: null }));
-    });
-
-    if (oldMediaId && oldMediaId !== uploaded.mediaId) {
-      void deleteMediaAction(storyId, oldMediaId).then((res) => {
-        if (!res.ok) {
-          startTransition(() => setActionError(res.error));
-        }
-      });
-    }
-
-    if (existing && existing.kind !== "SEALED" && existing.kind !== nextKind) {
-      void updateMomentAction(storyId, momentId, { kind: nextKind }).then(
-        (res) => {
-          if (!res.ok) {
-            startTransition(() => setActionError(res.error));
-          }
-        }
-      );
-    }
-  }
-
-  function handleRemoveMomentMedia(moment: CreatorMoment) {
-    if (disabled || !moment.mediaId) return;
-    const mediaIdToDelete = moment.mediaId;
-    const shouldResetKind =
-      moment.kind === "AUDIO" || moment.kind === "VIDEO";
-    const nextKind: CreatorMoment["kind"] = shouldResetKind
-      ? "STANDARD"
-      : moment.kind;
-
-    startTransition(() => {
-      setActionError(null);
-      onMomentsChange(
-        sortedMoments.map((m) =>
-          m.id === moment.id
-            ? {
-                ...m,
-                kind: nextKind,
-                mediaKind: null,
-                mediaUrl: null,
-                mediaId: null,
-                mediaDurationSec: null,
-              }
-            : m
-        )
-      );
-    });
-
-    void deleteMediaAction(storyId, mediaIdToDelete).then((res) => {
-      if (!res.ok) {
-        startTransition(() => setActionError(res.error));
-      }
-    });
-
-    if (shouldResetKind) {
-      void updateMomentAction(storyId, moment.id, { kind: "STANDARD" }).then(
-        (res) => {
-          if (!res.ok) {
-            startTransition(() => setActionError(res.error));
-          }
-        }
-      );
     }
   }
 
@@ -908,138 +798,6 @@ export function MomentsEditor({
                     : undefined
                 }
               />
-
-              {moment.mediaUrl && moment.mediaKind === "AUDIO" ? (
-                <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
-                  <audio
-                    controls
-                    preload="metadata"
-                    src={moment.mediaUrl}
-                    aria-label={`Áudio do momento ${moment.title}`}
-                    className="w-full"
-                  />
-                  {!disabled && moment.mediaId ? (
-                    <div className="flex justify-end">
-                      <button
-                        type="button"
-                        aria-label={`Remover áudio do momento ${moment.title}`}
-                        onClick={() => handleRemoveMomentMedia(moment)}
-                        className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-white px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        Remover áudio
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {moment.mediaUrl && moment.mediaKind === "VIDEO" ? (
-                <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
-                  <video
-                    controls
-                    playsInline
-                    preload="metadata"
-                    src={moment.mediaUrl}
-                    aria-label={`Vídeo do momento ${moment.title}`}
-                    className="max-h-64 w-full rounded-md bg-black"
-                  />
-                  {!disabled && moment.mediaId ? (
-                    <div className="flex justify-end">
-                      <button
-                        type="button"
-                        aria-label={`Remover vídeo do momento ${moment.title}`}
-                        onClick={() => handleRemoveMomentMedia(moment)}
-                        className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-white px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        Remover vídeo
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {!disabled ? (
-                audioVideoLocked && upgradeAudioVideoCents !== null ? (
-                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Lock
-                          className="h-3.5 w-3.5 text-amber-700"
-                          aria-hidden="true"
-                        />
-                        Áudio e vídeo curto disponíveis no Inesquecível (+
-                        {formatReaisCompact(upgradeAudioVideoCents)}).
-                      </span>
-                      {onRequestUpgrade ? (
-                        <button
-                          type="button"
-                          onClick={() => onRequestUpgrade("inesquecivel")}
-                          className="rounded-md bg-amber-900 px-2.5 py-1 font-semibold text-white hover:bg-amber-800"
-                        >
-                          Fazer upgrade
-                        </button>
-                      ) : null}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          startTransition(() =>
-                            setActiveMediaTab((prev) => ({
-                              ...prev,
-                              [moment.id]:
-                                prev[moment.id] === "AUDIO" ? null : "AUDIO",
-                            }))
-                          )
-                        }
-                        aria-pressed={activeMediaTab[moment.id] === "AUDIO"}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100"
-                      >
-                        <Mic className="h-3.5 w-3.5" aria-hidden="true" />
-                        {moment.mediaKind === "AUDIO"
-                          ? "Trocar áudio"
-                          : "Adicionar áudio (até 2 min)"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          startTransition(() =>
-                            setActiveMediaTab((prev) => ({
-                              ...prev,
-                              [moment.id]:
-                                prev[moment.id] === "VIDEO" ? null : "VIDEO",
-                            }))
-                          )
-                        }
-                        aria-pressed={activeMediaTab[moment.id] === "VIDEO"}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100"
-                      >
-                        <Video className="h-3.5 w-3.5" aria-hidden="true" />
-                        {moment.mediaKind === "VIDEO"
-                          ? "Trocar vídeo"
-                          : "Adicionar vídeo curto (até 30 s)"}
-                      </button>
-                    </div>
-
-                    {activeMediaTab[moment.id] ? (
-                      <MediaMomentUploader
-                        storyId={storyId}
-                        momentId={moment.id}
-                        kind={activeMediaTab[moment.id]!}
-                        disabled={disabled}
-                        onUploaded={(media) =>
-                          handleMomentMediaUploaded(moment.id, media)
-                        }
-                      />
-                    ) : null}
-                  </div>
-                )
-              ) : null}
             </li>
           ))}
         </ol>

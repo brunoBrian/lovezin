@@ -253,7 +253,7 @@ describe("TellByAudioPanel & StoryView narration player", () => {
       "https://storage.googleapis.com/public/narration.webm"
     );
     expect(audioEl?.hasAttribute("controls")).toBe(true);
-    expect(audioEl?.getAttribute("preload")).toBe("metadata");
+    expect(audioEl?.getAttribute("preload")).toBe("auto");
     expect(audioEl?.hasAttribute("autoplay")).toBe(false);
   });
 });

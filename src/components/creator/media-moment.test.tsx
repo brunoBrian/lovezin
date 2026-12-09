@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { StoryView } from "@/components/story/story-view";
@@ -9,30 +8,15 @@ import {
   MediaMomentUploader,
   type UploadedMomentMedia,
 } from "./media-moment-uploader";
-import { MomentsEditor, type CreatorMoment } from "./moments-editor";
 
 const mockRequestUploadUrlAction = vi.fn();
 const mockRegisterMediaAction = vi.fn();
-const mockDeleteMediaAction = vi.fn();
 
 vi.mock("@/actions/story", () => ({
   requestUploadUrlAction: (...args: unknown[]) =>
     mockRequestUploadUrlAction(...args),
   registerMediaAction: (...args: unknown[]) => mockRegisterMediaAction(...args),
-  deleteMediaAction: (...args: unknown[]) => mockDeleteMediaAction(...args),
-}));
-
-const mockAddMomentAction = vi.fn();
-const mockUpdateMomentAction = vi.fn();
-const mockDeleteMomentAction = vi.fn();
-const mockReorderMomentsAction = vi.fn();
-
-vi.mock("@/actions/moments", () => ({
-  addMomentAction: (...args: unknown[]) => mockAddMomentAction(...args),
-  updateMomentAction: (...args: unknown[]) => mockUpdateMomentAction(...args),
-  deleteMomentAction: (...args: unknown[]) => mockDeleteMomentAction(...args),
-  reorderMomentsAction: (...args: unknown[]) =>
-    mockReorderMomentsAction(...args),
+  deleteMediaAction: vi.fn(),
 }));
 
 function makeFileWithSize(name: string, type: string, sizeBytes: number): File {
@@ -44,8 +28,6 @@ function makeFileWithSize(name: string, type: string, sizeBytes: number): File {
 describe("Momentos com Áudio e Vídeo Curto", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockUpdateMomentAction.mockResolvedValue({ ok: true, data: undefined });
-    mockDeleteMediaAction.mockResolvedValue({ ok: true, data: undefined });
   });
 
   describe("MediaMomentUploader — client-side pre-checks", () => {
@@ -362,7 +344,7 @@ describe("Momentos com Áudio e Vídeo Curto", () => {
       expect(audioEls).toHaveLength(1);
       const audioEl = audioEls[0]!;
       expect(audioEl).toHaveAttribute("controls");
-      expect(audioEl).toHaveAttribute("preload", "metadata");
+      expect(audioEl).toHaveAttribute("preload", "auto");
       expect(audioEl).toHaveAttribute(
         "src",
         "https://storage.googleapis.com/bucket/audio-1.mp3"
@@ -385,89 +367,4 @@ describe("Momentos com Áudio e Vídeo Curto", () => {
     });
   });
 
-  describe("MomentsEditor — upgrade vitrine & media removal", () => {
-    it("shows Inesquecível upgrade vitrine in post-purchase edit mode on essencial plan", async () => {
-      const user = userEvent.setup();
-      const onRequestUpgrade = vi.fn();
-      const moments: CreatorMoment[] = [
-        {
-          id: "m-1",
-          position: 0,
-          kind: "STANDARD",
-          title: "Nosso primeiro jantar",
-          text: "Foi inesquecível.",
-        },
-      ];
-
-      render(
-        <MomentsEditor
-          storyId="story-paid-essencial"
-          moments={moments}
-          mode="edit"
-          paidPlanId="essencial"
-          onMomentsChange={vi.fn()}
-          onRequestUpgrade={onRequestUpgrade}
-        />
-      );
-
-      expect(
-        screen.getByText(/áudio e vídeo.*inesquecível/i)
-      ).toBeInTheDocument();
-
-      const upgradeButtons = screen.getAllByRole("button", {
-        name: /fazer upgrade/i,
-      });
-      await user.click(upgradeButtons[upgradeButtons.length - 1]!);
-      expect(onRequestUpgrade).toHaveBeenCalledWith("inesquecivel");
-    });
-
-    it("removes attached audio media and resets moment kind to STANDARD", async () => {
-      const user = userEvent.setup();
-      const onMomentsChange = vi.fn();
-      const moments: CreatorMoment[] = [
-        {
-          id: "m-audio-1",
-          position: 0,
-          kind: "AUDIO",
-          title: "Mensagem de voz",
-          text: "Gravei pensando em você.",
-          mediaKind: "AUDIO",
-          mediaUrl: "https://storage.googleapis.com/bucket/a1.mp3",
-          mediaId: "med-a1",
-        },
-      ];
-
-      render(
-        <MomentsEditor
-          storyId="story-1"
-          moments={moments}
-          mode="create"
-          onMomentsChange={onMomentsChange}
-        />
-      );
-
-      const removeBtn = screen.getByRole("button", {
-        name: /remover áudio do momento mensagem de voz/i,
-      });
-      await user.click(removeBtn);
-
-      await waitFor(() => {
-        expect(mockDeleteMediaAction).toHaveBeenCalledWith("story-1", "med-a1");
-        expect(mockUpdateMomentAction).toHaveBeenCalledWith(
-          "story-1",
-          "m-audio-1",
-          { kind: "STANDARD" }
-        );
-      });
-      expect(onMomentsChange).toHaveBeenCalledWith([
-        expect.objectContaining({
-          id: "m-audio-1",
-          kind: "STANDARD",
-          mediaKind: null,
-          mediaUrl: null,
-          mediaId: null,
-        }),
-      ]);
-    });
-  });
 });
