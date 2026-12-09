@@ -86,6 +86,7 @@ export async function createCheckoutPixAction(
     storyId: formData.get("storyId"),
     planId: formData.get("planId"),
     email: formData.get("email") ?? undefined,
+    promoCode: formData.get("promoCode") ?? undefined,
   });
 
   if (!parsed.success) {
