@@ -17,6 +17,7 @@ import { StoryCreatorShell } from "./story-creator-shell";
 const mockRewriteMomentWithAiAction = vi.fn();
 const mockGenerateMagicDraftAction = vi.fn();
 const mockGenerateNarrativeArcAction = vi.fn();
+const mockPersistMagicDraftAction = vi.fn();
 
 vi.mock("@/actions/ai", () => ({
   rewriteMomentWithAiAction: (...args: unknown[]) =>
@@ -25,6 +26,8 @@ vi.mock("@/actions/ai", () => ({
     mockGenerateMagicDraftAction(...args),
   generateNarrativeArcAction: (...args: unknown[]) =>
     mockGenerateNarrativeArcAction(...args),
+  persistMagicDraftAction: (...args: unknown[]) =>
+    mockPersistMagicDraftAction(...args),
 }));
 
 const mockAddMomentAction = vi.fn();
@@ -157,12 +160,29 @@ describe("AI Creator UI", () => {
       });
     });
 
-    it("uses action without onSubmit and disables submit while isPending in MagicDraftModal", async () => {
+    it("disables submit while generating and calls onDraftGenerated after streaming + persist in MagicDraftModal", async () => {
       const user = userEvent.setup();
-      const deferred = createDeferred<MagicDraftActionState>();
-      mockGenerateMagicDraftAction.mockReturnValueOnce(deferred.promise);
-
       const onDraftGenerated = vi.fn();
+
+      // Mock fetch to return a streaming SSE response
+      const fetchDeferred = createDeferred<Response>();
+      const originalFetch = globalThis.fetch;
+      globalThis.fetch = vi.fn().mockReturnValueOnce(fetchDeferred.promise);
+
+      mockPersistMagicDraftAction.mockResolvedValueOnce({
+        ok: true,
+        data: {
+          moments: [
+            {
+              id: "m-gen-1",
+              title: "O encontro",
+              text: "Chovia na cafeteria.",
+              date: null,
+              position: 0,
+            },
+          ],
+        },
+      });
 
       render(
         <MagicDraftModal
@@ -182,10 +202,6 @@ describe("AI Creator UI", () => {
         within(dialog).getByRole("heading", { name: /rascunho mágico/i })
       ).toBeInTheDocument();
 
-      const form = dialog.querySelector("form");
-      expect(form).not.toBeNull();
-      expect(hasReactOnSubmitProp(form!)).toBe(false);
-
       for (const q of casalOccasion.magicDraftQuestions) {
         const input = within(dialog).getByLabelText(q.prompt);
         await user.type(input, `Resposta para ${q.id}`);
@@ -202,22 +218,29 @@ describe("AI Creator UI", () => {
         ).toBeDisabled();
       });
 
-      deferred.resolve({
-        status: "success",
-        intro: "Nossa história começou num dia comum.",
-        epilogue: "E ainda temos muito para viver.",
-        moments: [
-          {
-            id: "m-gen-1",
-            title: "O encontro",
-            text: "Chovia na cafeteria.",
-            date: null,
-            position: 0,
+      // Resolve fetch with SSE stream containing the done event
+      const sseBody = [
+        `data: ${JSON.stringify({ status: "generating" })}\n\n`,
+        `data: ${JSON.stringify({
+          status: "done",
+          data: {
+            intro: "Nossa história começou num dia comum.",
+            epilogue: "E ainda temos muito para viver.",
+            moments: [
+              { title: "O encontro", text: "Chovia na cafeteria.", date: null },
+            ],
           },
-        ],
-        tone: "romantico",
-        remaining: 0,
-      });
+          tone: "romantico",
+          remaining: 0,
+        })}\n\n`,
+      ].join("");
+
+      fetchDeferred.resolve(
+        new Response(sseBody, {
+          status: 200,
+          headers: { "Content-Type": "text/event-stream" },
+        })
+      );
 
       await waitFor(() => {
         expect(onDraftGenerated).toHaveBeenCalledWith(
@@ -227,6 +250,16 @@ describe("AI Creator UI", () => {
           })
         );
       });
+
+      expect(mockPersistMagicDraftAction).toHaveBeenCalledWith(
+        "story-1",
+        expect.objectContaining({
+          intro: "Nossa história começou num dia comum.",
+          epilogue: "E ainda temos muito para viver.",
+        })
+      );
+
+      globalThis.fetch = originalFetch;
     });
 
     it("uses action without onSubmit and disables submit while isPending on narrative arc button", async () => {

@@ -2,11 +2,16 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { Sparkles, X } from "lucide-react";
-import { startTransition, useActionState, useId, useState } from "react";
 import {
-  generateMagicDraftAction,
+  startTransition,
+  useCallback,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import {
+  persistMagicDraftAction,
   type GeneratedDraftMoment,
-  type MagicDraftActionState,
 } from "@/actions/ai";
 import type { Question, Tone } from "@/occasions";
 
@@ -27,7 +32,70 @@ export interface MagicDraftModalProps {
   onDraftGenerated: (payload: MagicDraftResultPayload) => void;
 }
 
-const INITIAL_MAGIC_DRAFT_STATE: MagicDraftActionState = { status: "idle" };
+type ModalStatus =
+  | { step: "idle" }
+  | { step: "generating" }
+  | { step: "persisting" }
+  | { step: "error"; message: string }
+  | { step: "quota_exceeded"; message: string }
+  | { step: "unavailable"; message: string };
+
+interface StreamDoneEvent {
+  status: "done";
+  data: {
+    intro: string;
+    epilogue: string;
+    moments: Array<{ title: string; text: string; date: string | null }>;
+  };
+  tone: string;
+  remaining: number;
+}
+
+async function readMagicDraftStream(
+  response: Response
+): Promise<StreamDoneEvent | { status: "error" | "unavailable" | "quota_exceeded"; message: string; reason?: string }> {
+  const reader = response.body!.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let result: StreamDoneEvent | { status: "error" | "unavailable" | "quota_exceeded"; message: string; reason?: string } | null = null;
+
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+    const events = buffer.split("\n\n");
+    buffer = events.pop()!;
+
+    for (const event of events) {
+      const dataLine = event
+        .split("\n")
+        .find((line) => line.startsWith("data: "));
+      if (!dataLine) continue;
+
+      try {
+        const parsed = JSON.parse(dataLine.slice(6)) as Record<string, unknown>;
+        if (
+          parsed.status === "done" ||
+          parsed.status === "error" ||
+          parsed.status === "unavailable" ||
+          parsed.status === "quota_exceeded"
+        ) {
+          result = parsed as StreamDoneEvent | { status: "error" | "unavailable" | "quota_exceeded"; message: string };
+        }
+      } catch {
+        // Ignore malformed events
+      }
+    }
+  }
+
+  return (
+    result ?? {
+      status: "error",
+      message: "Não foi possível gerar o rascunho mágico. Tente novamente.",
+    }
+  );
+}
 
 export function MagicDraftModal({
   storyId,
@@ -45,6 +113,11 @@ export function MagicDraftModal({
   const [selectedToneId, setSelectedToneId] = useState<string>(
     tones[0]?.id ?? ""
   );
+  const [status, setStatus] = useState<ModalStatus>({ step: "idle" });
+  const abortRef = useRef<AbortController | null>(null);
+
+  const isPending =
+    status.step === "generating" || status.step === "persisting";
 
   const isControlled = open !== undefined;
   const isOpen = isControlled ? open : internalOpen;
@@ -56,23 +129,123 @@ export function MagicDraftModal({
     onOpenChange?.(nextOpen);
   }
 
-  const [state, dispatch, isPending] = useActionState<
-    MagicDraftActionState,
-    FormData
-  >(async (prevState, formData) => {
-    const result = await generateMagicDraftAction(prevState, formData);
-    if (result.status === "success") {
-      startTransition(() => {
-        onDraftGenerated({
-          intro: result.intro,
-          epilogue: result.epilogue,
-          moments: result.moments,
+  const handleSubmit = useCallback(
+    async (e: React.FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+
+      const formData = new FormData(e.currentTarget);
+      const answers: Array<{ questionId: string; answer: string }> = [];
+
+      for (const question of questions) {
+        const raw = formData.get(`answer_${question.id}`);
+        const answer = typeof raw === "string" ? raw.trim() : "";
+        if (answer.length > 0) {
+          answers.push({ questionId: question.id, answer });
+        }
+      }
+
+      setStatus({ step: "generating" });
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      try {
+        // 1. Stream AI generation via API route
+        const response = await fetch("/api/magic-draft", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            storyId,
+            toneId: selectedToneId || undefined,
+            answers,
+          }),
+          signal: controller.signal,
         });
-        setModalOpen(false);
-      });
-    }
-    return result;
-  }, INITIAL_MAGIC_DRAFT_STATE);
+
+        // Non-streaming error responses (auth, validation, quota)
+        if (!response.ok) {
+          try {
+            const errorBody = (await response.json()) as Record<
+              string,
+              unknown
+            >;
+            const msg =
+              typeof errorBody.message === "string"
+                ? errorBody.message
+                : "Erro ao gerar rascunho.";
+            if (errorBody.status === "quota_exceeded") {
+              setStatus({ step: "quota_exceeded", message: msg });
+            } else if (errorBody.status === "unavailable") {
+              setStatus({ step: "unavailable", message: msg });
+            } else {
+              setStatus({ step: "error", message: msg });
+            }
+          } catch {
+            setStatus({
+              step: "error",
+              message: "Erro ao gerar rascunho. Tente novamente.",
+            });
+          }
+          return;
+        }
+
+        // 2. Read streaming response
+        const streamResult = await readMagicDraftStream(response);
+
+        if (streamResult.status !== "done") {
+          const msg =
+            typeof streamResult.message === "string"
+              ? streamResult.message
+              : "Erro ao gerar rascunho.";
+          if (streamResult.status === "quota_exceeded") {
+            setStatus({ step: "quota_exceeded", message: msg });
+          } else if (streamResult.status === "unavailable") {
+            setStatus({ step: "unavailable", message: msg });
+          } else {
+            setStatus({ step: "error", message: msg });
+          }
+          return;
+        }
+
+        // 3. Persist to DB
+        setStatus({ step: "persisting" });
+
+        const persistResult = await persistMagicDraftAction(storyId, {
+          intro: streamResult.data.intro,
+          epilogue: streamResult.data.epilogue,
+          moments: streamResult.data.moments,
+        });
+
+        if (!persistResult.ok) {
+          setStatus({
+            step: "error",
+            message: persistResult.error,
+          });
+          return;
+        }
+
+        // 4. Success
+        startTransition(() => {
+          onDraftGenerated({
+            intro: streamResult.data.intro,
+            epilogue: streamResult.data.epilogue,
+            moments: persistResult.data.moments,
+          });
+          setModalOpen(false);
+          setStatus({ step: "idle" });
+        });
+      } catch (error) {
+        if ((error as Error).name === "AbortError") return;
+        setStatus({
+          step: "error",
+          message:
+            "Não foi possível gerar o rascunho mágico. Tente novamente.",
+        });
+      } finally {
+        abortRef.current = null;
+      }
+    },
+    [storyId, selectedToneId, questions, onDraftGenerated]
+  );
 
   return (
     <Dialog.Root
@@ -120,9 +293,7 @@ export function MagicDraftModal({
             </Dialog.Close>
           </div>
 
-          <form action={dispatch} className="mt-5 flex flex-col gap-4">
-            <input type="hidden" name="storyId" value={storyId} />
-
+          <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-4">
             {tones.length > 0 ? (
               <div className="flex flex-col gap-1">
                 <label
@@ -185,21 +356,21 @@ export function MagicDraftModal({
             })}
 
             <div aria-live="polite">
-              {state.status === "unavailable" ? (
+              {status.step === "unavailable" ? (
                 <p
                   role="status"
                   className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"
                 >
-                  {state.message}
+                  {status.message}
                 </p>
               ) : null}
 
-              {state.status === "quota_exceeded" || state.status === "error" ? (
+              {status.step === "quota_exceeded" || status.step === "error" ? (
                 <p
                   role="alert"
                   className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-800"
                 >
-                  {state.message}
+                  {status.message}
                 </p>
               ) : null}
             </div>
@@ -220,9 +391,11 @@ export function MagicDraftModal({
                 className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                {isPending
+                {status.step === "generating"
                   ? "Gerando rascunho..."
-                  : "Gerar rascunho mágico"}
+                  : status.step === "persisting"
+                    ? "Salvando..."
+                    : "Gerar rascunho mágico"}
               </button>
             </div>
           </form>

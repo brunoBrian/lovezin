@@ -41,7 +41,7 @@ const MagicDraftMomentSchema = z.object({
   date: z.string().trim().nullable(),
 });
 
-const MagicDraftOutputSchema = z.object({
+export const MagicDraftOutputSchema = z.object({
   intro: z.string().trim().min(1),
   moments: z.array(MagicDraftMomentSchema).min(3).max(8),
   epilogue: z.string().trim().min(1),
@@ -262,9 +262,9 @@ export async function generateMomentRewrites(
   };
 }
 
-export async function generateMagicDraft(
+export function buildMagicDraftPrompts(
   params: GenerateMagicDraftParams
-): Promise<MagicDraftResult & { usage: AiGenerationMeta }> {
+): { system: string; prompt: string } {
   const system = buildNarratorSystemPrompt(params.occasion, params.tone);
 
   const answersBlock = params.answers
@@ -288,6 +288,14 @@ export async function generateMagicDraft(
   ]
     .filter(Boolean)
     .join("\n");
+
+  return { system, prompt };
+}
+
+export async function generateMagicDraft(
+  params: GenerateMagicDraftParams
+): Promise<MagicDraftResult & { usage: AiGenerationMeta }> {
+  const { system, prompt } = buildMagicDraftPrompts(params);
 
   const { data, usage } = await runStructuredGeneration({
     system,

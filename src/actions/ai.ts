@@ -28,6 +28,7 @@ import {
   authorizeStoryMutation,
   revalidateStoryIfPaid,
   type ActionErrorCode,
+  type ActionResult,
 } from "./_shared";
 
 export type AiActionErrorCode =
@@ -982,4 +983,115 @@ export async function spellCheckStoryAction(
       message: "Não foi possível verificar a ortografia.",
     };
   }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Persist magic draft (called after streaming route completes)       */
+/* ------------------------------------------------------------------ */
+
+const PersistDraftInputSchema = z.object({
+  intro: z.string().max(2000),
+  epilogue: z.string().max(2000),
+  moments: z
+    .array(
+      z.object({
+        title: z.string().trim().min(1).max(200),
+        text: z.string().trim().min(1).max(5000),
+        date: z.string().trim().max(100).nullable(),
+      })
+    )
+    .min(1)
+    .max(8),
+});
+
+export type PersistDraftInput = z.input<typeof PersistDraftInputSchema>;
+
+/**
+ * Persists a magic draft (intro, epilogue, moments) that was generated via
+ * the streaming `/api/magic-draft` route. Enforces plan moment limits and
+ * revalidates cached pages when the story is PAID.
+ */
+export async function persistMagicDraftAction(
+  storyId: string,
+  input: PersistDraftInput
+): Promise<ActionResult<{ moments: GeneratedDraftMoment[] }>> {
+  const parsed = PersistDraftInputSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      code: "VALIDATION_ERROR",
+      error: "Dados do rascunho inválidos.",
+    };
+  }
+
+  const auth = await authorizeStoryMutation(storyId);
+  if (!auth.ok) {
+    return auth;
+  }
+
+  const { story } = auth;
+  const data = parsed.data;
+
+  let momentsToPersist = data.moments;
+
+  if (story.status === "PAID" && story.planId) {
+    const plan = getPlan(story.planId as PlanId);
+    if (plan.maxMoments !== null) {
+      const existingCount = await prisma.moment.count({
+        where: { storyId: story.id },
+      });
+      const remainingSlots = plan.maxMoments - existingCount;
+      if (remainingSlots <= 0) {
+        await prisma.story.update({
+          where: { id: story.id },
+          data: { intro: data.intro, epilogue: data.epilogue },
+        });
+        revalidateStoryIfPaid(story);
+        return { ok: true, data: { moments: [] } };
+      }
+      momentsToPersist = data.moments.slice(0, remainingSlots);
+    }
+  }
+
+  const lastMoment = await prisma.moment.findFirst({
+    where: { storyId: story.id },
+    orderBy: { position: "desc" },
+    select: { position: true },
+  });
+  const startPosition = lastMoment ? lastMoment.position + 1 : 0;
+
+  const createdMoments = await prisma.$transaction(async (tx) => {
+    await tx.story.update({
+      where: { id: story.id },
+      data: { intro: data.intro, epilogue: data.epilogue },
+    });
+
+    const created: GeneratedDraftMoment[] = [];
+    for (let idx = 0; idx < momentsToPersist.length; idx += 1) {
+      const item = momentsToPersist[idx]!;
+      const row = await tx.moment.create({
+        data: {
+          storyId: story.id,
+          position: startPosition + idx,
+          title: item.title,
+          text: item.text,
+          date: item.date ?? null,
+          kind: "STANDARD",
+        },
+        select: {
+          id: true,
+          title: true,
+          text: true,
+          date: true,
+          position: true,
+        },
+      });
+      created.push(row);
+    }
+
+    return created;
+  });
+
+  revalidateStoryIfPaid(story);
+  return { ok: true, data: { moments: createdMoments } };
 }
