@@ -26,6 +26,7 @@ export interface ReactionFormState {
 
 const MAX_REACTION_TEXT_LENGTH = 2000;
 const MAX_REACTION_AUDIO_DURATION_SEC = 120;
+const MAX_REACTIONS_PER_STORY = 20;
 const EMAIL_TEXT_PREVIEW_MAX = 240;
 
 interface EligibleReactionStory {
@@ -255,6 +256,17 @@ export async function submitReactionAction(
   }
 
   const { story } = eligibility;
+
+  const reactionCount = await prisma.reaction.count({
+    where: { storyId: story.id },
+  });
+  if (reactionCount >= MAX_REACTIONS_PER_STORY) {
+    return {
+      status: "error",
+      message: `Esta história já recebeu o máximo de ${MAX_REACTIONS_PER_STORY} reações.`,
+    };
+  }
+
   const kind = getFormString(formData, "kind").trim().toUpperCase();
 
   if (kind === "TEXT") {

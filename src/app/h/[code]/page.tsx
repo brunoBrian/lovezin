@@ -25,7 +25,10 @@ const SurpriseExperience = dynamic(() =>
   )
 );
 
-const SIGNED_READ_TTL_SECONDS = 3600;
+/** Dynamic stories (PIN/sealed) get short-lived URLs regenerated per request. */
+const SIGNED_READ_TTL_DYNAMIC = 3600; // 1 hour
+/** Cached stories use long-lived V2 signed URLs (no 7-day V4 cap). */
+const SIGNED_READ_TTL_CACHED = 30 * 24 * 3600; // 30 days
 
 interface ResolvedPaidStory {
   id: string;
@@ -215,7 +218,7 @@ async function buildDynamicStoryResolution(
       if (photo) {
         photoUrl = await storage.getSignedReadUrl(
           photo.storageKey,
-          SIGNED_READ_TTL_SECONDS
+          SIGNED_READ_TTL_DYNAMIC
         );
       }
 
@@ -227,7 +230,7 @@ async function buildDynamicStoryResolution(
         // headers that mobile browsers require for media playback.
         mediaUrl = await storage.getSignedReadUrl(
           avMedia.storageKey,
-          SIGNED_READ_TTL_SECONDS
+          SIGNED_READ_TTL_DYNAMIC
         );
       }
 
@@ -252,7 +255,7 @@ async function buildDynamicStoryResolution(
       id: photo.id,
       url: await storage.getSignedReadUrl(
         photo.storageKey,
-        SIGNED_READ_TTL_SECONDS
+        SIGNED_READ_TTL_DYNAMIC
       ),
       alt: "Foto da galeria",
     }))
@@ -262,7 +265,7 @@ async function buildDynamicStoryResolution(
   const galleryVideoUrl = galleryVideoMedia
     ? await storage.getSignedReadUrl(
         galleryVideoMedia.storageKey,
-        SIGNED_READ_TTL_SECONDS
+        SIGNED_READ_TTL_DYNAMIC
       )
     : null;
 
@@ -271,7 +274,7 @@ async function buildDynamicStoryResolution(
   const narrationAudioUrl = narrationMedia
     ? await storage.getSignedReadUrl(
         narrationMedia.storageKey,
-        SIGNED_READ_TTL_SECONDS
+        SIGNED_READ_TTL_DYNAMIC
       )
     : null;
 
@@ -375,7 +378,7 @@ async function resolvePublicStory(code: string): Promise<PublicStoryResolution> 
           : null,
         musicUrl: story.musicUrl,
         narrationAudioUrl: narrationMedia
-          ? await storage.getSignedReadUrl(narrationMedia.storageKey, 604800)
+          ? await storage.getSignedReadUrl(narrationMedia.storageKey, SIGNED_READ_TTL_CACHED)
           : null,
         moments: await Promise.all(
           story.moments.map(async (moment) => {
@@ -392,12 +395,12 @@ async function resolvePublicStory(code: string): Promise<PublicStoryResolution> 
                 : null;
             const mediaUrl =
               mediaKind && avMedia
-                ? await storage.getSignedReadUrl(avMedia.storageKey, 604800)
+                ? await storage.getSignedReadUrl(avMedia.storageKey, SIGNED_READ_TTL_CACHED)
                 : null;
             return serializeMomentBase(
               moment,
               photo
-                ? await storage.getSignedReadUrl(photo.storageKey, 604800)
+                ? await storage.getSignedReadUrl(photo.storageKey, SIGNED_READ_TTL_CACHED)
                 : null,
               mediaKind,
               mediaUrl
@@ -407,14 +410,14 @@ async function resolvePublicStory(code: string): Promise<PublicStoryResolution> 
         galleryPhotos: await Promise.all(
           galleryPhotoMedia.map(async (photo) => ({
             id: photo.id,
-            url: await storage.getSignedReadUrl(photo.storageKey, 604800),
+            url: await storage.getSignedReadUrl(photo.storageKey, SIGNED_READ_TTL_CACHED),
             alt: "Foto da galeria",
           }))
         ),
         galleryVideoUrl: galleryVideoMedia
           ? await storage.getSignedReadUrl(
               galleryVideoMedia.storageKey,
-              604800
+              SIGNED_READ_TTL_CACHED
             )
           : null,
       };

@@ -15,7 +15,7 @@ const UPLOAD_URL_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
 export interface FirebaseFileLike {
   getSignedUrl(config: {
-    version: "v4";
+    version: "v2" | "v4";
     action: "read" | "write";
     expires: number;
     contentType?: string;
@@ -127,8 +127,10 @@ export class FirebaseStorageAdapter implements StorageAdapter {
     }
 
     const bucket = this.getBucket();
+    // Use V2 signed URLs for reads — no 7-day cap, so media links stay valid
+    // as long as the TTL allows.
     const [signedUrl] = await bucket.file(storageKey).getSignedUrl({
-      version: "v4",
+      version: "v2",
       action: "read",
       expires: Date.now() + ttlSeconds * 1000,
     });

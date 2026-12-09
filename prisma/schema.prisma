@@ -69,7 +69,9 @@ model Story {
   epilogue         String?
   counterStartAt   DateTime?
   musicUrl         String?
-  surprisePinHash  String?
+  surprisePinHash    String?
+  pinFailedAttempts  Int         @default(0)
+  pinLockedUntil     DateTime?
   openAt             DateTime?
   openReminderSentAt DateTime?
   creatorEmail       String?
