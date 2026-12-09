@@ -1,0 +1,404 @@
+@import "tailwindcss";
+
+/* ================================================================
+   Background Animations
+   Applied via [data-bg-animation] set by ThemeWrapper.
+   All animations respect prefers-reduced-motion via the
+   motion-reduce classes on ThemeWrapper.
+   ================================================================ */
+
+/* Shared: position relative for pseudo-element overlays */
+[data-bg-animation]:not([data-bg-animation="none"]) {
+  position: relative;
+  overflow: hidden;
+}
+
+/* --- soft-glow (Clássico) ---------------------------------------- */
+@keyframes soft-glow-pulse {
+  0%, 100% { opacity: 0.3; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.15); }
+}
+
+[data-bg-animation="soft-glow"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    ellipse 60% 50% at 50% 40%,
+    var(--accent) 0%,
+    transparent 70%
+  );
+  opacity: 0.3;
+  animation: soft-glow-pulse 8s ease-in-out infinite;
+}
+
+/* --- floating-dust (Polaroid) ------------------------------------ */
+@keyframes floating-dust-drift {
+  0% { background-position: 0% 0%, 100% 100%, 50% 50%; }
+  100% { background-position: 100% 100%, 0% 0%, 150% 150%; }
+}
+
+[data-bg-animation="floating-dust"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(1px 1px at 20% 30%, var(--fg) 50%, transparent 50%),
+    radial-gradient(1px 1px at 70% 60%, var(--fg) 50%, transparent 50%),
+    radial-gradient(1.5px 1.5px at 40% 80%, var(--fg) 50%, transparent 50%);
+  background-size: 200px 200px, 300px 300px, 250px 250px;
+  opacity: 0.06;
+  animation: floating-dust-drift 40s linear infinite;
+}
+
+/* --- film-grain (Cinema) ----------------------------------------- */
+@keyframes film-grain-flicker {
+  0%, 100% { opacity: 0.04; }
+  25% { opacity: 0.06; }
+  50% { opacity: 0.03; }
+  75% { opacity: 0.05; }
+}
+
+[data-bg-animation="film-grain"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='1'/%3E%3C/svg%3E");
+  opacity: 0.04;
+  animation: film-grain-flicker 0.3s steps(4) infinite;
+}
+
+/* --- starfield (Noite Estrelada) --------------------------------- */
+@keyframes starfield-twinkle {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.8; }
+}
+
+@keyframes starfield-twinkle-alt {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 0.3; }
+}
+
+[data-bg-animation="starfield"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(1px 1px at 10% 15%, #ffffff 50%, transparent 50%),
+    radial-gradient(1.5px 1.5px at 25% 45%, #ffffff 50%, transparent 50%),
+    radial-gradient(1px 1px at 50% 20%, #ffffff 50%, transparent 50%),
+    radial-gradient(1.2px 1.2px at 65% 70%, #ffffff 50%, transparent 50%),
+    radial-gradient(1px 1px at 80% 35%, #ffffff 50%, transparent 50%),
+    radial-gradient(1.5px 1.5px at 35% 85%, #ffffff 50%, transparent 50%),
+    radial-gradient(1px 1px at 90% 60%, #ffffff 50%, transparent 50%),
+    radial-gradient(1.3px 1.3px at 15% 75%, #ffffff 50%, transparent 50%);
+  background-size: 100% 100%;
+  animation: starfield-twinkle 4s ease-in-out infinite;
+}
+
+[data-bg-animation="starfield"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(1px 1px at 42% 38%, #ffffff 50%, transparent 50%),
+    radial-gradient(1.2px 1.2px at 72% 12%, #ffffff 50%, transparent 50%),
+    radial-gradient(1px 1px at 18% 55%, #ffffff 50%, transparent 50%),
+    radial-gradient(1.5px 1.5px at 88% 82%, #ffffff 50%, transparent 50%),
+    radial-gradient(1px 1px at 55% 92%, #ffffff 50%, transparent 50%);
+  background-size: 100% 100%;
+  animation: starfield-twinkle-alt 5s ease-in-out infinite;
+}
+
+/* --- snowfall (Natalino) ----------------------------------------- */
+@keyframes snowfall-fall {
+  0% { background-position: 0% -10%, 0% -10%, 0% -10%; }
+  100% { background-position: 20% 110%, -10% 110%, 15% 110%; }
+}
+
+[data-bg-animation="snowfall"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(3px 3px at center, #ffffff 50%, transparent 50%),
+    radial-gradient(2px 2px at center, #ffffff 50%, transparent 50%),
+    radial-gradient(2.5px 2.5px at center, #ffffff 50%, transparent 50%);
+  background-size: 180px 220px, 240px 300px, 150px 260px;
+  opacity: 0.25;
+  animation: snowfall-fall 12s linear infinite;
+}
+
+/* --- floating-leaves (Jardim) ------------------------------------ */
+@keyframes floating-leaves-drift {
+  0% { background-position: 0% 0%, 100% 50%; }
+  100% { background-position: 50% 100%, 0% 150%; }
+}
+
+[data-bg-animation="floating-leaves"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(ellipse 3px 5px at center, var(--accent) 40%, transparent 50%),
+    radial-gradient(ellipse 4px 6px at center, var(--accent) 30%, transparent 50%);
+  background-size: 220px 280px, 300px 350px;
+  opacity: 0.08;
+  animation: floating-leaves-drift 25s linear infinite;
+}
+
+/* --- lavender-mist (Lavanda) ------------------------------------- */
+@keyframes lavender-mist-float {
+  0%, 100% { opacity: 0.15; transform: translateY(0); }
+  50% { opacity: 0.25; transform: translateY(-10px); }
+}
+
+[data-bg-animation="lavender-mist"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 50% 40% at 20% 80%, var(--accent) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 50% at 80% 20%, var(--accent) 0%, transparent 70%);
+  opacity: 0.15;
+  animation: lavender-mist-float 10s ease-in-out infinite;
+}
+
+/* --- aurora-waves (Aurora Boreal) -------------------------------- */
+@keyframes aurora-wave {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+[data-bg-animation="aurora-waves"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(
+    135deg,
+    transparent 0%,
+    rgba(0, 212, 170, 0.08) 25%,
+    rgba(139, 93, 175, 0.06) 50%,
+    rgba(0, 212, 170, 0.08) 75%,
+    transparent 100%
+  );
+  background-size: 200% 200%;
+  animation: aurora-wave 15s ease-in-out infinite;
+}
+
+/* --- ocean-ripple (Oceano) ---------------------------------------- */
+@keyframes ocean-ripple-move {
+  0% { background-position: 0% 50%, 100% 50%; }
+  50% { background-position: 100% 30%, 0% 70%; }
+  100% { background-position: 0% 50%, 100% 50%; }
+}
+
+[data-bg-animation="ocean-ripple"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 30% 70%, rgba(26, 127, 170, 0.12) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 50% at 70% 30%, rgba(26, 127, 170, 0.08) 0%, transparent 70%);
+  background-size: 200% 200%;
+  animation: ocean-ripple-move 12s ease-in-out infinite;
+}
+
+/* --- warm-flicker (Rústico) -------------------------------------- */
+@keyframes warm-flicker-glow {
+  0%, 100% { opacity: 0.2; transform: scale(1); }
+  33% { opacity: 0.35; transform: scale(1.05); }
+  66% { opacity: 0.15; transform: scale(0.98); }
+}
+
+[data-bg-animation="warm-flicker"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 50% 50% at 25% 75%, rgba(160, 82, 45, 0.15) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 40% at 75% 25%, rgba(218, 165, 32, 0.1) 0%, transparent 70%);
+  opacity: 0.2;
+  animation: warm-flicker-glow 6s ease-in-out infinite;
+}
+
+/* --- nebula-drift (Galáxia) -------------------------------------- */
+@keyframes nebula-drift-shift {
+  0% { background-position: 0% 0%; }
+  50% { background-position: 100% 100%; }
+  100% { background-position: 0% 0%; }
+}
+
+[data-bg-animation="nebula-drift"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 50% 50% at 20% 50%, rgba(217, 70, 239, 0.1) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 60% at 80% 40%, rgba(139, 92, 246, 0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 50% 80%, rgba(236, 72, 153, 0.06) 0%, transparent 60%);
+  background-size: 200% 200%;
+  animation: nebula-drift-shift 18s ease-in-out infinite;
+}
+
+/* Ensure content sits above animation overlays */
+[data-bg-animation]:not([data-bg-animation="none"]) > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ================================================================
+   Timeline Styles
+   Applied via [data-timeline-style] set by ThemeWrapper.
+   These modify the moment cards within the story view.
+   ================================================================ */
+
+/* --- editorial (default) ----------------------------------------- */
+/* Clean card style — already the default rendering, no overrides needed */
+
+/* --- polaroid ---------------------------------------------------- */
+[data-timeline-style="polaroid"] article {
+  border: 6px solid #ffffff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  border-radius: 2px;
+}
+
+[data-timeline-style="polaroid"] article > div:first-child {
+  border-radius: 0;
+}
+
+/* --- filmstrip --------------------------------------------------- */
+[data-timeline-style="filmstrip"] article {
+  border-width: 2px;
+  border-radius: 4px;
+  position: relative;
+}
+
+[data-timeline-style="filmstrip"] article::before,
+[data-timeline-style="filmstrip"] article::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 4px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--accent) 0px,
+    var(--accent) 8px,
+    transparent 8px,
+    transparent 16px
+  );
+  opacity: 0.3;
+  z-index: 2;
+}
+
+[data-timeline-style="filmstrip"] article::before {
+  top: 4px;
+}
+
+[data-timeline-style="filmstrip"] article::after {
+  bottom: 4px;
+}
+
+/* --- constellation ----------------------------------------------- */
+[data-timeline-style="constellation"] ol {
+  border-left: 2px solid var(--border);
+  margin-left: 8px;
+  padding-left: 24px;
+}
+
+[data-timeline-style="constellation"] ol > li {
+  position: relative;
+}
+
+[data-timeline-style="constellation"] ol > li::before {
+  content: "";
+  position: absolute;
+  left: -31px;
+  top: 1.25rem;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+  z-index: 1;
+}
+
+/* --- festive ----------------------------------------------------- */
+[data-timeline-style="festive"] article {
+  border-width: 2px;
+  border-style: dashed;
+  border-radius: 1rem;
+}
+
+[data-timeline-style="festive"] article > div:last-child {
+  position: relative;
+}
+
+[data-timeline-style="festive"] article > div:last-child::before {
+  content: "\2726";
+  position: absolute;
+  top: -0.75rem;
+  right: 1rem;
+  font-size: 1.25rem;
+  color: var(--accent);
+  line-height: 1;
+}
+
+/* --- botanical --------------------------------------------------- */
+[data-timeline-style="botanical"] article {
+  border-left: 4px solid var(--accent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+/* --- ribbon ------------------------------------------------------ */
+[data-timeline-style="ribbon"] article {
+  position: relative;
+  overflow: visible;
+}
+
+[data-timeline-style="ribbon"] article::before {
+  content: "";
+  position: absolute;
+  top: 1rem;
+  left: -6px;
+  width: 6px;
+  height: 2rem;
+  background: var(--accent);
+  border-radius: 2px 0 0 2px;
+}
+
+/* --- gradient-cards ---------------------------------------------- */
+[data-timeline-style="gradient-cards"] article {
+  border: 1px solid transparent;
+  background-image:
+    linear-gradient(var(--bg-elevated), var(--bg-elevated)),
+    linear-gradient(135deg, var(--accent), var(--border));
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+}

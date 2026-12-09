@@ -1,0 +1,207 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum StoryStatus {
+  DRAFT
+  AWAITING_PAYMENT
+  PAID
+}
+
+enum MomentKind {
+  STANDARD
+  AUDIO
+  VIDEO
+  SEALED
+}
+
+enum MediaKind {
+  PHOTO
+  AUDIO
+  VIDEO
+}
+
+enum MediaRole {
+  GALLERY
+  GALLERY_VIDEO
+  MOMENT
+  NARRATION
+  REACTION
+}
+
+enum PurchaseKind {
+  PURCHASE
+  UPGRADE
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+enum TokenPurpose {
+  RESUME
+  EDIT
+}
+
+enum ReactionKind {
+  TEXT
+  AUDIO
+}
+
+model Story {
+  id               String      @id @default(cuid())
+  occasionId       String
+  themeId          String
+  status           StoryStatus @default(DRAFT)
+  planId           String?
+  recipientNames   String[]
+  creatorName      String?
+  dedication       String      @default("")
+  intro            String?
+  epilogue         String?
+  counterStartAt   DateTime?
+  musicUrl         String?
+  surprisePinHash  String?
+  openAt             DateTime?
+  openReminderSentAt DateTime?
+  creatorEmail       String?
+  shortCode          String      @unique
+  editUntil          DateTime?
+  firstOpenedAt      DateTime?
+  reminderSentAt     DateTime?
+  marketingConsent   Boolean     @default(false)
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  paidAt             DateTime?
+
+  moments      Moment[]
+  media        Media[]
+  payments     Payment[]
+  accessTokens AccessToken[]
+  aiUsages     AiUsage[]
+  reactions    Reaction[]
+
+  @@index([status, updatedAt])
+  @@index([openAt])
+  @@index([status, openAt, openReminderSentAt])
+  @@index([creatorEmail])
+}
+
+model Moment {
+  id         String     @id @default(cuid())
+  storyId    String
+  position   Int
+  date       String?
+  title      String
+  text       String
+  transition String?
+  kind       MomentKind @default(STANDARD)
+  unlockAt   DateTime?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  story Story   @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  media Media[]
+
+  @@index([storyId, position])
+}
+
+model Media {
+  id          String    @id @default(cuid())
+  storyId     String
+  momentId    String?
+  kind        MediaKind
+  storageKey  String
+  mimeType    String
+  sizeBytes   Int
+  width       Int?
+  height      Int?
+  durationSec Int?
+  transcript  String?
+  role        MediaRole
+  createdAt   DateTime  @default(now())
+
+  story    Story     @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  moment   Moment?   @relation(fields: [momentId], references: [id], onDelete: SetNull)
+  reaction Reaction?
+
+  @@index([storyId, role])
+  @@index([momentId])
+}
+
+model Payment {
+  id                  String        @id @default(cuid())
+  storyId             String
+  kind                PurchaseKind  @default(PURCHASE)
+  fromPlanId          String?
+  planId              String
+  amountCents         Int
+  mpPaymentId         String        @unique
+  status              PaymentStatus @default(PENDING)
+  pixQrCode           String
+  pixCopyPaste        String
+  expiresAt           DateTime
+  deliveryEmailSentAt DateTime?
+  raw                 Json
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@index([storyId, status])
+}
+
+model AccessToken {
+  id        String       @id @default(cuid())
+  storyId   String
+  email     String
+  tokenHash String       @unique
+  purpose   TokenPurpose
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime     @default(now())
+
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@index([storyId, purpose])
+  @@index([email])
+}
+
+model AiUsage {
+  id            String   @id @default(cuid())
+  storyId       String
+  feature       String
+  model         String
+  inputTokens   Int
+  outputTokens  Int
+  costUsdMicros Int
+  ipHash        String
+  createdAt     DateTime @default(now())
+
+  story Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@index([storyId, createdAt])
+  @@index([ipHash, createdAt])
+}
+
+model Reaction {
+  id        String       @id @default(cuid())
+  storyId   String
+  kind      ReactionKind
+  text      String?
+  mediaId   String?      @unique
+  createdAt DateTime     @default(now())
+
+  story Story  @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  media Media? @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+
+  @@index([storyId, createdAt])
+}

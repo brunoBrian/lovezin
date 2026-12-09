@@ -1,0 +1,9 @@
+allowBuilds:
+  "@firebase/util": true
+  "@prisma/client": true
+  "@prisma/engines": true
+  "@sentry/cli": true
+  esbuild: true
+  msw: true
+  prisma: true
+  protobufjs: true

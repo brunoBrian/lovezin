@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: recordarme-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: recordarme
+      POSTGRES_PASSWORD: recordarme_dev_password
+      POSTGRES_DB: recordarme
+    ports:
+      - "5433:5432"
+    volumes:
+      - recordarme_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U recordarme -d recordarme"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  recordarme_pgdata:

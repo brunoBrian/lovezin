@@ -1,0 +1,952 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { CheckoutState } from "@/actions/checkout";
+import { casalOccasion } from "@/occasions/casal";
+import { mswServer } from "@/test/msw/server";
+import { CheckoutPanel } from "./checkout-panel";
+import { MomentsEditor, type CreatorMoment } from "./moments-editor";
+import { PhotoUploader, analyzeImageQuality } from "./photo-uploader";
+import { StoryCreatorShell } from "./story-creator-shell";
+import { ThemePicker } from "./theme-picker";
+
+const mockAddMomentAction = vi.fn();
+const mockUpdateMomentAction = vi.fn();
+const mockDeleteMomentAction = vi.fn();
+const mockReorderMomentsAction = vi.fn();
+
+vi.mock("@/actions/moments", () => ({
+  addMomentAction: (...args: unknown[]) => mockAddMomentAction(...args),
+  updateMomentAction: (...args: unknown[]) => mockUpdateMomentAction(...args),
+  deleteMomentAction: (...args: unknown[]) => mockDeleteMomentAction(...args),
+  reorderMomentsAction: (...args: unknown[]) =>
+    mockReorderMomentsAction(...args),
+}));
+
+const mockCreateOrGetDraftAction = vi.fn();
+const mockUpdateDraftFieldsAction = vi.fn();
+const mockRequestUploadUrlAction = vi.fn();
+const mockRegisterMediaAction = vi.fn();
+const mockDeleteMediaAction = vi.fn();
+
+vi.mock("@/actions/story", () => ({
+  createOrGetDraftAction: (...args: unknown[]) =>
+    mockCreateOrGetDraftAction(...args),
+  updateDraftFieldsAction: (...args: unknown[]) =>
+    mockUpdateDraftFieldsAction(...args),
+  requestUploadUrlAction: (...args: unknown[]) =>
+    mockRequestUploadUrlAction(...args),
+  registerMediaAction: (...args: unknown[]) => mockRegisterMediaAction(...args),
+  deleteMediaAction: (...args: unknown[]) => mockDeleteMediaAction(...args),
+}));
+
+const mockCreateCheckoutPixAction = vi.fn();
+const mockCheckPaymentStatusAction = vi.fn();
+
+vi.mock("@/actions/checkout", () => ({
+  createCheckoutPixAction: (...args: unknown[]) =>
+    mockCreateCheckoutPixAction(...args),
+  checkPaymentStatusAction: (...args: unknown[]) =>
+    mockCheckPaymentStatusAction(...args),
+}));
+
+const mockSendResumeLinkAction = vi.fn();
+const mockResendEditLinkAction = vi.fn();
+
+vi.mock("@/actions/magic-link", () => ({
+  sendResumeLinkAction: (...args: unknown[]) =>
+    mockSendResumeLinkAction(...args),
+  resendEditLinkAction: (...args: unknown[]) =>
+    mockResendEditLinkAction(...args),
+}));
+
+function hasReactOnSubmitProp(form: HTMLFormElement): boolean {
+  const reactPropsKey = Object.keys(form).find((k) =>
+    k.startsWith("__reactProps$")
+  );
+  if (!reactPropsKey) return false;
+  const props = (form as unknown as Record<string, Record<string, unknown>>)[
+    reactPropsKey
+  ];
+  return typeof props?.onSubmit === "function";
+}
+
+describe("Creator UI components", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockUpdateDraftFieldsAction.mockResolvedValue({ ok: true, data: undefined });
+    mockAddMomentAction.mockResolvedValue({
+      ok: true,
+      data: { momentId: "m-new", position: 2 },
+    });
+    mockUpdateMomentAction.mockResolvedValue({ ok: true, data: undefined });
+    mockDeleteMomentAction.mockResolvedValue({ ok: true, data: undefined });
+    mockDeleteMediaAction.mockResolvedValue({ ok: true, data: undefined });
+    mockReorderMomentsAction.mockResolvedValue({ ok: true, data: undefined });
+    mockSendResumeLinkAction.mockResolvedValue({
+      status: "success",
+      message: "Enviamos um link para o seu e-mail.",
+    });
+  });
+
+  describe("React 19 form actions (no onSubmit handlers)", () => {
+    it("uses action with useActionState on MomentsEditor, CheckoutPanel, and Resume forms without onSubmit", () => {
+      const { container: momentsContainer } = render(
+        <MomentsEditor
+          storyId="story-1"
+          moments={[]}
+          onMomentsChange={vi.fn()}
+        />
+      );
+      const momentsForm = momentsContainer.querySelector("form");
+      expect(momentsForm).not.toBeNull();
+      expect(hasReactOnSubmitProp(momentsForm!)).toBe(false);
+
+      const { container: checkoutContainer } = render(
+        <CheckoutPanel storyId="story-1" shortCode="abc12345" />
+      );
+      const checkoutForm = checkoutContainer.querySelector("form");
+      expect(checkoutForm).not.toBeNull();
+      expect(hasReactOnSubmitProp(checkoutForm!)).toBe(false);
+
+      const { container: shellContainer } = render(
+        <StoryCreatorShell
+          mode="create"
+          occasion={casalOccasion}
+          initialStory={{
+            id: "story-1",
+            shortCode: "abc12345",
+            status: "DRAFT",
+            planId: null,
+            editUntil: null,
+            themeId: "classico",
+            recipientNames: ["Ana", "Lucas"],
+            creatorName: "Lucas",
+            dedication: "Para sempre.",
+            intro: null,
+            epilogue: null,
+            counterStartAt: null,
+            musicUrl: null,
+            creatorEmail: null,
+            moments: [],
+            galleryPhotos: [],
+          }}
+        />
+      );
+      const forms = shellContainer.querySelectorAll("form");
+      expect(forms.length).toBeGreaterThan(0);
+      forms.forEach((form) => {
+        expect(hasReactOnSubmitProp(form)).toBe(false);
+      });
+    });
+  });
+
+  describe("MomentsEditor", () => {
+    it("adds, removes, and reorders moments via accessible keyboard buttons", async () => {
+      const user = userEvent.setup();
+      const initialMoments: CreatorMoment[] = [
+        {
+          id: "m-1",
+          position: 0,
+          title: "Primeiro café",
+          text: "Chovia lá fora.",
+          date: "Jan 2023",
+          transition: null,
+          photoUrl: null,
+        },
+        {
+          id: "m-2",
+          position: 1,
+          title: "Viagem à praia",
+          text: "Sol o dia inteiro.",
+          date: "Jul 2023",
+          transition: null,
+          photoUrl: null,
+        },
+      ];
+
+      let currentMoments = initialMoments;
+      const onMomentsChange = vi.fn((next: CreatorMoment[]) => {
+        currentMoments = next;
+      });
+
+      const { rerender } = render(
+        <MomentsEditor
+          storyId="story-1"
+          moments={currentMoments}
+          onMomentsChange={onMomentsChange}
+        />
+      );
+
+      // Reorder: move first moment down using accessible button
+      const moveDownBtn = screen.getByRole("button", {
+        name: /mover .*primeiro café.* para baixo/i,
+      });
+      await user.click(moveDownBtn);
+
+      await waitFor(() => {
+        expect(mockReorderMomentsAction).toHaveBeenCalledWith("story-1", [
+          "m-2",
+          "m-1",
+        ]);
+      });
+
+      rerender(
+        <MomentsEditor
+          storyId="story-1"
+          moments={currentMoments}
+          onMomentsChange={onMomentsChange}
+        />
+      );
+
+      // Move back up using accessible "Mover para cima" button
+      const moveUpBtn = screen.getByRole("button", {
+        name: /mover .*primeiro café.* para cima/i,
+      });
+      await user.click(moveUpBtn);
+
+      await waitFor(() => {
+        expect(mockReorderMomentsAction).toHaveBeenLastCalledWith("story-1", [
+          "m-1",
+          "m-2",
+        ]);
+      });
+
+      rerender(
+        <MomentsEditor
+          storyId="story-1"
+          moments={currentMoments}
+          onMomentsChange={onMomentsChange}
+        />
+      );
+
+      // Add a new moment via useActionState form
+      const titleInput = screen.getByLabelText(/título do momento/i);
+      const textInput = screen.getByLabelText(/conte esse momento/i);
+      await user.type(titleInput, "Nosso apartamento");
+      await user.type(textInput, "Primeira noite com pizza no chão.");
+      await user.click(
+        screen.getByRole("button", { name: /adicionar momento/i })
+      );
+
+      await waitFor(() => {
+        expect(mockAddMomentAction).toHaveBeenCalledWith(
+          "story-1",
+          expect.objectContaining({
+            title: "Nosso apartamento",
+            text: "Primeira noite com pizza no chão.",
+          })
+        );
+      });
+
+      rerender(
+        <MomentsEditor
+          storyId="story-1"
+          moments={currentMoments}
+          onMomentsChange={onMomentsChange}
+        />
+      );
+
+      // Remove a moment
+      const removeBtn = screen.getByRole("button", {
+        name: /remover .*viagem à praia/i,
+      });
+      await user.click(removeBtn);
+
+      await waitFor(() => {
+        expect(mockDeleteMomentAction).toHaveBeenCalledWith("story-1", "m-2");
+      });
+    });
+
+    it("deletes previous Media row when replacing a moment's photo", async () => {
+      const user = userEvent.setup();
+      mswServer.use(
+        http.put("https://upload.example.test/moment-photo-2", () => {
+          return new HttpResponse(null, { status: 200 });
+        })
+      );
+      mockRequestUploadUrlAction.mockResolvedValue({
+        ok: true,
+        data: {
+          uploadUrl: "https://upload.example.test/moment-photo-2",
+          storageKey: "stories/story-1/photo/moment-2.webp",
+          requiredHeaders: { "Content-Type": "image/webp" },
+        },
+      });
+      mockRegisterMediaAction.mockResolvedValue({
+        ok: true,
+        data: { mediaId: "media-new" },
+      });
+      mockDeleteMediaAction.mockResolvedValue({ ok: true, data: undefined });
+
+      const onMomentsChange = vi.fn();
+      const origCreateObjectURL = URL.createObjectURL;
+      const origRevokeObjectURL = URL.revokeObjectURL;
+      const origImage = window.Image;
+      const origGetContext = HTMLCanvasElement.prototype.getContext;
+      const origToBlob = HTMLCanvasElement.prototype.toBlob;
+
+      URL.createObjectURL = vi.fn(() => "blob:processed-moment-2");
+      URL.revokeObjectURL = vi.fn();
+      window.Image = class MockImage {
+        naturalWidth = 1000;
+        naturalHeight = 800;
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        set src(_val: string) {
+          queueMicrotask(() => this.onload?.());
+        }
+      } as unknown as typeof window.Image;
+      HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
+        drawImage: vi.fn(),
+        translate: vi.fn(),
+        rotate: vi.fn(),
+        getImageData: vi.fn(() => ({ data: new Uint8ClampedArray(64 * 64 * 4).fill(180) })),
+      })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.toBlob = vi.fn((cb: BlobCallback) => {
+        cb(new Blob(["processed-webp"], { type: "image/webp" }));
+      });
+
+      try {
+        render(
+          <MomentsEditor
+            storyId="story-1"
+            moments={[
+              {
+                id: "m-1",
+                position: 0,
+                title: "Primeiro café",
+                text: "Chovia lá fora.",
+                photoUrl: "https://storage.googleapis.com/bucket/old.webp",
+                photoMediaId: "media-old",
+              },
+            ]}
+            onMomentsChange={onMomentsChange}
+          />
+        );
+
+        const fileInput = screen.getByLabelText(/trocar foto do momento/i);
+        await user.upload(
+          fileInput,
+          new File(["bytes"], "nova.jpg", { type: "image/jpeg" })
+        );
+
+        const uploadBtn = await screen.findByRole("button", {
+          name: /enviar foto/i,
+        });
+        await user.click(uploadBtn);
+
+        await waitFor(() => {
+          expect(mockRegisterMediaAction).toHaveBeenCalledWith(
+            "story-1",
+            expect.objectContaining({
+              role: "MOMENT",
+              momentId: "m-1",
+            })
+          );
+          expect(mockDeleteMediaAction).toHaveBeenCalledWith(
+            "story-1",
+            "media-old"
+          );
+          expect(onMomentsChange).toHaveBeenCalledWith([
+            expect.objectContaining({
+              id: "m-1",
+              photoMediaId: "media-new",
+              photoUrl: "blob:processed-moment-2",
+            }),
+          ]);
+        });
+      } finally {
+        URL.createObjectURL = origCreateObjectURL;
+        URL.revokeObjectURL = origRevokeObjectURL;
+        window.Image = origImage;
+        HTMLCanvasElement.prototype.getContext = origGetContext;
+        HTMLCanvasElement.prototype.toBlob = origToBlob;
+      }
+    });
+
+    it("removes a moment's photo via deleteMediaAction and clears photoUrl/photoMediaId", async () => {
+      const user = userEvent.setup();
+      let currentMoments: CreatorMoment[] = [
+        {
+          id: "m-1",
+          position: 0,
+          title: "Primeiro café",
+          text: "Chovia lá fora.",
+          photoUrl: "https://storage.googleapis.com/bucket/cafe.webp",
+          photoMediaId: "media-cafe",
+        },
+      ];
+      const onMomentsChange = vi.fn((next: CreatorMoment[]) => {
+        currentMoments = next;
+      });
+
+      const { rerender } = render(
+        <MomentsEditor
+          storyId="story-1"
+          moments={currentMoments}
+          onMomentsChange={onMomentsChange}
+        />
+      );
+
+      const removePhotoBtn = screen.getByRole("button", {
+        name: /remover foto do momento primeiro café/i,
+      });
+      await user.click(removePhotoBtn);
+
+      await waitFor(() => {
+        expect(mockDeleteMediaAction).toHaveBeenCalledWith(
+          "story-1",
+          "media-cafe"
+        );
+        expect(onMomentsChange).toHaveBeenCalledWith([
+          expect.objectContaining({
+            id: "m-1",
+            photoUrl: null,
+            photoMediaId: null,
+          }),
+        ]);
+      });
+
+      rerender(
+        <MomentsEditor
+          storyId="story-1"
+          moments={currentMoments}
+          onMomentsChange={onMomentsChange}
+        />
+      );
+
+      expect(
+        screen.queryByRole("button", {
+          name: /remover foto do momento primeiro café/i,
+        })
+      ).not.toBeInTheDocument();
+    });
+
+    it("removes a gallery photo in StoryCreatorShell Step 2 via deleteMediaAction and updates UI", async () => {
+      const user = userEvent.setup();
+
+      render(
+        <StoryCreatorShell
+          mode="create"
+          occasion={casalOccasion}
+          initialStory={{
+            id: "story-1",
+            shortCode: "abc12345",
+            status: "DRAFT",
+            planId: null,
+            editUntil: null,
+            themeId: "classico",
+            recipientNames: ["Ana", "Lucas"],
+            creatorName: "Lucas",
+            dedication: "Para sempre.",
+            intro: null,
+            epilogue: null,
+            counterStartAt: null,
+            musicUrl: null,
+            creatorEmail: null,
+            moments: [],
+            galleryPhotos: [
+              {
+                id: "gal-1",
+                url: "https://storage.googleapis.com/bucket/gal-1.webp",
+                alt: "Foto da praia",
+              },
+              {
+                id: "gal-2",
+                url: "https://storage.googleapis.com/bucket/gal-2.webp",
+                alt: "Foto da serra",
+              },
+            ],
+          }}
+        />
+      );
+
+      await user.click(
+        screen.getByRole("button", { name: /3\. momentos/i })
+      );
+
+      const galleryList = screen.getByRole("list", {
+        name: /fotos da galeria/i,
+      });
+      expect(within(galleryList).getAllByRole("listitem")).toHaveLength(2);
+
+      const removeFirstBtn = within(galleryList).getByRole("button", {
+        name: /remover foto 1 da galeria/i,
+      });
+      await user.click(removeFirstBtn);
+
+      await waitFor(() => {
+        expect(mockDeleteMediaAction).toHaveBeenCalledWith("story-1", "gal-1");
+        expect(within(galleryList).getAllByRole("listitem")).toHaveLength(1);
+      });
+    });
+  });
+
+  describe("PhotoUploader", () => {
+    it("displays gentle warnings when selected image has width < 800px or low luminance", async () => {
+      const user = userEvent.setup();
+
+      const lowQualityWarnings = analyzeImageQuality({
+        width: 480,
+        height: 360,
+        avgLuminance: 28,
+      });
+      expect(lowQualityWarnings.lowResolution).toBe(true);
+      expect(lowQualityWarnings.darkImage).toBe(true);
+      expect(lowQualityWarnings.warnings.length).toBe(2);
+
+      const goodQuality = analyzeImageQuality({
+        width: 1600,
+        height: 1200,
+        avgLuminance: 140,
+      });
+      expect(goodQuality.warnings).toHaveLength(0);
+
+      let uploadedHeaders: Record<string, string> | null = null;
+      mswServer.use(
+        http.put("https://upload.example.test/photo-1", ({ request }) => {
+          uploadedHeaders = {
+            "content-type": request.headers.get("content-type") ?? "",
+            "x-goog-content-length-range":
+              request.headers.get("x-goog-content-length-range") ?? "",
+          };
+          return new HttpResponse(null, { status: 200 });
+        })
+      );
+
+      mockRequestUploadUrlAction.mockResolvedValue({
+        ok: true,
+        data: {
+          uploadUrl: "https://upload.example.test/photo-1",
+          storageKey: "stories/story-1/photo/1.webp",
+          requiredHeaders: {
+            "Content-Type": "image/webp",
+            "x-goog-content-length-range": "0,10485760",
+          },
+        },
+      });
+      mockRegisterMediaAction.mockResolvedValue({
+        ok: true,
+        data: { mediaId: "media-1" },
+      });
+
+      const onUploaded = vi.fn();
+      const origCreateObjectURL = URL.createObjectURL;
+      URL.createObjectURL = vi.fn(() => "blob:processed-cropped-preview");
+
+      try {
+        render(
+          <PhotoUploader
+            storyId="story-1"
+            role="GALLERY"
+            onUploaded={onUploaded}
+            analyzeImage={async () => ({
+              width: 500,
+              height: 400,
+              avgLuminance: 30,
+              previewUrl: "data:image/png;base64,iVBORw0KGgo=",
+            })}
+            processImage={async () => ({
+              blob: new Blob(["fake-webp"], { type: "image/webp" }),
+              width: 500,
+              height: 400,
+            })}
+          />
+        );
+
+        const fileInput = screen.getByLabelText(/escolher foto/i);
+        const fakeFile = new File(["bytes"], "escura.jpg", {
+          type: "image/jpeg",
+        });
+        await user.upload(fileInput, fakeFile);
+
+        // Gentle warnings for both low resolution (< 800px) and dark image
+        expect(
+          await screen.findByText(/baixa resolução/i)
+        ).toBeInTheDocument();
+        expect(screen.getByText(/um pouco escura/i)).toBeInTheDocument();
+
+        // Rotate control is accessible
+        const rotateBtn = screen.getByRole("button", { name: /girar 90/i });
+        await user.click(rotateBtn);
+
+        // Upload via MSW PUT with requiredHeaders and registerMediaAction
+        const uploadBtn = screen.getByRole("button", { name: /enviar foto/i });
+        await user.click(uploadBtn);
+
+        await waitFor(() => {
+          expect(mockRequestUploadUrlAction).toHaveBeenCalledWith(
+            "story-1",
+            expect.objectContaining({
+              mimeType: "image/webp",
+              role: "GALLERY",
+            })
+          );
+          expect(uploadedHeaders).toEqual({
+            "content-type": "image/webp",
+            "x-goog-content-length-range": "0,10485760",
+          });
+          expect(mockRegisterMediaAction).toHaveBeenCalledWith(
+            "story-1",
+            expect.objectContaining({
+              storageKey: "stories/story-1/photo/1.webp",
+              kind: "PHOTO",
+              role: "GALLERY",
+            })
+          );
+          // Passes processed blob object URL rather than uncropped original previewUrl
+          expect(onUploaded).toHaveBeenCalledWith(
+            expect.objectContaining({
+              mediaId: "media-1",
+              url: "blob:processed-cropped-preview",
+            })
+          );
+        });
+      } finally {
+        URL.createObjectURL = origCreateObjectURL;
+      }
+    });
+
+    it("supports selecting and uploading multiple gallery photos at once via MSW", async () => {
+      const user = userEvent.setup();
+      let putCount = 0;
+
+      mswServer.use(
+        http.put("https://storage.test/upload-multi", () => {
+          putCount += 1;
+          return new HttpResponse(null, { status: 200 });
+        })
+      );
+
+      let uploadSeq = 0;
+      mockRequestUploadUrlAction.mockImplementation(async () => {
+        uploadSeq += 1;
+        return {
+          ok: true,
+          data: {
+            uploadUrl: "https://storage.test/upload-multi",
+            storageKey: `stories/story-1/photo/${uploadSeq}.webp`,
+            requiredHeaders: { "content-type": "image/webp" },
+            expiresAt: "2026-04-20T00:00:00.000Z",
+          },
+        };
+      });
+
+      let regSeq = 0;
+      mockRegisterMediaAction.mockImplementation(async () => {
+        regSeq += 1;
+        return {
+          ok: true,
+          data: { mediaId: `media-multi-${regSeq}` },
+        };
+      });
+
+      const onUploaded = vi.fn();
+      const origCreateObjectURL = URL.createObjectURL;
+      URL.createObjectURL = vi.fn(() => "blob:processed-multi");
+
+      try {
+        render(
+          <PhotoUploader
+            storyId="story-1"
+            role="GALLERY"
+            multiple
+            label="Adicionar fotos à galeria"
+            onUploaded={onUploaded}
+            analyzeImage={async () => ({
+              width: 1200,
+              height: 900,
+              avgLuminance: 140,
+              previewUrl: "data:image/png;base64,iVBORw0KGgo=",
+            })}
+            processImage={async () => ({
+              blob: new Blob(["fake-webp"], { type: "image/webp" }),
+              width: 1200,
+              height: 900,
+            })}
+          />
+        );
+
+        const fileInput = screen.getByLabelText(/adicionar fotos à galeria/i);
+        expect(fileInput).toHaveAttribute("multiple");
+
+        const file1 = new File(["bytes1"], "foto1.jpg", { type: "image/jpeg" });
+        const file2 = new File(["bytes2"], "foto2.jpg", { type: "image/jpeg" });
+        await user.upload(fileInput, [file1, file2]);
+
+        expect(await screen.findByText("foto1.jpg")).toBeInTheDocument();
+        expect(screen.getByText("foto2.jpg")).toBeInTheDocument();
+
+        const uploadBtn = screen.getByRole("button", { name: /enviar 2 fotos/i });
+        await user.click(uploadBtn);
+
+        await waitFor(() => {
+          expect(putCount).toBe(2);
+          expect(onUploaded).toHaveBeenCalledTimes(2);
+          expect(onUploaded).toHaveBeenNthCalledWith(
+            1,
+            expect.objectContaining({ mediaId: "media-multi-1" })
+          );
+          expect(onUploaded).toHaveBeenNthCalledWith(
+            2,
+            expect.objectContaining({ mediaId: "media-multi-2" })
+          );
+          expect(
+            screen.getByText(/2 fotos enviadas com sucesso/i)
+          ).toBeInTheDocument();
+        });
+      } finally {
+        URL.createObjectURL = origCreateObjectURL;
+      }
+    });
+  });
+
+  describe("CheckoutPanel", () => {
+    it("shows structured excess list and resolution actions when server returns excess", async () => {
+      const user = userEvent.setup();
+      const onRemoveExcessItems = vi.fn();
+
+      const excessResponse: CheckoutState = {
+        status: "excess",
+        planId: "essencial",
+        message: "Sua história ultrapassa alguns limites do plano escolhido.",
+        excess: [
+          {
+            kind: "MOMENTS",
+            current: 8,
+            limit: 5,
+            requiredPlan: "completo",
+          },
+          {
+            kind: "MUSIC",
+            current: true,
+            limit: false,
+            requiredPlan: "completo",
+          },
+        ],
+      };
+
+      mockCreateCheckoutPixAction.mockResolvedValue(excessResponse);
+
+      render(
+        <CheckoutPanel
+          storyId="story-1"
+          shortCode="abc12345"
+          initialPlanId="essencial"
+          initialEmail="lucas@example.com"
+          onRemoveExcessItems={onRemoveExcessItems}
+        />
+      );
+
+      await user.click(screen.getByRole("button", { name: /gerar pix/i }));
+
+      const alert = await screen.findByRole("alert");
+      expect(within(alert).getByText(/8 momentos/i)).toBeInTheDocument();
+      expect(within(alert).getByText(/música/i)).toBeInTheDocument();
+
+      const switchPlanBtn = screen.getByRole("button", {
+        name: /trocar para completo/i,
+      });
+      const removeItemsBtn = screen.getByRole("button", {
+        name: /remover itens/i,
+      });
+      expect(switchPlanBtn).toBeInTheDocument();
+      expect(removeItemsBtn).toBeInTheDocument();
+
+      await user.click(switchPlanBtn);
+      const completoRadio = screen.getByRole("radio", {
+        name: /completo/i,
+      }) as HTMLInputElement;
+      expect(completoRadio.checked).toBe(true);
+
+      await user.click(removeItemsBtn);
+      expect(onRemoveExcessItems).toHaveBeenCalledTimes(1);
+    });
+
+    it("polls checkPaymentStatusAction every 3s until APPROVED and renders link to published story", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const user = userEvent.setup({
+        advanceTimers: (ms) => vi.advanceTimersByTime(ms),
+      });
+      const onPaymentApproved = vi.fn();
+
+      mockCreateCheckoutPixAction.mockResolvedValue({
+        status: "created",
+        paymentId: "pay-1",
+        mpPaymentId: "mp-1",
+        kind: "PURCHASE",
+        planId: "completo",
+        fromPlanId: null,
+        amountCents: 3490,
+        pixQrCode: "iVBORw0KGgo=",
+        pixCopyPaste: "000201010212...",
+        expiresAt: new Date(Date.now() + 1800_000).toISOString(),
+      });
+      mockCheckPaymentStatusAction
+        .mockResolvedValueOnce({ status: "PENDING" })
+        .mockResolvedValueOnce({ status: "APPROVED" });
+
+      try {
+        render(
+          <CheckoutPanel
+            storyId="story-1"
+            shortCode="abc12345"
+            initialEmail="lucas@example.com"
+            onPaymentApproved={onPaymentApproved}
+          />
+        );
+
+        await user.click(screen.getByRole("button", { name: /gerar pix/i }));
+        expect(
+          await screen.findByText(/aguardando confirmação do pagamento/i)
+        ).toBeInTheDocument();
+
+        await vi.advanceTimersByTimeAsync(3000);
+        expect(mockCheckPaymentStatusAction).toHaveBeenCalledTimes(1);
+
+        await vi.advanceTimersByTimeAsync(3000);
+        expect(
+          await screen.findByText(/pagamento confirmado/i)
+        ).toBeInTheDocument();
+        expect(onPaymentApproved).toHaveBeenCalledWith("completo");
+        expect(
+          screen.getByRole("link", { name: /ver minha história/i })
+        ).toHaveAttribute("href", "/h/abc12345");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  describe("Post-purchase editor upgrade vitrine", () => {
+    it("displays upgrade offer (+R$ 15) when selecting a Completo-only theme on a paid Essencial story", async () => {
+      const user = userEvent.setup();
+      const onRequestUpgrade = vi.fn();
+
+      render(
+        <ThemePicker
+          occasionId="casal"
+          themes={casalOccasion.themes}
+          selectedThemeId="classico"
+          mode="edit"
+          paidPlanId="essencial"
+          onSelectTheme={vi.fn()}
+          onRequestUpgrade={onRequestUpgrade}
+        />
+      );
+
+      // Cinema is index 2 in casal.themes (essencial allows maxThemes: 2 -> classico, polaroid)
+      const cinemaCard = screen.getByRole("button", { name: /cinema/i });
+      expect(cinemaCard).toHaveTextContent(/disponível no completo/i);
+      expect(cinemaCard).toHaveTextContent(/\+R\$\s*15/);
+
+      await user.click(cinemaCard);
+
+      const upgradeRegion = screen.getByRole("region", {
+        name: /oferta de upgrade de tema/i,
+      });
+      expect(upgradeRegion).toHaveTextContent(
+        /faça upgrade para o completo.*\+R\$\s*15/i
+      );
+
+      const upgradeCta = screen.getByRole("button", {
+        name: /fazer upgrade para completo/i,
+      });
+      await user.click(upgradeCta);
+      expect(onRequestUpgrade).toHaveBeenCalledWith("completo");
+    });
+
+    it("locks editing and offers upgrade (+R$ 15) when Essencial editUntil has expired", () => {
+      render(
+        <StoryCreatorShell
+          mode="edit"
+          occasion={casalOccasion}
+          initialStory={{
+            id: "story-1",
+            shortCode: "abc12345",
+            status: "PAID",
+            planId: "essencial",
+            editUntil: "2020-01-01T00:00:00.000Z",
+            themeId: "classico",
+            recipientNames: ["Ana", "Lucas"],
+            creatorName: "Lucas",
+            dedication: "Para sempre.",
+            intro: null,
+            epilogue: null,
+            counterStartAt: null,
+            musicUrl: null,
+            creatorEmail: "lucas@example.com",
+            moments: [],
+            galleryPhotos: [],
+          }}
+        />
+      );
+
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /prazo de edição de 30 dias.*encerrou/i
+      );
+      expect(
+        screen.getByRole("button", { name: /desbloquear edição eterna.*\+R\$\s*15/i })
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Nome 1")).toBeDisabled();
+      expect(
+        screen.getAllByRole("button", { name: /Ver como presente/i })
+      ).toHaveLength(1);
+    });
+
+    it("updates sealed unlockAt locally on change (allowing empty string) and persists only on blur", async () => {
+      const user = userEvent.setup();
+      const onMomentsChange = vi.fn();
+
+      render(
+        <MomentsEditor
+          storyId="story-1"
+          mode="edit"
+          paidPlanId="inesquecivel"
+          moments={[
+            {
+              id: "m-sealed-1",
+              position: 0,
+              kind: "SEALED",
+              unlockAt: "2028-06-12T15:30:00.000Z",
+              title: "Carta futura",
+              text: "Texto secreto",
+              date: null,
+              transition: null,
+              photoUrl: null,
+              photoMediaId: null,
+            },
+          ]}
+          onMomentsChange={onMomentsChange}
+        />
+      );
+
+      const unlockInput = screen.getByLabelText(
+        "Data e hora de abertura da carta"
+      ) as HTMLInputElement;
+
+      await user.clear(unlockInput);
+      expect(unlockInput.value).toBe("");
+      expect(mockUpdateMomentAction).not.toHaveBeenCalled();
+
+      await user.type(unlockInput, "2029-01-15T10:00");
+      expect(unlockInput.value).toBe("2029-01-15T10:00");
+      expect(mockUpdateMomentAction).not.toHaveBeenCalled();
+
+      await user.tab();
+      await waitFor(() => {
+        expect(mockUpdateMomentAction).toHaveBeenCalledTimes(1);
+      });
+      expect(mockUpdateMomentAction).toHaveBeenCalledWith(
+        "story-1",
+        "m-sealed-1",
+        {
+          kind: "SEALED",
+          unlockAt: new Date("2029-01-15T10:00").toISOString(),
+        }
+      );
+    });
+  });
+});
