@@ -1,3 +1,4 @@
+import { ScrollReveal } from "@/components/landing/scroll-reveal";
 import { ExpandableImage } from "@/components/ui/expandable-image";
 import { formatDatePtBr } from "@/lib/format-date";
 import type { CounterKind } from "@/occasions";
@@ -174,71 +175,75 @@ export function StoryView({
               Nossos momentos
             </h2>
             <ol className="flex flex-col gap-6">
-              {regularMoments.map((moment) => {
+              {regularMoments.map((moment, index) => {
                 if (moment.kind === "SEALED") {
                   return (
-                    <li key={moment.id} className="flex flex-col gap-4">
-                      <SealedMomentCard moment={moment} />
-                    </li>
+                    <ScrollReveal key={moment.id} delay={index * 0.1}>
+                      <li className="flex flex-col gap-4">
+                        <SealedMomentCard moment={moment} />
+                      </li>
+                    </ScrollReveal>
                   );
                 }
 
                 return (
-                  <li key={moment.id} className="flex flex-col gap-4">
-                    {moment.transition?.trim() ? (
-                      <p
-                        data-testid={`moment-transition-${moment.id}`}
-                        className="px-4 text-center text-sm italic text-[var(--fg-muted)]"
-                      >
-                        {moment.transition.trim()}
-                      </p>
-                    ) : null}
-                    <article className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] shadow-sm">
-                      {moment.photoUrl ? (
-                        <div className="relative aspect-[4/3] w-full overflow-hidden">
-                          <ExpandableImage
-                            src={moment.photoUrl}
-                            alt={moment.photoAlt || moment.title}
-                            unoptimized={shouldSkipOptimization(moment.photoUrl)}
-                            sizes="(max-width: 768px) 100vw, 640px"
-                          />
-                        </div>
-                      ) : null}
-                      <div className="p-5 sm:p-6">
-                        {moment.date?.trim() ? (
-                          <p className="text-xs font-medium uppercase tracking-widest text-[var(--accent)]">
-                            {formatDatePtBr(moment.date.trim())}
-                          </p>
-                        ) : null}
-                        <h3 className="mt-1 font-[family-name:var(--font-display)] text-xl font-semibold">
-                          {moment.title}
-                        </h3>
-                        <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[var(--fg-muted)] sm:text-base">
-                          {moment.text}
+                  <ScrollReveal key={moment.id} delay={index * 0.1}>
+                    <li className="flex flex-col gap-4">
+                      {moment.transition?.trim() ? (
+                        <p
+                          data-testid={`moment-transition-${moment.id}`}
+                          className="px-4 text-center text-sm italic text-[var(--fg-muted)]"
+                        >
+                          {moment.transition.trim()}
                         </p>
-                        {moment.mediaUrl && moment.mediaKind === "AUDIO" ? (
-                          <div className="mt-4">
-                            <ThemedAudioPlayer
-                              src={moment.mediaUrl}
-                              label={`Áudio: ${moment.title}`}
+                      ) : null}
+                      <article className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] shadow-sm">
+                        {moment.photoUrl ? (
+                          <div className="relative aspect-[4/3] w-full overflow-hidden">
+                            <ExpandableImage
+                              src={moment.photoUrl}
+                              alt={moment.photoAlt || moment.title}
+                              unoptimized={shouldSkipOptimization(moment.photoUrl)}
+                              sizes="(max-width: 768px) 100vw, 640px"
                             />
                           </div>
                         ) : null}
-                        {moment.mediaUrl && moment.mediaKind === "VIDEO" ? (
-                          <div className="mt-4 overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-black/90">
-                            <video
-                              controls
-                              playsInline
-                              preload="metadata"
-                              src={moment.mediaUrl}
-                              aria-label={`Vídeo do momento ${moment.title}`}
-                              className="max-h-96 w-full"
-                            />
-                          </div>
-                        ) : null}
-                      </div>
-                    </article>
-                  </li>
+                        <div className="p-5 sm:p-6">
+                          {moment.date?.trim() ? (
+                            <p className="text-xs font-medium uppercase tracking-widest text-[var(--accent)]">
+                              {formatDatePtBr(moment.date.trim())}
+                            </p>
+                          ) : null}
+                          <h3 className="mt-1 font-[family-name:var(--font-display)] text-xl font-semibold">
+                            {moment.title}
+                          </h3>
+                          <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[var(--fg-muted)] sm:text-base">
+                            {moment.text}
+                          </p>
+                          {moment.mediaUrl && moment.mediaKind === "AUDIO" ? (
+                            <div className="mt-4">
+                              <ThemedAudioPlayer
+                                src={moment.mediaUrl}
+                                label={`Áudio: ${moment.title}`}
+                              />
+                            </div>
+                          ) : null}
+                          {moment.mediaUrl && moment.mediaKind === "VIDEO" ? (
+                            <div className="mt-4 overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-black/90">
+                              <video
+                                controls
+                                playsInline
+                                preload="metadata"
+                                src={moment.mediaUrl}
+                                aria-label={`Vídeo do momento ${moment.title}`}
+                                className="max-h-96 w-full"
+                              />
+                            </div>
+                          ) : null}
+                        </div>
+                      </article>
+                    </li>
+                  </ScrollReveal>
                 );
               })}
             </ol>
