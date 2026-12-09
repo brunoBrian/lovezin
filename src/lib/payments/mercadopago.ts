@@ -127,11 +127,8 @@ export async function createPixPayment(
   }
 
   const accessToken = getAccessToken();
-  const useCentPixMock =
-    process.env.MERCADO_PAGO_MOCK_CENT_PIX === "true";
-  const transactionAmount = useCentPixMock
-    ? 0.01
-    : Number((params.amountCents / 100).toFixed(2));
+  // TODO: remover após teste em produção — valor fixo de 1 centavo
+  const transactionAmount = 0.01;
   const expiresMinutes = params.expiresInMinutes ?? DEFAULT_PIX_EXPIRY_MINUTES;
   const defaultExpiresAt = new Date(Date.now() + expiresMinutes * 60 * 1000);
 
