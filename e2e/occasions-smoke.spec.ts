@@ -7,6 +7,7 @@ const OCCASIONS = [
   { id: "natal", label: /para quem é essa história|para quem/i },
   { id: "amizade", label: /para quem é essa história|para quem/i },
   { id: "aniversario", label: /para quem é essa história|para quem/i },
+  { id: "meu-pet", label: /para quem é essa história|qual o nome/i },
 ];
 
 for (const occasion of OCCASIONS) {

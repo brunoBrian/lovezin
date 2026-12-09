@@ -42,6 +42,12 @@ const DEMO_PHOTO_URLS = {
     "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=1200&q=80",
     "https://images.unsplash.com/photo-1527529482837-4698179dc6ce?auto=format&fit=crop&w=1200&q=80",
   ],
+  "meu-pet": [
+    "https://images.unsplash.com/photo-1587300003388-59208cc962cb?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1601758228041-f3b2795255f1?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1534361960057-19889db9621e?auto=format&fit=crop&w=1200&q=80",
+  ],
 } as const;
 
 /**
@@ -90,6 +96,13 @@ const DEMO_GALLERY_URLS = {
     "https://images.unsplash.com/photo-1496843916299-590492c751f4?auto=format&fit=crop&w=800&q=80",
     "https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?auto=format&fit=crop&w=800&q=80",
     "https://images.unsplash.com/photo-1507608616759-54f48f0af0ee?auto=format&fit=crop&w=800&q=80",
+  ],
+  "meu-pet": [
+    "https://images.unsplash.com/photo-1560807707-8cc77767d783?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1522276498395-f4f68f7f8571?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1518717758536-85ae29035b6d?auto=format&fit=crop&w=800&q=80",
+    "https://images.unsplash.com/photo-1477884213360-7e9d7dcc8f9b?auto=format&fit=crop&w=800&q=80",
   ],
 } as const;
 
@@ -443,6 +456,64 @@ export const DEMO_STORIES: Record<OccasionId, DemoStoryConfig> = {
         date: null,
         title: "Uma carta para abrir nos seus 31",
         text: "Esta carta está lacrada até 18/05/2027. Volte nesta data para ler a mensagem que sua turma deixou para o próximo capítulo.",
+      },
+    ],
+  },
+
+  "meu-pet": {
+    occasionId: "meu-pet",
+    themeId: "polaroid",
+    recipientNames: ["Thor"],
+    creatorName: "Renata",
+    intro:
+      "Três anos desde que um filhote dourado virou o dono da casa — e do coração de todo mundo.",
+    dedication:
+      "Thor, obrigada por me receber na porta como se eu fosse a melhor pessoa do mundo. Você é o melhor acidente de percurso que já me aconteceu.",
+    epilogue:
+      "Que a gente tenha muitos mais passeios, cochilos no sofá e festas na hora da ração. Te amo, gordinho.",
+    counterStartAt: "2023-08-10T00:00:00.000Z",
+    musicUrl: null,
+    galleryPhotos: buildGalleryPhotos("meu-pet"),
+    moments: [
+      {
+        id: "pet-1",
+        position: 0,
+        date: "10/08/2023",
+        title: "O dia que chegou em casa",
+        transition: "Tudo começou com um par de olhos irresistíveis...",
+        text: "Cabia na palma da mão e já cabia no coração inteiro. A casa nunca mais foi silenciosa — e ninguém reclamou.",
+        photoUrl: DEMO_PHOTO_URLS["meu-pet"][0],
+        photoAlt: "Filhote de cachorro dourado brincando",
+      },
+      {
+        id: "pet-2",
+        position: 1,
+        date: "15/09/2023",
+        title: "A primeira travessura",
+        transition: "Bastou uma semana para ele mostrar quem mandava...",
+        text: "Destruiu o chinelo favorito, olhou com cara de inocente e ganhou um petisco de consolação. Já sabia manipular a casa inteira.",
+        photoUrl: DEMO_PHOTO_URLS["meu-pet"][1],
+        photoAlt: "Cachorro com expressão travessa",
+      },
+      {
+        id: "pet-3",
+        position: 2,
+        date: "22/04/2024",
+        title: "O passeio que virou aventura",
+        transition: "Depois vieram os passeios que ninguém esquece...",
+        text: "Puxou a guia, mergulhou na primeira poça de lama e voltou pro carro como se tivesse ganho um troféu.",
+        photoUrl: DEMO_PHOTO_URLS["meu-pet"][2],
+        photoAlt: "Cachorro correndo feliz ao ar livre",
+      },
+      {
+        id: "pet-4",
+        position: 3,
+        date: "10/08/2026",
+        title: "Três anos de amor incondicional",
+        transition: "E hoje, olhando pra trás...",
+        text: "A casa ficou mais barulhenta, o sofá mais peludo e a rotina mais alegre. Obrigada por cada rabo abanando.",
+        photoUrl: DEMO_PHOTO_URLS["meu-pet"][3],
+        photoAlt: "Cachorro deitado no sofá com expressão tranquila",
       },
     ],
   },

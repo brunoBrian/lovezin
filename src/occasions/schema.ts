@@ -8,6 +8,7 @@ export const OCCASION_IDS = [
   "natal",
   "amizade",
   "aniversario",
+  "meu-pet",
 ] as const;
 
 export const OccasionIdSchema = z.enum(OCCASION_IDS);

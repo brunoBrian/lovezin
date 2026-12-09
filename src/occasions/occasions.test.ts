@@ -6,7 +6,7 @@ import { buildNarratorSystemPrompt } from "@/lib/ai/narrator";
 describe("occasions registry", () => {
   it("lists all 6 occasions and validates every registered occasion against OccasionConfigSchema", () => {
     const all = listOccasions();
-    expect(all).toHaveLength(6);
+    expect(all).toHaveLength(7);
     expect(all.map((occ) => occ.id)).toEqual(
       expect.arrayContaining([...OCCASION_IDS])
     );
@@ -106,7 +106,7 @@ describe("occasions registry", () => {
     const validInputTypes = new Set(["text", "textarea", "date"]);
 
     const all = listOccasions();
-    expect(all).toHaveLength(6);
+    expect(all).toHaveLength(7);
 
     for (const occ of all) {
       for (const question of occ.interview) {
@@ -117,13 +117,13 @@ describe("occasions registry", () => {
     }
   });
 
-  it("configures maes and pais with single recipient, counter kind none, and no counterStartAt interview field", () => {
+  it("configures maes and pais with single recipient, counter kind days-since, and no counterStartAt interview field", () => {
     for (const id of ["maes", "pais"] as const) {
       const occ = getOccasion(id);
       expect(occ).not.toBeNull();
       expect(occ?.fields.recipientNames.min).toBe(1);
       expect(occ?.fields.recipientNames.max).toBe(1);
-      expect(occ?.counter.kind).toBe("none");
+      expect(occ?.counter.kind).toBe("days-since");
       expect(occ?.defaultTheme).toBe("classico");
       expect(
         occ?.interview.some((q) => q.field === "counterStartAt")
@@ -159,7 +159,7 @@ describe("occasions registry", () => {
 
   it("produces a distinct AI system prompt containing each occasion's narratorBrief", () => {
     const all = listOccasions();
-    expect(all).toHaveLength(6);
+    expect(all).toHaveLength(7);
 
     const prompts = new Set<string>();
     for (const occ of all) {
@@ -169,6 +169,6 @@ describe("occasions registry", () => {
       prompts.add(prompt);
     }
 
-    expect(prompts.size).toBe(6);
+    expect(prompts.size).toBe(7);
   });
 });

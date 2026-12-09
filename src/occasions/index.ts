@@ -2,6 +2,7 @@ import { amizadeOccasion } from "./amizade";
 import { aniversarioOccasion } from "./aniversario";
 import { casalOccasion } from "./casal";
 import { maesOccasion } from "./maes";
+import { meuPetOccasion } from "./meu-pet";
 import { natalOccasion } from "./natal";
 import { paisOccasion } from "./pais";
 import type { OccasionConfig, OccasionId } from "./schema";
@@ -37,6 +38,7 @@ const OCCASION_REGISTRY: Record<OccasionId, OccasionConfig> = {
   natal: natalOccasion,
   amizade: amizadeOccasion,
   aniversario: aniversarioOccasion,
+  "meu-pet": meuPetOccasion,
 };
 
 /**
