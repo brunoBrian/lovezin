@@ -240,8 +240,7 @@ export function SurpriseExperience({
                   <audio
                     controls
                     playsInline
-                    preload="metadata"
-                    crossOrigin="anonymous"
+                    preload="auto"
                     src={narrationAudioUrl}
                     aria-label="Aperte para ouvir a história contada"
                     className="w-full"
@@ -315,8 +314,7 @@ export function SurpriseExperience({
                                 <audio
                                   controls
                                   playsInline
-                                  preload="metadata"
-                                  crossOrigin="anonymous"
+                                  preload="auto"
                                   src={moment.mediaUrl}
                                   aria-label={`Áudio do momento ${moment.title}`}
                                   className="w-full"
@@ -329,7 +327,6 @@ export function SurpriseExperience({
                                   controls
                                   playsInline
                                   preload="metadata"
-                                  crossOrigin="anonymous"
                                   src={moment.mediaUrl}
                                   aria-label={`Vídeo do momento ${moment.title}`}
                                   className="max-h-96 w-full"
@@ -384,7 +381,6 @@ export function SurpriseExperience({
                       controls
                       playsInline
                       preload="metadata"
-                      crossOrigin="anonymous"
                       src={galleryVideoUrl}
                       aria-label="Vídeo da história"
                       className="max-h-96 w-full"
