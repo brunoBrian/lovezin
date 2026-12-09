@@ -737,3 +737,42 @@ export async function deleteMediaAction(
   revalidateStoryIfPaid(story);
   return { ok: true, data: undefined };
 }
+
+/**
+ * Permanently deletes a story and all associated data (moments, media, payments,
+ * tokens, reactions, AI usages). Also removes all stored files from cloud storage.
+ * LGPD-compliant complete data erasure.
+ */
+export async function deleteStoryAction(
+  storyId: string
+): Promise<ActionResult<void>> {
+  const auth = await authorizeStoryMutation(storyId);
+  if (!auth.ok) {
+    return auth;
+  }
+
+  const { story } = auth;
+
+  // Collect all storage keys before deleting DB records
+  const allMedia = await prisma.media.findMany({
+    where: { storyId: story.id },
+    select: { storageKey: true },
+  });
+
+  // Cascade delete removes moments, media, payments, tokens, reactions, AI usages
+  await prisma.story.delete({ where: { id: story.id } });
+
+  // Clean up storage objects
+  if (allMedia.length > 0) {
+    const storage = getStorage();
+    await Promise.allSettled(
+      allMedia.map((m) => storage.delete(m.storageKey))
+    );
+  }
+
+  // Clear the session cookie
+  const store = await cookies();
+  store.delete(DRAFT_SESSION_COOKIE);
+
+  return { ok: true, data: undefined };
+}

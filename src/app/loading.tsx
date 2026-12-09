@@ -5,7 +5,7 @@ export default function Loading() {
     <div className="flex min-h-screen items-center justify-center bg-[#FAF6F0]">
       <div className="flex flex-col items-center gap-3">
         <HeartHandshake className="h-8 w-8 animate-pulse text-[#8B2635]" />
-        <p className="text-sm font-medium text-[#5C4D42]">Carregando...</p>
+        <p className="sr-only">Carregando</p>
       </div>
     </div>
   );

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { AnimatedStepper } from "@/components/landing/animated-stepper";
 import { FaqSection } from "@/components/landing/faq-section";
 import { FloatingPhotos } from "@/components/landing/floating-photos";
+import { PhoneMockup } from "@/components/landing/phone-mockup";
 import {
   LandingViewTracker,
   OccasionCardLink,
@@ -99,34 +100,41 @@ export default function HomePage() {
       </header>
 
       <main className="mx-auto flex max-w-6xl flex-col gap-16 px-4 py-12 sm:gap-20 sm:px-6 sm:py-16 lg:px-8">
-        <section className="relative mx-auto flex max-w-3xl flex-col items-center rounded-3xl bg-gradient-to-br from-[#FAF6F0] via-[#F0E8DC] to-[#E5D9C8] px-6 py-16 text-center sm:px-12">
+        <section className="relative mx-auto flex max-w-4xl flex-col items-center gap-8 rounded-3xl bg-gradient-to-br from-[#FAF6F0] via-[#F0E8DC] to-[#E5D9C8] px-6 py-16 text-center sm:flex-row sm:gap-12 sm:px-12 sm:text-left">
           <FloatingPhotos />
-          <p className="relative z-10 inline-flex items-center gap-1.5 rounded-full border border-[#E5D9C8] bg-white px-3 py-1 text-xs font-medium text-[#8B2635]">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            Presente digital personalizado em minutos
-          </p>
-          <h1 className="relative z-10 mt-4 text-3xl font-bold tracking-tight text-[#231B15] sm:text-5xl">
-            Transforme suas lembranças em uma história emocionante de presente
-          </h1>
-          <p className="relative z-10 mt-4 text-base leading-relaxed text-[#5C4D42] sm:text-lg">
-            Reúna fotos, linha do tempo, música e uma carta especial em uma
-            página exclusiva com QR Code para surpreender quem você ama — sem
-            precisar saber escrever bem.
-          </p>
-          <div className="relative z-10 mt-7 flex flex-wrap items-center justify-center gap-3">
-            <a
-              href="#ocasioes"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#8B2635] px-5 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-[#731E2B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]"
-            >
-              <span>Escolher ocasião e criar grátis</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </a>
-            <a
-              href="#planos"
-              className="inline-flex items-center rounded-xl border border-[#E5D9C8] bg-white px-5 py-3 text-sm font-semibold text-[#231B15] transition hover:border-[#8B2635]/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]"
-            >
-              Ver planos a partir de R$ 19,90
-            </a>
+
+          <div className="relative z-10 flex flex-1 flex-col items-center sm:items-start">
+            <p className="inline-flex items-center gap-1.5 rounded-full border border-[#E5D9C8] bg-white px-3 py-1 text-xs font-medium text-[#8B2635]">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              Presente digital personalizado em minutos
+            </p>
+            <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#231B15] sm:text-5xl">
+              Transforme suas lembranças em uma história emocionante de presente
+            </h1>
+            <p className="mt-4 text-base leading-relaxed text-[#5C4D42] sm:text-lg">
+              Reúna fotos, linha do tempo, música e uma carta especial em uma
+              página exclusiva com QR Code para surpreender quem você ama — sem
+              precisar saber escrever bem.
+            </p>
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3 sm:justify-start">
+              <a
+                href="#ocasioes"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#8B2635] px-5 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-[#731E2B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]"
+              >
+                <span>Escolher ocasião e criar grátis</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+              <a
+                href="#planos"
+                className="inline-flex items-center rounded-xl border border-[#E5D9C8] bg-white px-5 py-3 text-sm font-semibold text-[#231B15] transition hover:border-[#8B2635]/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]"
+              >
+                Ver planos a partir de R$ 19,90
+              </a>
+            </div>
+          </div>
+
+          <div className="hidden shrink-0 sm:block">
+            <PhoneMockup />
           </div>
         </section>
 

@@ -60,13 +60,13 @@
 
 | #   | Melhoria                                                                        | Area      | Complexidade | Status  |
 | --- | ------------------------------------------------------------------------------- | --------- | ------------ | ------- |
-| 32  | **E-mail de rascunho abandonado/Pix expirado** — lembretes 1h e 24h             | Venda     | Alta         | A fazer |
-| 33  | **Limpar HTML da landing** — sem "Carregando...", sem duplicacoes               | Venda     | Media        | A fazer |
-| 34  | **Presente abrindo no topo da landing** — animacao de celular                   | Venda     | Alta         | A fazer |
-| 35  | **Apagar minha historia** — LGPD, delete completo pelo link de edicao           | Seguranca | Media        | A fazer |
+| 32  | **E-mail de rascunho abandonado/Pix expirado** — lembretes 1h e 24h             | Venda     | Alta         | Feito   |
+| 33  | **Limpar HTML da landing** — sem "Carregando...", sem duplicacoes               | Venda     | Media        | Feito   |
+| 34  | **Presente abrindo no topo da landing** — animacao de celular                   | Venda     | Alta         | Feito   |
+| 35  | **Apagar minha historia** — LGPD, delete completo pelo link de edicao           | Seguranca | Media        | Feito   |
 | 36  | **Painel interno** — ANALISAR - busca por email, reenviar, estornar, ver custos | Operacao  | Alta         | A fazer |
-| 37  | **Teste completo por ocasiao** — E2E por ocasiao com PIN, agendamento, lacrada  | Operacao  | Alta         | A fazer |
-| 38  | **Termos coerentes com link eterno** — alinhar termos com FAQ                   | Operacao  | Baixa        | A fazer |
+| 37  | **Teste completo por ocasiao** — E2E por ocasiao com PIN, agendamento, lacrada  | Operacao  | Alta         | Feito   |
+| 38  | **Termos coerentes com link eterno** — alinhar termos com FAQ                   | Operacao  | Baixa        | Feito   |
 
 ## Sprint 7 — Nice-to-haves
 

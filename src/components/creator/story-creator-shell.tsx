@@ -35,6 +35,7 @@ import { addMomentAction } from "@/actions/moments";
 import {
   createOrGetDraftAction,
   deleteMediaAction,
+  deleteStoryAction,
   updateDraftFieldsAction,
   type UpdateStoryPatch,
 } from "@/actions/story";
@@ -113,6 +114,83 @@ export interface CreatorStoryData {
   galleryVideo?: { mediaId: string; url: string } | null;
   narrationAudio?: NarrationAudioInfo | null;
   reactions?: CreatorReactionItem[];
+}
+
+function DeleteStorySection({ storyId }: { storyId: string }) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleDelete() {
+    setDeleting(true);
+    setError(null);
+    const result = await deleteStoryAction(storyId);
+    if (result.ok) {
+      window.location.href = "/";
+    } else {
+      setError(result.error);
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <section className="rounded-2xl border border-red-200 bg-red-50 p-5 sm:p-6">
+      <div className="flex items-start gap-2.5">
+        <Trash2
+          className="mt-0.5 h-5 w-5 shrink-0 text-red-700"
+          aria-hidden="true"
+        />
+        <div>
+          <h2 className="text-sm font-semibold text-red-900">
+            Apagar minha história (LGPD)
+          </h2>
+          <p className="mt-0.5 text-xs text-red-800">
+            Remove permanentemente todos os dados: textos, fotos, áudios,
+            pagamentos e o link publicado. Esta ação não pode ser desfeita.
+          </p>
+        </div>
+      </div>
+
+      {!confirmOpen ? (
+        <button
+          type="button"
+          onClick={() => setConfirmOpen(true)}
+          className="mt-3 rounded-lg border border-red-300 bg-white px-3.5 py-2 text-xs font-medium text-red-700 hover:bg-red-50"
+        >
+          Quero apagar minha história
+        </button>
+      ) : (
+        <div className="mt-3 flex flex-col gap-2">
+          <p className="text-xs font-semibold text-red-900">
+            Tem certeza? Todos os dados serão apagados permanentemente.
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={handleDelete}
+              className="rounded-lg bg-red-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+            >
+              {deleting ? "Apagando..." : "Confirmar exclusão"}
+            </button>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => setConfirmOpen(false)}
+              className="rounded-lg border border-red-300 bg-white px-3.5 py-2 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+            >
+              Cancelar
+            </button>
+          </div>
+          {error ? (
+            <p role="alert" className="text-xs font-medium text-red-700">
+              {error}
+            </p>
+          ) : null}
+        </div>
+      )}
+    </section>
+  );
 }
 
 export interface StoryCreatorShellProps {
@@ -2147,6 +2225,10 @@ export function StoryCreatorShell({
                   Editar todos os campos
                 </button>
               </div>
+
+              {storyId ? (
+                <DeleteStorySection storyId={storyId} />
+              ) : null}
             </div>
           ) : null}
         </div>
