@@ -65,6 +65,7 @@ interface PinStoryGate {
   shortCode: string;
   occasionId: string;
   themeId: string;
+  backgroundAnimation: string | null;
 }
 
 type PublicStoryResolution =
@@ -179,6 +180,7 @@ async function buildDynamicStoryResolution(
           shortCode: story.shortCode,
           occasionId: story.occasionId,
           themeId: story.themeId,
+          backgroundAnimation: story.backgroundAnimation ?? null,
         },
       };
     }
@@ -569,6 +571,9 @@ export default async function PublicStoryPage({
           shortCode={resolved.gate.shortCode}
           occasionLabel={occasion.label}
           themeId={themeId}
+          backgroundAnimation={parseBackgroundAnimation(
+            resolved.gate.backgroundAnimation
+          )}
         />
       </main>
     );

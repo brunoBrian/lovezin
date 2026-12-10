@@ -2265,6 +2265,11 @@ export function StoryCreatorShell({
                   initialPlanId={checkoutTargetPlan}
                   currentPaidPlanId={mode === "edit" ? paidPlanId : null}
                   promoCode={promoCode}
+                  onChangePlan={
+                    mode === "create"
+                      ? () => startTransition(() => setStep("plano"))
+                      : undefined
+                  }
                   onRemoveExcessItems={() =>
                     startTransition(() => setStep("momentos"))
                   }
@@ -2322,6 +2327,12 @@ export function StoryCreatorShell({
             storyId={storyId}
             questions={occasion.magicDraftQuestions}
             tones={occasion.ai.tones}
+            existingAnswers={{
+              intro,
+              epilogue,
+              dedication,
+              recipientNames: cleanRecipientNames,
+            }}
             disabled={isFormDisabled}
             open={magicDraftOpen}
             onOpenChange={(next) => startTransition(() => setMagicDraftOpen(next))}

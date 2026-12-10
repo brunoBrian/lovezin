@@ -1,8 +1,13 @@
 import { Check, Sparkles } from "lucide-react";
-import Link from "next/link";
 import { GlowCard } from "@/components/landing/glow-card";
+import {
+  PlanSelectModalButton,
+  type PlanOccasionOption,
+} from "@/components/landing/plan-select-modal-button";
 import { ScrollReveal } from "@/components/landing/scroll-reveal";
 import { PLAN_ORDER, PLANS, type PlanDefinition } from "@/lib/plans";
+import { listOccasions } from "@/occasions";
+import { getTheme } from "@/themes";
 
 function formatPriceCents(cents: number): string {
   return `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
@@ -61,6 +66,17 @@ function getPlanFeatures(plan: PlanDefinition): string[] {
 }
 
 export function PricingSection() {
+  const occasionOptions: PlanOccasionOption[] = listOccasions().map((occ) => {
+    const theme = getTheme(occ.defaultTheme);
+    return {
+      id: occ.id,
+      label: occ.label,
+      heroTitle: occ.copy.heroTitle,
+      accentColor: theme.cssVars["--accent"],
+      bgColor: theme.cssVars["--bg"],
+    };
+  });
+
   return (
     <section
       id="planos"
@@ -134,16 +150,12 @@ export function PricingSection() {
               </div>
 
               <div className="mt-8">
-                <Link
-                  href={`/criar/casal?plano=${planId}`}
-                  className={`inline-flex w-full items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635] ${
-                    plan.highlighted
-                      ? "bg-[#8B2635] text-white hover:bg-[#731E2B]"
-                      : "border border-[#E5D9C8] bg-[#FAF6F0] text-[#231B15] hover:border-[#8B2635]/40 hover:bg-white"
-                  }`}
-                >
-                  Começar com {plan.name}
-                </Link>
+                <PlanSelectModalButton
+                  planId={planId}
+                  planName={plan.name}
+                  highlighted={plan.highlighted}
+                  occasions={occasionOptions}
+                />
               </div>
             </article>
           );

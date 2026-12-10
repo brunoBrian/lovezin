@@ -1,8 +1,31 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, ListChecks, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, ListChecks, Sparkles } from "lucide-react";
 import { startTransition, useEffect, useId, useRef, useState } from "react";
-import type { Question } from "@/occasions";
+import type { InterviewField, Question } from "@/occasions";
+
+const FIELD_WRITING_GUIDE: Partial<
+  Record<
+    InterviewField,
+    {
+      badge: string;
+      tip: string;
+    }
+  >
+> = {
+  intro: {
+    badge: "Aparece na abertura da carta",
+    tip: "Escreva uma frase completa para quem vai ler — a pergunta não aparece na carta final. Ex.: “Desde o dia em que você me beijou de repente, eu soube que nossa história seria diferente.”",
+  },
+  dedication: {
+    badge: "Aparece como dedicatória principal",
+    tip: "Fale diretamente com quem vai receber o presente — esse texto fica em destaque no centro da carta.",
+  },
+  epilogue: {
+    badge: "Aparece no encerramento (clímax)",
+    tip: "Escreva uma mensagem completa de fechamento — a pergunta não aparece na carta final. Ex.: “O que eu mais admiro em você é a calma com que transforma meus dias.”",
+  },
+};
 
 export interface ConversationalInterviewProps {
   questions: Question[];
@@ -52,7 +75,8 @@ export function ConversationalInterview({
   const isFirst = safeIndex === 0;
   const isLast = safeIndex === total - 1;
   const isSingleLine =
-    currentQuestion.inputType === "text" || currentQuestion.inputType === "date";
+    currentQuestion.inputType === "text" ||
+    currentQuestion.inputType === "date";
 
   const inputId = `${baseId}-${currentQuestion.id}`;
   const helperId = `${inputId}-helper`;
@@ -62,6 +86,9 @@ export function ConversationalInterview({
     : shortcutHintId;
 
   const progressPercent = Math.round(((safeIndex + 1) / total) * 100);
+  const writingGuide = currentQuestion.field
+    ? FIELD_WRITING_GUIDE[currentQuestion.field]
+    : undefined;
 
   function goToStep(nextIndex: number) {
     if (!currentQuestion) return;
@@ -129,12 +156,28 @@ export function ConversationalInterview({
       </div>
 
       <div className="flex flex-col gap-2">
+        {writingGuide ? (
+          <div className="inline-flex w-fit items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-900">
+            <Eye
+              className="h-3 w-3 shrink-0 text-amber-700"
+              aria-hidden="true"
+            />
+            <span>{writingGuide.badge}</span>
+          </div>
+        ) : null}
+
         <label
           htmlFor={inputId}
           className="text-lg font-semibold leading-snug text-neutral-900"
         >
           {currentQuestion.prompt}
         </label>
+
+        {writingGuide ? (
+          <p className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs leading-relaxed text-neutral-700">
+            {writingGuide.tip}
+          </p>
+        ) : null}
 
         {isSingleLine ? (
           <input
@@ -152,9 +195,7 @@ export function ConversationalInterview({
                 ? undefined
                 : currentQuestion.placeholder
             }
-            onChange={(e) =>
-              onAnswerChange(currentQuestion.id, e.target.value)
-            }
+            onChange={(e) => onAnswerChange(currentQuestion.id, e.target.value)}
             onBlur={() => onAnswerCommit?.(currentQuestion.id, currentValue)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
@@ -176,9 +217,7 @@ export function ConversationalInterview({
             aria-describedby={describedBy}
             value={currentValue}
             placeholder={currentQuestion.placeholder}
-            onChange={(e) =>
-              onAnswerChange(currentQuestion.id, e.target.value)
-            }
+            onChange={(e) => onAnswerChange(currentQuestion.id, e.target.value)}
             onBlur={() => onAnswerCommit?.(currentQuestion.id, currentValue)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
@@ -237,7 +276,10 @@ export function ConversationalInterview({
             onClick={() => startTransition(() => onOpenMagicDraft())}
             className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-950 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Sparkles className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
+            <Sparkles
+              className="h-3.5 w-3.5 text-amber-700"
+              aria-hidden="true"
+            />
             Prefiro gerar com Rascunho Mágico (60s)
           </button>
         </div>

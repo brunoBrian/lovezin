@@ -34,6 +34,8 @@ export interface CheckoutPanelProps {
   initialPlanId?: PlanId;
   currentPaidPlanId?: PlanId | null;
   promoCode?: string | null;
+  /** When provided on create flow, shows a compact selected-plan summary with a button back to Step 1. */
+  onChangePlan?: () => void;
   onRemoveExcessItems?: () => void;
   onPaymentApproved?: (planId: PlanId) => void;
 }
@@ -82,6 +84,7 @@ export function CheckoutPanel({
   initialPlanId = "completo",
   currentPaidPlanId = null,
   promoCode = null,
+  onChangePlan,
   onRemoveExcessItems,
   onPaymentApproved,
 }: CheckoutPanelProps) {
@@ -95,6 +98,12 @@ export function CheckoutPanel({
       : initialPlanId;
 
   const [selectedPlan, setSelectedPlan] = useState<PlanId>(defaultPlan);
+
+  useEffect(() => {
+    startTransition(() => {
+      setSelectedPlan(defaultPlan);
+    });
+  }, [defaultPlan]);
   const [email, setEmail] = useState(initialEmail ?? "");
   const [copied, setCopied] = useState(false);
   const [paymentApproved, setPaymentApproved] = useState(false);
@@ -201,6 +210,9 @@ export function CheckoutPanel({
   const recommendedPlan =
     state.status === "excess" ? getRecommendedPlan(state.excess) : null;
 
+  const showCompactPlanSummary = Boolean(onChangePlan) && !currentPaidPlanId;
+  const activePlanDef = PLANS[selectedPlan];
+
   return (
     <section
       aria-label={
@@ -212,7 +224,9 @@ export function CheckoutPanel({
         <h3 className="text-lg font-semibold text-neutral-900">
           {currentPaidPlanId
             ? "Faça upgrade do seu plano"
-            : "Escolha o plano e publique sua história"}
+            : showCompactPlanSummary
+              ? "Finalize e publique sua história"
+              : "Escolha o plano e publique sua história"}
         </h3>
         <p className="mt-1 text-sm text-neutral-600">
           Pagamento único via Pix. Liberação imediata com QR Code para
@@ -229,6 +243,40 @@ export function CheckoutPanel({
         <input type="hidden" name="storyId" value={storyId} />
         {promoCode ? <input type="hidden" name="promoCode" value={promoCode} /> : null}
 
+        {showCompactPlanSummary ? (
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+            <input type="hidden" name="planId" value={selectedPlan} />
+            <div className="flex flex-col gap-1">
+              <p className="text-xs font-medium uppercase tracking-wider text-neutral-500">
+                Plano selecionado
+              </p>
+              <div className="flex items-baseline gap-2">
+                <span className="text-base font-bold text-neutral-900">
+                  {activePlanDef.name}
+                </span>
+                <span className="text-sm font-semibold text-neutral-700">
+                  {formatPriceCents(activePlanDef.priceCents)}
+                </span>
+              </div>
+              <p className="text-xs text-neutral-600">
+                {activePlanDef.maxMoments === null
+                  ? "Momentos ilimitados"
+                  : `Até ${activePlanDef.maxMoments} momentos`}{" "}
+                · Até {activePlanDef.maxPhotos} fotos ·{" "}
+                {activePlanDef.editWindowDays === null
+                  ? "Edição para sempre"
+                  : `Edição por ${activePlanDef.editWindowDays} dias`}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => startTransition(() => onChangePlan?.())}
+              className="rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-xs font-semibold text-neutral-800 transition hover:bg-neutral-100"
+            >
+              Alterar plano
+            </button>
+          </div>
+        ) : (
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-medium text-neutral-800">
             Plano
@@ -312,6 +360,7 @@ export function CheckoutPanel({
             })}
           </div>
         </fieldset>
+        )}
 
         <div className="flex flex-col gap-1.5">
           <label

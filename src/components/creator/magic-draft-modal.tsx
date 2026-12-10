@@ -21,10 +21,19 @@ export interface MagicDraftResultPayload {
   moments: GeneratedDraftMoment[];
 }
 
+export interface MagicDraftExistingAnswers {
+  intro?: string;
+  epilogue?: string;
+  dedication?: string;
+  recipientNames?: string[];
+}
+
 export interface MagicDraftModalProps {
   storyId: string;
   questions: Question[];
   tones: Tone[];
+  /** Answers already provided in the "Para quem" step so overlapping questions can be skipped. */
+  existingAnswers?: MagicDraftExistingAnswers;
   disabled?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -97,10 +106,41 @@ async function readMagicDraftStream(
   );
 }
 
+function isRedundantWithPreviousStep(
+  question: Question,
+  index: number,
+  existing?: MagicDraftExistingAnswers
+): boolean {
+  if (!existing) return false;
+  const hasIntro = Boolean(existing.intro?.trim());
+  const hasEpilogue = Boolean(existing.epilogue?.trim());
+  const idLower = question.id.toLowerCase();
+  const promptLower = question.prompt.toLowerCase();
+
+  // First question usually overlaps with the opening memory already answered in "Para quem"
+  if (hasIntro && index === 0) {
+    return true;
+  }
+
+  // Questions about what you admire/love daily overlap with the epilogue question
+  if (
+    hasEpilogue &&
+    (idLower.includes("admire") ||
+      idLower.includes("love") ||
+      promptLower.includes("mais admira") ||
+      promptLower.includes("mais ama no jeito"))
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
 export function MagicDraftModal({
   storyId,
   questions,
   tones,
+  existingAnswers,
   disabled = false,
   open,
   onOpenChange,
@@ -129,6 +169,13 @@ export function MagicDraftModal({
     onOpenChange?.(nextOpen);
   }
 
+  const visibleQuestions = questions.filter(
+    (q, idx) => !isRedundantWithPreviousStep(q, idx, existingAnswers)
+  );
+  const effectiveQuestions =
+    visibleQuestions.length > 0 ? visibleQuestions : questions;
+  const skippedCount = questions.length - effectiveQuestions.length;
+
   const handleSubmit = useCallback(
     async (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
@@ -136,7 +183,27 @@ export function MagicDraftModal({
       const formData = new FormData(e.currentTarget);
       const answers: Array<{ questionId: string; answer: string }> = [];
 
-      for (const question of questions) {
+      // Carry forward context already answered in "Para quem"
+      if (existingAnswers?.intro?.trim()) {
+        answers.push({
+          questionId: "previous-intro",
+          answer: existingAnswers.intro.trim(),
+        });
+      }
+      if (existingAnswers?.epilogue?.trim()) {
+        answers.push({
+          questionId: "previous-epilogue",
+          answer: existingAnswers.epilogue.trim(),
+        });
+      }
+      if (existingAnswers?.dedication?.trim()) {
+        answers.push({
+          questionId: "previous-dedication",
+          answer: existingAnswers.dedication.trim(),
+        });
+      }
+
+      for (const question of effectiveQuestions) {
         const raw = formData.get(`answer_${question.id}`);
         const answer = typeof raw === "string" ? raw.trim() : "";
         if (answer.length > 0) {
@@ -244,7 +311,7 @@ export function MagicDraftModal({
         abortRef.current = null;
       }
     },
-    [storyId, selectedToneId, questions, onDraftGenerated]
+    [storyId, selectedToneId, effectiveQuestions, existingAnswers, onDraftGenerated]
   );
 
   return (
@@ -277,8 +344,9 @@ export function MagicDraftModal({
                 Rascunho mágico em 60 segundos
               </Dialog.Title>
               <Dialog.Description className="mt-1 text-xs text-neutral-600">
-                Responda às 5 perguntas abaixo com suas palavras e a IA monta
-                uma primeira versão totalmente editável da sua história.
+                {skippedCount > 0
+                  ? `Já aproveitamos o que você respondeu em "Para quem". Responda só mais ${effectiveQuestions.length} perguntas rápidas para a IA criar seus momentos.`
+                  : `Responda às ${effectiveQuestions.length} perguntas abaixo com suas palavras e a IA monta uma primeira versão totalmente editável da sua história.`}
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
@@ -319,7 +387,14 @@ export function MagicDraftModal({
               </div>
             ) : null}
 
-            {questions.map((question, idx) => {
+            {skippedCount > 0 ? (
+              <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+                Suas respostas da etapa anterior já foram incluídas automaticamente
+                como contexto para a IA.
+              </p>
+            ) : null}
+
+            {effectiveQuestions.map((question, idx) => {
               const fieldId = `${baseQuestionId}-${question.id}`;
               return (
                 <div key={question.id} className="flex flex-col gap-1">
