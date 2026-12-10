@@ -57,10 +57,11 @@ enum ReactionKind {
 }
 
 model Story {
-  id               String      @id @default(cuid())
-  occasionId       String
-  themeId          String
-  status           StoryStatus @default(DRAFT)
+  id                  String      @id @default(cuid())
+  occasionId          String
+  themeId             String
+  backgroundAnimation String?
+  status              StoryStatus @default(DRAFT)
   planId           String?
   recipientNames   String[]
   creatorName      String?
