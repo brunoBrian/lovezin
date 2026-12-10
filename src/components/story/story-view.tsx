@@ -180,7 +180,7 @@ export function StoryView({
                   return (
                     <ScrollReveal key={moment.id} delay={index * 0.1}>
                       <li className="flex flex-col gap-4">
-                        <SealedMomentCard moment={moment} />
+                        <SealedMomentCard moment={moment} themeId={themeId} />
                       </li>
                     </ScrollReveal>
                   );
@@ -322,7 +322,7 @@ export function StoryView({
             <ol className="flex flex-col gap-4">
               {sealedLockedMoments.map((moment) => (
                 <li key={moment.id}>
-                  <SealedMomentCard moment={moment} />
+                  <SealedMomentCard moment={moment} themeId={themeId} />
                 </li>
               ))}
             </ol>

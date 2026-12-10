@@ -1,5 +1,7 @@
 import { Lock, MailOpen } from "lucide-react";
 import Image from "next/image";
+import type { ThemeId } from "@/themes";
+import { Envelope3DCanvas } from "./envelope-3d/envelope-3d-canvas";
 import type { StoryViewMoment } from "./story-view";
 
 function isLocalPreviewUrl(url: string): boolean {
@@ -39,15 +41,19 @@ function formatUnlockDatePtBr(iso: string | null | undefined): string {
 
 export interface SealedMomentCardProps {
   moment: StoryViewMoment;
+  themeId?: ThemeId;
 }
 
 /**
  * Renders a time-capsule ("Carta lacrada") moment.
- * When `moment.isSealedLocked` is true, displays a locked envelope card with
+ * When `moment.isSealedLocked` is true, displays a locked 3D wax-sealed envelope card with
  * ZERO secret text, transition, or photo URL. When unlocked, renders the
  * revealed letter card.
  */
-export function SealedMomentCard({ moment }: SealedMomentCardProps) {
+export function SealedMomentCard({
+  moment,
+  themeId = "classico",
+}: SealedMomentCardProps) {
   if (moment.isSealedLocked) {
     const formattedUnlock = formatUnlockDatePtBr(moment.unlockAtIso);
 
@@ -56,10 +62,9 @@ export function SealedMomentCard({ moment }: SealedMomentCardProps) {
         aria-label={`Carta lacrada: ${moment.title}`}
         className="flex flex-col items-center gap-3 rounded-[var(--radius)] border border-dashed border-[var(--border)] bg-[var(--bg-elevated)] px-6 py-8 text-center shadow-sm"
       >
-        <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--accent)]">
-          <Lock className="h-5 w-5" aria-hidden="true" />
-        </div>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--accent)]">
+        <Envelope3DCanvas themeId={themeId} size="compact" />
+        <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--accent)]">
+          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
           {formattedUnlock && moment.unlockAtIso ? (
             <>
               Carta lacrada — abre em{" "}

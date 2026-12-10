@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Image from "next/image";
 import {
   startTransition,
@@ -18,45 +19,168 @@ export interface GalleryImage {
   unoptimized?: boolean;
 }
 
+const EASE_EDITORIAL = [0.22, 1, 0.36, 1] as const;
+
 interface GalleryLightboxProps {
   images: GalleryImage[];
   children: (openAt: (index: number) => void) => ReactNode;
 }
 
-/**
- * Full-screen gallery lightbox with prev/next navigation and touch swipe.
- * Renders its children with an `openAt` callback to trigger the lightbox.
- */
-/**
- * Self-contained gallery grid + lightbox for use in Server Components.
- * Renders the photo grid internally.
- */
-export function GalleryGrid({ images }: { images: GalleryImage[] }) {
+function CoverflowGallery({
+  images,
+  openAt,
+}: {
+  images: GalleryImage[];
+  openAt: (index: number) => void;
+}) {
+  const [activeIdx, setActiveIdx] = useState(0);
+  const touchStartX = useRef(0);
+  const total = images.length;
+
+  const prev = useCallback(() => {
+    startTransition(() => setActiveIdx((c) => (c - 1 + total) % total));
+  }, [total]);
+
+  const next = useCallback(() => {
+    startTransition(() => setActiveIdx((c) => (c + 1) % total));
+  }, [total]);
+
+  if (total === 0) return null;
+
   return (
-    <GalleryLightbox images={images}>
-      {(openAt) => (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {images.map((img, i) => (
-            <button
+    <div className="flex flex-col items-center gap-4">
+      <div
+        className="relative flex h-64 w-full items-center justify-center overflow-hidden sm:h-72"
+        style={{ perspective: 1100 }}
+        onTouchStart={(e) => {
+          touchStartX.current = e.touches[0]!.clientX;
+        }}
+        onTouchEnd={(e) => {
+          if (total <= 1) return;
+          const dx = e.changedTouches[0]!.clientX - touchStartX.current;
+          if (Math.abs(dx) > 45) {
+            if (dx > 0) prev();
+            else next();
+          }
+        }}
+      >
+        {images.map((img, i) => {
+          // Shortest circular offset around activeIdx
+          let diff = i - activeIdx;
+          if (total > 2) {
+            if (diff > total / 2) diff -= total;
+            if (diff < -total / 2) diff += total;
+          }
+
+          const absDiff = Math.abs(diff);
+          if (absDiff > 2) return null;
+
+          const isCenter = diff === 0;
+          const translateX = diff * 56;
+          const rotateY = diff * -34;
+          const scale = isCenter ? 1 : absDiff === 1 ? 0.8 : 0.65;
+          const opacity = isCenter ? 1 : absDiff === 1 ? 0.72 : 0.32;
+
+          return (
+            <motion.button
               key={img.id}
               type="button"
-              onClick={() => openAt(i)}
-              aria-label={`Abrir foto ${i + 1}`}
-              className="group relative aspect-square cursor-zoom-in overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              onClick={() => {
+                if (isCenter) openAt(i);
+                else startTransition(() => setActiveIdx(i));
+              }}
+              aria-label={
+                isCenter ? `Abrir foto ${i + 1}` : `Centralizar foto ${i + 1}`
+              }
+              animate={{
+                x: `${translateX}%`,
+                rotateY,
+                scale,
+                opacity,
+                zIndex: 20 - absDiff * 5,
+              }}
+              transition={{ type: "spring", stiffness: 260, damping: 26 }}
+              style={{ transformStyle: "preserve-3d" }}
+              className={`absolute h-56 w-56 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)] shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:h-64 sm:w-64 ${
+                isCenter
+                  ? "cursor-zoom-in ring-2 ring-[var(--accent)]/40"
+                  : "cursor-pointer"
+              }`}
             >
               <Image
                 src={img.url}
                 alt={img.alt}
                 fill
                 unoptimized={img.unoptimized}
-                sizes="(max-width: 768px) 50vw, 220px"
-                className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                sizes="260px"
+                className="object-cover"
               />
-            </button>
-          ))}
+              {isCenter ? (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent px-3 pb-2.5 pt-6 text-center text-xs font-medium text-white"
+                >
+                  {img.alt}
+                </span>
+              ) : null}
+            </motion.button>
+          );
+        })}
+      </div>
+
+      {/* Coverflow controls */}
+      {total > 1 ? (
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={prev}
+            aria-label="Foto anterior do coverflow"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg)] transition hover:border-[var(--accent)]"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+
+          <div className="flex items-center gap-1.5">
+            {images.map((img, i) => (
+              <button
+                key={img.id}
+                type="button"
+                onClick={() => startTransition(() => setActiveIdx(i))}
+                aria-label={`Ir para foto ${i + 1}`}
+                aria-current={i === activeIdx ? "true" : undefined}
+                className={`h-2 rounded-full transition-all ${
+                  i === activeIdx
+                    ? "w-6 bg-[var(--accent)]"
+                    : "w-2 bg-[var(--border)] hover:bg-[var(--accent)]/50"
+                }`}
+              />
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={next}
+            aria-label="Próxima foto do coverflow"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg)] transition hover:border-[var(--accent)]"
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
-      )}
-    </GalleryLightbox>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Self-contained 3D Coverflow gallery + fullscreen lightbox.
+ */
+export function GalleryGrid({ images }: { images: GalleryImage[] }) {
+  return (
+    <MotionConfig reducedMotion="user">
+      <GalleryLightbox images={images}>
+        {(openAt) => <CoverflowGallery images={images} openAt={openAt} />}
+      </GalleryLightbox>
+    </MotionConfig>
   );
 }
 
@@ -186,17 +310,27 @@ export function GalleryLightbox({ images, children }: GalleryLightboxProps) {
               </button>
             ) : null}
 
-            {/* Image */}
+            {/* Image with smooth crossfade + subtle zoom when switching photos */}
             <div className="relative h-full w-full p-4 sm:p-8">
-              <Image
-                key={img.id}
-                src={img.url}
-                alt={img.alt}
-                fill
-                unoptimized={img.unoptimized}
-                sizes="100vw"
-                className="object-contain"
-              />
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={img.id}
+                  initial={{ opacity: 0, scale: 0.96 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
+                  transition={{ duration: 0.26, ease: EASE_EDITORIAL }}
+                  className="relative h-full w-full"
+                >
+                  <Image
+                    src={img.url}
+                    alt={img.alt}
+                    fill
+                    unoptimized={img.unoptimized}
+                    sizes="100vw"
+                    className="object-contain"
+                  />
+                </motion.div>
+              </AnimatePresence>
             </div>
 
             {/* Caption */}

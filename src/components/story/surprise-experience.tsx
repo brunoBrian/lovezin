@@ -1,28 +1,30 @@
 "use client";
 
 import { Gift, RotateCcw } from "lucide-react";
-import Image from "next/image";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { ExpandableImage } from "@/components/ui/expandable-image";
 import { formatDatePtBr } from "@/lib/format-date";
 import {
   startTransition,
   useCallback,
   useEffect,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
-import { GalleryLightbox, type GalleryImage } from "./gallery-lightbox";
+import { GalleryGrid, type GalleryImage } from "./gallery-lightbox";
 import { RelationshipCounter } from "./relationship-counter";
 import { SealedMomentCard } from "./sealed-moment-card";
 import { CelebrationAnimation } from "./celebration-animation";
+import { Envelope3DCanvas } from "./envelope-3d/envelope-3d-canvas";
 import type { StoryViewProps } from "./story-view";
 import { ThemedAudioPlayer } from "./themed-audio-player";
 import { ThemeWrapper } from "./theme-wrapper";
 import { YoutubeMusicFacade } from "./youtube-music-facade";
 
-export interface SurpriseExperienceProps
-  extends Omit<StoryViewProps, "occasion"> {
+export interface SurpriseExperienceProps extends Omit<
+  StoryViewProps,
+  "occasion"
+> {
   occasion: StoryViewProps["occasion"] & {
     surprise: {
       envelopeCopy: string;
@@ -55,46 +57,74 @@ function shouldSkipOptimization(url: string): boolean {
   );
 }
 
+const EASE_EDITORIAL = [0.22, 1, 0.36, 1] as const;
+
+const ACT_TRANSITION_VARIANTS = {
+  enter: (direction: number) => ({
+    opacity: 0,
+    y: direction >= 0 ? 28 : -20,
+    scale: 0.985,
+  }),
+  center: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: {
+      duration: 0.48,
+      ease: EASE_EDITORIAL,
+    },
+  },
+  exit: (direction: number) => ({
+    opacity: 0,
+    y: direction >= 0 ? -18 : 18,
+    scale: 0.99,
+    transition: {
+      duration: 0.24,
+      ease: [0.4, 0, 1, 1] as const,
+    },
+  }),
+};
+
+const STAGGER_ITEM_VARIANTS = {
+  hidden: { opacity: 0, y: 20, scale: 0.98 },
+  visible: (delay = 0) => ({
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: {
+      duration: 0.52,
+      delay,
+      ease: EASE_EDITORIAL,
+    },
+  }),
+};
+
 /* ------------------------------------------------------------------ */
-/*  Scroll-reveal hook for moment cards (Item 20)                     */
+/*  Animated moment card reveal (Act 2 — História)                    */
 /* ------------------------------------------------------------------ */
-function useScrollReveal() {
-  const ref = useRef<HTMLLIElement>(null);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
-          setVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.15 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  return { ref, visible };
-}
-
-function RevealMomentItem({ children }: { children: ReactNode }) {
-  const { ref, visible } = useScrollReveal();
+function RevealMomentItem({
+  children,
+  index,
+}: {
+  children: ReactNode;
+  index: number;
+}) {
+  const isFirst = index === 0;
   return (
-    <li
-      ref={ref}
+    <motion.li
       className="flex flex-col gap-4"
-      style={{
-        opacity: visible ? 1 : 0,
-        transform: visible ? "translateY(0)" : "translateY(1.5rem)",
-        transition: "opacity 0.6s ease-out, transform 0.6s ease-out",
+      initial={{ opacity: 0, y: 32, scale: 0.96 }}
+      animate={isFirst ? { opacity: 1, y: 0, scale: 1 } : undefined}
+      whileInView={isFirst ? undefined : { opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, amount: 0.14 }}
+      transition={{
+        duration: 0.62,
+        delay: isFirst ? 0.08 : Math.min((index % 3) * 0.06, 0.16),
+        ease: EASE_EDITORIAL,
       }}
     >
       {children}
-    </li>
+    </motion.li>
   );
 }
 
@@ -104,7 +134,12 @@ function RevealMomentItem({ children }: { children: ReactNode }) {
 function CartaReveal({ text }: { text: string }) {
   const lines = text.split("\n");
   return (
-    <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] p-6 shadow-sm sm:p-8">
+    <motion.div
+      initial={{ opacity: 0, y: 20, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.55, delay: 0.12, ease: EASE_EDITORIAL }}
+      className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] p-6 shadow-sm sm:p-8"
+    >
       <p className="font-[family-name:var(--font-display)] text-lg leading-relaxed sm:text-xl">
         {lines.map((line, i) => (
           <span
@@ -112,7 +147,7 @@ function CartaReveal({ text }: { text: string }) {
             className="inline-block motion-reduce:animate-none"
             style={{
               opacity: 0,
-              animation: `line-reveal 0.6s ease-out ${0.3 + i * 0.15}s forwards`,
+              animation: `line-reveal 0.6s ease-out ${0.28 + i * 0.14}s forwards`,
             }}
           >
             {line}
@@ -120,7 +155,7 @@ function CartaReveal({ text }: { text: string }) {
           </span>
         ))}
       </p>
-    </div>
+    </motion.div>
   );
 }
 
@@ -148,26 +183,31 @@ export function SurpriseExperience({
 }: SurpriseExperienceProps) {
   const isReturningVisitor = Boolean(firstOpenedAt);
   const [act, setAct] = useState(isReturningVisitor ? 2 : 0);
+  const [direction, setDirection] = useState<1 | -1>(1);
   const [isOpening, setIsOpening] = useState(false);
 
   const sortedMoments = [...moments].sort((a, b) => a.position - b.position);
   const regularMoments = sortedMoments.filter(
-    (m) => !(m.kind === "SEALED" && m.isSealedLocked)
+    (m) => !(m.kind === "SEALED" && m.isSealedLocked),
   );
   const sealedLockedMoments = sortedMoments.filter(
-    (m) => m.kind === "SEALED" && m.isSealedLocked
+    (m) => m.kind === "SEALED" && m.isSealedLocked,
   );
   const titleText = formatRecipientNames(recipientNames);
 
   const goToAct = useCallback((nextAct: number) => {
     const clamped = Math.max(0, Math.min(TOTAL_ACTS - 1, nextAct));
     startTransition(() => {
-      setAct(clamped);
+      setAct((prev) => {
+        setDirection(clamped >= prev ? 1 : -1);
+        return clamped;
+      });
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
   const goNext = useCallback(() => {
+    setDirection(1);
     startTransition(() => {
       setAct((prev) => {
         const next = Math.min(TOTAL_ACTS - 1, prev + 1);
@@ -178,6 +218,7 @@ export function SurpriseExperience({
   }, []);
 
   const goPrev = useCallback(() => {
+    setDirection(-1);
     startTransition(() => {
       setAct((prev) => {
         const next = Math.max(0, prev - 1);
@@ -187,15 +228,20 @@ export function SurpriseExperience({
     });
   }, []);
 
-  /* Envelope open animation (Item 18) */
+  /* Envelope open animation (Three.js wax-seal + flap + letter reveal) */
   const handleOpenEnvelope = useCallback(() => {
-    setIsOpening(true);
-    setTimeout(() => {
-      startTransition(() => {
-        setAct(1);
-        setIsOpening(false);
-      });
-    }, 700);
+    startTransition(() => {
+      setIsOpening(true);
+    });
+  }, []);
+
+  const handleEnvelopeOpenComplete = useCallback(() => {
+    setDirection(1);
+    startTransition(() => {
+      setAct(1);
+      setIsOpening(false);
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
   useEffect(() => {
@@ -232,68 +278,85 @@ export function SurpriseExperience({
   }));
 
   return (
-    <ThemeWrapper
-      themeId={themeId}
-      className={
-        className ? `min-h-full w-full ${className}` : "min-h-screen w-full"
-      }
-    >
-      <div className="mx-auto flex min-h-[70vh] max-w-2xl flex-col justify-between gap-8 px-5 py-10 sm:px-8 sm:py-14">
-        {/* Step Indicator */}
-        <nav
-          aria-label="Atos da história"
-          className="flex items-center justify-center"
-        >
-          <ol className="flex items-center gap-1.5">
-            {ACT_LABELS.map((label, index) => {
-              const isCurrent = index === act;
-              const isCompleted = index < act;
-              return (
-                <li key={label}>
-                  <button
-                    type="button"
-                    aria-label={`Ir para ato ${index + 1}: ${label}`}
-                    aria-current={isCurrent ? "step" : undefined}
-                    onClick={() => goToAct(index)}
-                    className={`h-2 rounded-full transition-all motion-reduce:transition-none ${
-                      isCurrent
-                        ? "w-6 bg-[var(--accent)]"
-                        : isCompleted
-                          ? "w-2 bg-[var(--accent)]/60"
-                          : "w-2 bg-[var(--border)]"
-                    }`}
-                  />
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
+    <MotionConfig reducedMotion="user">
+      <ThemeWrapper
+        themeId={themeId}
+        className={
+          className ? `min-h-full w-full ${className}` : "min-h-screen w-full"
+        }
+      >
+        <div className="mx-auto flex min-h-[70vh] max-w-2xl flex-col justify-between gap-8 px-5 py-10 sm:px-8 sm:py-14">
+          {/* Step Indicator */}
+          <nav
+            aria-label="Atos da história"
+            className="flex items-center justify-center"
+          >
+            <ol className="flex items-center gap-1.5">
+              {ACT_LABELS.map((label, index) => {
+                const isCurrent = index === act;
+                const isCompleted = index < act;
+                return (
+                  <li key={label}>
+                    <motion.button
+                      type="button"
+                      aria-label={`Ir para ato ${index + 1}: ${label}`}
+                      aria-current={isCurrent ? "step" : undefined}
+                      onClick={() => goToAct(index)}
+                      animate={{
+                        width: isCurrent ? 28 : 8,
+                        opacity: isCurrent ? 1 : isCompleted ? 0.72 : 0.45,
+                      }}
+                      whileHover={{ scale: 1.15 }}
+                      whileTap={{ scale: 0.92 }}
+                      transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                      className={`block h-2 rounded-full ${
+                        isCurrent
+                          ? "bg-[var(--accent)]"
+                          : isCompleted
+                            ? "bg-[var(--accent)]"
+                            : "bg-[var(--border)]"
+                      }`}
+                    />
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
 
-        {/* Active Act Content */}
-        <div
-          key={act}
-          className="flex flex-1 flex-col justify-center gap-8 transition-opacity duration-300 motion-reduce:transition-none motion-reduce:animate-none"
-        >
+          {/* Active Act Content with directional step transitions */}
+          <AnimatePresence mode="wait" custom={direction} initial={false}>
+            <motion.div
+              key={act}
+              custom={direction}
+              variants={ACT_TRANSITION_VARIANTS}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              data-testid={`story-act-${act}`}
+              className="flex flex-1 flex-col justify-center gap-8"
+            >
           {/* ============================================================
-              Act 0 — Envelope (Item 18: animated opening)
+              Act 0 — Envelope (Three.js procedural wax-sealed letter)
               ============================================================ */}
           {act === 0 ? (
             <section
               aria-label="Envelope"
-              className="flex flex-col items-center gap-6 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] px-6 py-12 text-center shadow-sm sm:px-10 sm:py-16"
-              style={
-                isOpening
-                  ? {
-                      animation: "envelope-lift 0.7s ease-out forwards",
-                    }
-                  : undefined
-              }
+              className="flex flex-col items-center gap-6 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] px-6 py-10 text-center shadow-sm sm:px-10 sm:py-14"
             >
-              <div className="flex h-16 w-16 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--accent)]">
-                <Gift className="h-8 w-8" aria-hidden="true" />
-              </div>
+              <Envelope3DCanvas
+                themeId={themeId}
+                isOpening={isOpening}
+                onEnvelopeClick={handleOpenEnvelope}
+                onOpenComplete={handleEnvelopeOpenComplete}
+                ariaLabel={`Abrir carta para ${titleText}`}
+                size="hero"
+              />
 
-              <div className="flex flex-col items-center gap-2">
+              <div
+                className={`flex flex-col items-center gap-2 transition-opacity duration-500 motion-reduce:transition-none ${
+                  isOpening ? "opacity-40" : "opacity-100"
+                }`}
+              >
                 <p className="text-xs font-medium uppercase tracking-[0.2em] text-[var(--accent)]">
                   {occasion.label}
                 </p>
@@ -334,7 +397,7 @@ export function SurpriseExperience({
                 className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-7 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 motion-reduce:transition-none disabled:opacity-60"
               >
                 <Gift className="h-4 w-4" aria-hidden="true" />
-                Abrir presente
+                {isOpening ? "Abrindo carta..." : "Abrir presente"}
               </button>
             </section>
           ) : null}
@@ -343,26 +406,29 @@ export function SurpriseExperience({
               Act 1 — Dedicatória (Item 19: line-by-line reveal)
               ============================================================ */}
           {act === 1 ? (
-            <section
-              aria-label="Dedicatória"
-              className="flex flex-col gap-6"
-            >
-              <header className="text-center">
+            <section aria-label="Dedicatória" className="flex flex-col gap-6">
+              <motion.header
+                variants={STAGGER_ITEM_VARIANTS}
+                initial="hidden"
+                animate="visible"
+                custom={0.04}
+                className="text-center"
+              >
                 <p className="text-xs font-medium uppercase tracking-[0.2em] text-[var(--accent)]">
                   Para {titleText}
                 </p>
-              </header>
+              </motion.header>
 
               {intro?.trim() ? (
-                <p
+                <motion.p
+                  variants={STAGGER_ITEM_VARIANTS}
+                  initial="hidden"
+                  animate="visible"
+                  custom={0.14}
                   className="whitespace-pre-line text-center text-base leading-relaxed text-[var(--fg-muted)]"
-                  style={{
-                    opacity: 0,
-                    animation: "line-reveal 0.6s ease-out 0.2s forwards",
-                  }}
                 >
                   {intro.trim()}
-                </p>
+                </motion.p>
               ) : null}
 
               {dedication.trim() ? (
@@ -370,73 +436,102 @@ export function SurpriseExperience({
               ) : null}
 
               {narrationAudioUrl ? (
-                <div
-                  style={{
-                    opacity: 0,
-                    animation: "line-reveal 0.6s ease-out 0.8s forwards",
-                  }}
+                <motion.div
+                  variants={STAGGER_ITEM_VARIANTS}
+                  initial="hidden"
+                  animate="visible"
+                  custom={0.35}
                 >
                   <ThemedAudioPlayer
                     src={narrationAudioUrl}
                     label="Ouvir a história contada"
                   />
-                </div>
+                </motion.div>
               ) : null}
 
               {/* Item 21: "Continuar" button instead of bottom nav */}
-              <div className="flex justify-center pt-4">
-                <button
+              <motion.div
+                variants={STAGGER_ITEM_VARIANTS}
+                initial="hidden"
+                animate="visible"
+                custom={0.42}
+                className="flex justify-center pt-4"
+              >
+                <motion.button
                   type="button"
                   onClick={goNext}
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
                   className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-7 py-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 motion-reduce:transition-none"
                 >
                   Continuar
-                </button>
-              </div>
+                </motion.button>
+              </motion.div>
             </section>
           ) : null}
 
           {/* ============================================================
-              Act 2 — História (Item 20: scroll-reveal moments)
+              Act 2 — História (Momentos + Galeria com animações em cascata)
               ============================================================ */}
           {act === 2 ? (
-            <section
-              aria-label="História"
-              className="flex flex-col gap-8"
-            >
+            <section aria-label="História" className="flex flex-col gap-8">
               {regularMoments.length > 0 ? (
                 <ol className="flex flex-col gap-6">
-                  {regularMoments.map((moment) => {
+                  {regularMoments.map((moment, index) => {
                     if (moment.kind === "SEALED") {
                       return (
-                        <RevealMomentItem key={moment.id}>
-                          <SealedMomentCard moment={moment} />
+                        <RevealMomentItem key={moment.id} index={index}>
+                          <SealedMomentCard moment={moment} themeId={themeId} />
                         </RevealMomentItem>
                       );
                     }
 
                     return (
-                      <RevealMomentItem key={moment.id}>
+                      <RevealMomentItem key={moment.id} index={index}>
                         {moment.transition?.trim() ? (
-                          <p
+                          <motion.p
                             data-testid={`moment-transition-${moment.id}`}
+                            initial={{ opacity: 0, y: 10 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={{ once: true, amount: 0.3 }}
+                            transition={{
+                              duration: 0.45,
+                              ease: EASE_EDITORIAL,
+                            }}
                             className="px-4 text-center text-sm italic text-[var(--fg-muted)]"
                           >
                             {moment.transition.trim()}
-                          </p>
+                          </motion.p>
                         ) : null}
-                        <article className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] shadow-sm">
+                        <motion.article
+                          whileHover={{ y: -3 }}
+                          transition={{
+                            type: "spring",
+                            stiffness: 320,
+                            damping: 26,
+                          }}
+                          className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] shadow-sm transition-shadow duration-300 hover:shadow-md"
+                        >
                           {moment.photoUrl ? (
-                            <div className="relative aspect-[4/3] w-full overflow-hidden">
+                            <motion.div
+                              initial={{ scale: 1.06, opacity: 0.85 }}
+                              whileInView={{ scale: 1, opacity: 1 }}
+                              viewport={{ once: true, amount: 0.15 }}
+                              transition={{
+                                duration: 0.72,
+                                ease: EASE_EDITORIAL,
+                              }}
+                              className="relative aspect-[4/3] w-full overflow-hidden"
+                            >
                               <ExpandableImage
                                 src={moment.photoUrl}
                                 alt={moment.photoAlt || moment.title}
                                 unoptimized={shouldSkipOptimization(
-                                  moment.photoUrl
+                                  moment.photoUrl,
                                 )}
                                 sizes="(max-width: 768px) 100vw, 640px"
                               />
-                            </div>
+                            </motion.div>
                           ) : null}
                           <div className="p-5 sm:p-6">
                             {moment.date?.trim() ? (
@@ -450,8 +545,7 @@ export function SurpriseExperience({
                             <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[var(--fg-muted)] sm:text-base">
                               {moment.text}
                             </p>
-                            {moment.mediaUrl &&
-                            moment.mediaKind === "AUDIO" ? (
+                            {moment.mediaUrl && moment.mediaKind === "AUDIO" ? (
                               <div className="mt-4">
                                 <ThemedAudioPlayer
                                   src={moment.mediaUrl}
@@ -459,8 +553,7 @@ export function SurpriseExperience({
                                 />
                               </div>
                             ) : null}
-                            {moment.mediaUrl &&
-                            moment.mediaKind === "VIDEO" ? (
+                            {moment.mediaUrl && moment.mediaKind === "VIDEO" ? (
                               <div className="mt-4 overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-black/90">
                                 <video
                                   controls
@@ -473,7 +566,7 @@ export function SurpriseExperience({
                               </div>
                             ) : null}
                           </div>
-                        </article>
+                        </motion.article>
                       </RevealMomentItem>
                     );
                   })}
@@ -484,48 +577,35 @@ export function SurpriseExperience({
                 </p>
               )}
 
-              {/* Gallery with full-screen lightbox (Item 22) */}
+              {/* Gallery with 3 interactive styles + full-screen lightbox (Item 22) */}
               {galleryPhotos.length > 0 ? (
-                <GalleryLightbox images={galleryImagesForLightbox}>
-                  {(openAt) => (
-                    <section
-                      aria-label="Galeria de fotos"
-                      className="flex flex-col gap-4"
-                    >
-                      <h3 className="text-center font-[family-name:var(--font-display)] text-2xl font-semibold">
-                        Galeria
-                      </h3>
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                        {galleryPhotos.map((photo, i) => (
-                          <button
-                            key={photo.id}
-                            type="button"
-                            onClick={() => openAt(i)}
-                            aria-label={`Abrir foto ${i + 1}`}
-                            className="group relative aspect-square cursor-zoom-in overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-                          >
-                            <Image
-                              src={photo.url}
-                              alt={photo.alt || "Foto da história"}
-                              fill
-                              unoptimized={shouldSkipOptimization(photo.url)}
-                              sizes="(max-width: 768px) 50vw, 220px"
-                              className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                            />
-                          </button>
-                        ))}
-                      </div>
-                    </section>
-                  )}
-                </GalleryLightbox>
+                <section
+                  aria-label="Galeria de fotos"
+                  className="flex flex-col gap-4"
+                >
+                  <motion.h3
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.3 }}
+                    transition={{ duration: 0.5, ease: EASE_EDITORIAL }}
+                    className="text-center font-[family-name:var(--font-display)] text-2xl font-semibold"
+                  >
+                    Galeria
+                  </motion.h3>
+                  <GalleryGrid images={galleryImagesForLightbox} />
+                </section>
               ) : null}
 
               {galleryVideoUrl ? (
-                <section
+                <motion.section
                   aria-label="Vídeo da galeria"
+                  initial={{ opacity: 0, y: 24, scale: 0.98 }}
+                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.55, ease: EASE_EDITORIAL }}
                   className="flex flex-col gap-4"
                 >
-                  <div className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-black/90">
+                  <div className="overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-black/90 shadow-sm">
                     <video
                       controls
                       playsInline
@@ -535,19 +615,27 @@ export function SurpriseExperience({
                       className="max-h-96 w-full"
                     />
                   </div>
-                </section>
+                </motion.section>
               ) : null}
 
               {/* Item 21: "Continuar" button */}
-              <div className="flex justify-center pt-4">
-                <button
+              <motion.div
+                initial={{ opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.45, ease: EASE_EDITORIAL }}
+                className="flex justify-center pt-4"
+              >
+                <motion.button
                   type="button"
                   onClick={goNext}
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
                   className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-7 py-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 motion-reduce:transition-none"
                 >
                   Continuar
-                </button>
-              </div>
+                </motion.button>
+              </motion.div>
             </section>
           ) : null}
 
@@ -562,17 +650,29 @@ export function SurpriseExperience({
               <CelebrationAnimation themeId={themeId} />
 
               {counterStartAt && occasion.counter.kind !== "none" ? (
-                <div className="w-full">
+                <motion.div
+                  variants={STAGGER_ITEM_VARIANTS}
+                  initial="hidden"
+                  animate="visible"
+                  custom={0.08}
+                  className="w-full"
+                >
                   <RelationshipCounter
                     kind={occasion.counter.kind}
                     label={occasion.counter.label}
                     startAt={counterStartAt}
                   />
-                </div>
+                </motion.div>
               ) : null}
 
               {galleryPhotos.length > 0 ? (
-                <div className="relative w-full overflow-hidden rounded-[var(--radius)] border border-[var(--border)] shadow-sm">
+                <motion.div
+                  variants={STAGGER_ITEM_VARIANTS}
+                  initial="hidden"
+                  animate="visible"
+                  custom={0.18}
+                  className="relative w-full overflow-hidden rounded-[var(--radius)] border border-[var(--border)] shadow-sm"
+                >
                   <ExpandableImage
                     src={galleryPhotos[galleryPhotos.length - 1]!.url}
                     alt={
@@ -580,28 +680,44 @@ export function SurpriseExperience({
                       "Foto especial"
                     }
                     unoptimized={shouldSkipOptimization(
-                      galleryPhotos[galleryPhotos.length - 1]!.url
+                      galleryPhotos[galleryPhotos.length - 1]!.url,
                     )}
                     sizes="(max-width: 768px) 100vw, 640px"
                   />
-                </div>
+                </motion.div>
               ) : null}
 
               {epilogue?.trim() ? (
-                <div className="w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] p-8 shadow-sm sm:p-10">
+                <motion.div
+                  variants={STAGGER_ITEM_VARIANTS}
+                  initial="hidden"
+                  animate="visible"
+                  custom={0.28}
+                  className="w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] p-8 shadow-sm sm:p-10"
+                >
                   <p className="whitespace-pre-line font-[family-name:var(--font-display)] text-xl leading-relaxed sm:text-2xl">
                     {epilogue.trim()}
                   </p>
-                </div>
+                </motion.div>
               ) : null}
 
-              <p className="font-[family-name:var(--font-display)] text-2xl font-semibold leading-snug sm:text-3xl">
+              <motion.p
+                variants={STAGGER_ITEM_VARIANTS}
+                initial="hidden"
+                animate="visible"
+                custom={0.36}
+                className="font-[family-name:var(--font-display)] text-2xl font-semibold leading-snug sm:text-3xl"
+              >
                 {occasion.surprise.climaxCopy}
-              </p>
+              </motion.p>
 
               {sealedLockedMoments.length > 0 ? (
-                <section
+                <motion.section
                   aria-label="Cartas lacradas"
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.52, ease: EASE_EDITORIAL }}
                   className="flex w-full flex-col gap-4"
                 >
                   <h3 className="font-[family-name:var(--font-display)] text-2xl font-semibold">
@@ -610,26 +726,38 @@ export function SurpriseExperience({
                   <ol className="flex flex-col gap-4">
                     {sealedLockedMoments.map((moment) => (
                       <li key={moment.id}>
-                        <SealedMomentCard moment={moment} />
+                        <SealedMomentCard moment={moment} themeId={themeId} />
                       </li>
                     ))}
                   </ol>
-                </section>
+                </motion.section>
               ) : null}
 
-              {footerSlot ? <div className="w-full">{footerSlot}</div> : null}
+              {footerSlot ? (
+                <motion.div
+                  variants={STAGGER_ITEM_VARIANTS}
+                  initial="hidden"
+                  animate="visible"
+                  custom={0.44}
+                  className="w-full"
+                >
+                  {footerSlot}
+                </motion.div>
+              ) : null}
 
               {/* Item 21: "Rever do início" / Item 42: "Abrir como surpresa" */}
-              <button
+              <motion.button
                 type="button"
                 onClick={() => goToAct(0)}
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.97 }}
                 className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-5 py-2.5 text-sm font-medium transition hover:opacity-85 motion-reduce:transition-none"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 {isReturningVisitor
                   ? "Abrir de novo como surpresa"
                   : "Rever do início"}
-              </button>
+              </motion.button>
 
               <footer className="w-full border-t border-[var(--border)] pt-6 text-center text-xs text-[var(--fg-muted)]">
                 Feito com{" "}
@@ -644,15 +772,22 @@ export function SurpriseExperience({
               </footer>
             </section>
           ) : null}
-        </div>
+            </motion.div>
+          </AnimatePresence>
 
-        {/* Persistent soundtrack across Acts 1-3 — compact mode (Item 24) */}
-        {act >= 1 && musicUrl ? (
-          <div className="mx-auto w-full max-w-sm">
-            <YoutubeMusicFacade url={musicUrl} compact />
-          </div>
-        ) : null}
-      </div>
-    </ThemeWrapper>
+          {/* Persistent soundtrack across Acts 1-3 — compact mode (Item 24) */}
+          {act >= 1 && musicUrl ? (
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, ease: EASE_EDITORIAL }}
+              className="mx-auto w-full max-w-sm"
+            >
+              <YoutubeMusicFacade url={musicUrl} compact />
+            </motion.div>
+          ) : null}
+        </div>
+      </ThemeWrapper>
+    </MotionConfig>
   );
 }
