@@ -166,6 +166,7 @@ function CartaReveal({ text }: { text: string }) {
 export function SurpriseExperience({
   occasion,
   themeId,
+  backgroundAnimation,
   recipientNames,
   creatorName,
   dedication,
@@ -281,6 +282,7 @@ export function SurpriseExperience({
     <MotionConfig reducedMotion="user">
       <ThemeWrapper
         themeId={themeId}
+        backgroundAnimation={backgroundAnimation}
         className={
           className ? `min-h-full w-full ${className}` : "min-h-screen w-full"
         }

@@ -1,8 +1,10 @@
 import { getPlan, type PlanId } from "@/lib/plans";
 import { getOccasion, type OccasionId } from "@/occasions";
 import {
+  BACKGROUND_ANIMATIONS,
   THEMES,
   THEME_IDS,
+  type BackgroundAnimation,
   type ThemeConfig,
   type ThemeId,
 } from "./tokens";
@@ -10,13 +12,28 @@ import {
 export {
   THEMES,
   THEME_IDS,
+  BACKGROUND_ANIMATIONS,
+  BACKGROUND_ANIMATION_OPTIONS,
   type ThemeId,
   type ThemeConfig,
   type ThemeCssVars,
   type ThemeFontMeta,
   type TimelineStyle,
   type BackgroundAnimation,
+  type BackgroundAnimationOption,
 } from "./tokens";
+
+/**
+ * Safely parses a persisted background animation string, returning `null` if unset or unknown.
+ */
+export function parseBackgroundAnimation(
+  value: string | null | undefined
+): BackgroundAnimation | null {
+  if (!value) return null;
+  return (BACKGROUND_ANIMATIONS as readonly string[]).includes(value)
+    ? (value as BackgroundAnimation)
+    : null;
+}
 
 /**
  * Returns the visual theme configuration for a given `ThemeId`, throwing if unknown.

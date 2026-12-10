@@ -1,9 +1,11 @@
 import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
-import { getTheme, type ThemeId } from "@/themes";
+import { getTheme, type BackgroundAnimation, type ThemeId } from "@/themes";
 
 export interface ThemeWrapperProps
   extends Omit<HTMLAttributes<HTMLDivElement>, "style"> {
   themeId: ThemeId;
+  /** Optional user-selected override for the theme's default background animation. */
+  backgroundAnimation?: BackgroundAnimation | null;
   children?: ReactNode;
   style?: CSSProperties;
 }
@@ -14,12 +16,14 @@ export interface ThemeWrapperProps
  */
 export function ThemeWrapper({
   themeId,
+  backgroundAnimation,
   children,
   className,
   style,
   ...rest
 }: ThemeWrapperProps) {
   const theme = getTheme(themeId);
+  const effectiveBgAnimation = backgroundAnimation ?? theme.backgroundAnimation;
 
   const mergedStyle: CSSProperties = {
     ...(theme.cssVars as CSSProperties),
@@ -35,7 +39,7 @@ export function ThemeWrapper({
       data-theme={theme.id}
       data-color-scheme={theme.colorScheme}
       data-timeline-style={theme.timelineStyle}
-      data-bg-animation={theme.backgroundAnimation}
+      data-bg-animation={effectiveBgAnimation}
       style={mergedStyle}
       className={className ? `${baseClasses} ${className}` : baseClasses}
       {...rest}

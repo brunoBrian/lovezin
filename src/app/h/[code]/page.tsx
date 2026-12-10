@@ -18,6 +18,7 @@ import { DRAFT_SESSION_COOKIE } from "@/lib/session";
 import { getStorage } from "@/lib/storage";
 import { recordFirstOpenIfVisitor } from "@/lib/story-open";
 import { getOccasion, ThemeIdSchema } from "@/occasions";
+import { parseBackgroundAnimation } from "@/themes";
 
 const SurpriseExperience = dynamic(() =>
   import("@/components/story/surprise-experience").then(
@@ -36,6 +37,7 @@ interface ResolvedPaidStory {
   planId: string | null;
   occasionId: string;
   themeId: string;
+  backgroundAnimation: string | null;
   openAt: string | null;
   recipientNames: string[];
   creatorName: string | null;
@@ -287,6 +289,7 @@ async function buildDynamicStoryResolution(
       planId: story.planId ?? null,
       occasionId: story.occasionId,
       themeId: story.themeId,
+      backgroundAnimation: story.backgroundAnimation ?? null,
       openAt: story.openAt ? story.openAt.toISOString() : null,
       recipientNames: story.recipientNames,
       creatorName: story.creatorName,
@@ -360,6 +363,7 @@ async function resolvePublicStory(code: string): Promise<PublicStoryResolution> 
         planId: story.planId ?? null,
         occasionId: story.occasionId,
         themeId: story.themeId,
+        backgroundAnimation: story.backgroundAnimation ?? null,
         openAt: story.openAt ? story.openAt.toISOString() : null,
         recipientNames: story.recipientNames,
         creatorName: story.creatorName,
@@ -580,6 +584,9 @@ export default async function PublicStoryPage({
   const themeId = parsedTheme.success
     ? parsedTheme.data
     : occasion.defaultTheme;
+  const backgroundAnimation = parseBackgroundAnimation(
+    story.backgroundAnimation
+  );
 
   const cookieStore = await cookies();
   const creatorCookieValue = cookieStore.get(DRAFT_SESSION_COOKIE)?.value;
@@ -614,6 +621,7 @@ export default async function PublicStoryPage({
             surprise: occasion.surprise,
           }}
           themeId={themeId}
+          backgroundAnimation={backgroundAnimation}
           recipientNames={story.recipientNames}
           creatorName={story.creatorName}
           dedication={story.dedication}
@@ -648,6 +656,7 @@ export default async function PublicStoryPage({
           counter: occasion.counter,
         }}
         themeId={themeId}
+        backgroundAnimation={backgroundAnimation}
         recipientNames={story.recipientNames}
         creatorName={story.creatorName}
         dedication={story.dedication}

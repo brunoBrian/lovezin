@@ -2,7 +2,7 @@ import { ScrollReveal } from "@/components/landing/scroll-reveal";
 import { ExpandableImage } from "@/components/ui/expandable-image";
 import { formatDatePtBr } from "@/lib/format-date";
 import type { CounterKind } from "@/occasions";
-import type { ThemeId } from "@/themes";
+import type { BackgroundAnimation, ThemeId } from "@/themes";
 import { GalleryGrid, type GalleryImage } from "./gallery-lightbox";
 import { RelationshipCounter } from "./relationship-counter";
 import { SealedMomentCard } from "./sealed-moment-card";
@@ -42,6 +42,7 @@ export interface StoryViewProps {
     };
   };
   themeId: ThemeId;
+  backgroundAnimation?: BackgroundAnimation | null;
   recipientNames: string[];
   creatorName?: string | null;
   dedication: string;
@@ -81,6 +82,7 @@ function shouldSkipOptimization(url: string): boolean {
 export function StoryView({
   occasion,
   themeId,
+  backgroundAnimation,
   recipientNames,
   creatorName,
   dedication,
@@ -106,6 +108,7 @@ export function StoryView({
   return (
     <ThemeWrapper
       themeId={themeId}
+      backgroundAnimation={backgroundAnimation}
       className={
         className
           ? `min-h-full w-full ${className}`

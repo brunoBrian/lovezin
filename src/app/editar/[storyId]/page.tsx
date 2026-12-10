@@ -13,6 +13,7 @@ import { PLAN_ORDER, type PlanId } from "@/lib/plans";
 import { DRAFT_SESSION_COOKIE, verifyDraftToken } from "@/lib/session";
 import { getStorage } from "@/lib/storage";
 import { getOccasion, ThemeIdSchema } from "@/occasions";
+import { parseBackgroundAnimation } from "@/themes";
 
 export const metadata: Metadata = {
   title: "Editar história — Recordarme",
@@ -150,6 +151,7 @@ export default async function EditStoryPage({
     planId: isPlanId(story.planId) ? story.planId : null,
     editUntil: story.editUntil ? story.editUntil.toISOString() : null,
     themeId: parsedTheme.success ? parsedTheme.data : occasion.defaultTheme,
+    backgroundAnimation: parseBackgroundAnimation(story.backgroundAnimation),
     recipientNames: story.recipientNames,
     creatorName: story.creatorName,
     dedication: story.dedication,

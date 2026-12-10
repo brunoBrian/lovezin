@@ -28,6 +28,7 @@ import {
   type UploadUrlResult,
 } from "@/lib/storage";
 import { getOccasion, ThemeIdSchema } from "@/occasions";
+import { BACKGROUND_ANIMATIONS } from "@/themes";
 import { parseYoutubeVideoId } from "@/lib/youtube";
 import {
   authorizeStoryMutation,
@@ -110,6 +111,7 @@ const YoutubeUrlSchema = HttpUrlSchema.refine(
 const UpdateStoryPatchSchema = z
   .object({
     themeId: ThemeIdSchema.optional(),
+    backgroundAnimation: z.enum(BACKGROUND_ANIMATIONS).nullable().optional(),
     recipientNames: z
       .array(z.string().trim().min(1).max(100))
       .max(10)

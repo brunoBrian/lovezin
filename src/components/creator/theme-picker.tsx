@@ -96,6 +96,7 @@ export function ThemePicker({
             >
               <div
                 className="relative h-16 w-full overflow-hidden"
+                data-color-scheme={theme.colorScheme}
                 data-bg-animation={theme.backgroundAnimation}
                 style={{
                   ...theme.cssVars as React.CSSProperties,

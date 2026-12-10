@@ -35,19 +35,82 @@ export type TimelineStyle =
   | "woodgrain"
   | "nebula";
 
-export type BackgroundAnimation =
-  | "none"
-  | "soft-glow"
-  | "floating-dust"
-  | "film-grain"
-  | "starfield"
-  | "snowfall"
-  | "floating-leaves"
-  | "lavender-mist"
-  | "aurora-waves"
-  | "ocean-ripple"
-  | "warm-flicker"
-  | "nebula-drift";
+export const BACKGROUND_ANIMATIONS = [
+  "none",
+  "soft-glow",
+  "floating-dust",
+  "film-grain",
+  "starfield",
+  "snowfall",
+  "floating-leaves",
+  "lavender-mist",
+  "aurora-waves",
+  "ocean-ripple",
+  "warm-flicker",
+  "nebula-drift",
+  "floating-hearts",
+  "falling-petals",
+  "golden-sparkles",
+  "confetti-rain",
+  "fireflies",
+] as const;
+
+export type BackgroundAnimation = (typeof BACKGROUND_ANIMATIONS)[number];
+
+export interface BackgroundAnimationOption {
+  id: BackgroundAnimation | "auto";
+  label: string;
+  description: string;
+}
+
+export const BACKGROUND_ANIMATION_OPTIONS: readonly BackgroundAnimationOption[] =
+  [
+    {
+      id: "auto",
+      label: "Padrão do tema",
+      description: "Usa a animação original combinada com o tema escolhido.",
+    },
+    {
+      id: "floating-hearts",
+      label: "Corações flutuantes",
+      description: "Corações delicados subindo suavemente pelo fundo.",
+    },
+    {
+      id: "falling-petals",
+      label: "Pétalas ao vento",
+      description: "Pétalas suaves deslizando em ritmo romântico.",
+    },
+    {
+      id: "golden-sparkles",
+      label: "Brilhos dourados",
+      description: "Partículas cintilantes em clima de celebração.",
+    },
+    {
+      id: "soft-glow",
+      label: "Brilho suave",
+      description: "Aura luminosa pulsante no centro da página.",
+    },
+    {
+      id: "starfield",
+      label: "Céu estrelado",
+      description: "Estrelas piscando suavemente ao fundo.",
+    },
+    {
+      id: "snowfall",
+      label: "Neve suave",
+      description: "Flocos leves caindo devagar pela tela.",
+    },
+    {
+      id: "confetti-rain",
+      label: "Confetes festivos",
+      description: "Confetes coloridos caindo em clima de comemoração.",
+    },
+    {
+      id: "fireflies",
+      label: "Vagalumes mágicos",
+      description: "Pontos de luz dourados flutuando suavemente pelo fundo.",
+    },
+  ] as const;
 
 export interface ThemeCssVars {
   "--bg": string;
@@ -85,7 +148,8 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
   classico: {
     id: "classico",
     name: "Clássico",
-    description: "Editorial atemporal em papel creme, tipografia serifada e detalhes em vinho.",
+    description:
+      "Editorial atemporal em papel creme, tipografia serifada e detalhes em vinho.",
     colorScheme: "light",
     timelineStyle: "editorial",
     backgroundAnimation: "soft-glow",
@@ -103,15 +167,18 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
       "--accent": "#8B2635",
       "--accent-fg": "#FFFFFF",
       "--border": "#E5D9C8",
-      "--font-display": 'var(--font-display-classico), "Playfair Display", Georgia, serif',
-      "--font-body": 'var(--font-body-classico), "Source Sans 3", system-ui, sans-serif',
+      "--font-display":
+        'var(--font-display-classico), "Playfair Display", Georgia, serif',
+      "--font-body":
+        'var(--font-body-classico), "Source Sans 3", system-ui, sans-serif',
       "--radius": "0.75rem",
     },
   },
   polaroid: {
     id: "polaroid",
     name: "Polaroid",
-    description: "Álbum analógico com molduras brancas, textura leve de papel e toque artesanal.",
+    description:
+      "Álbum analógico com molduras brancas, textura leve de papel e toque artesanal.",
     colorScheme: "light",
     timelineStyle: "polaroid",
     backgroundAnimation: "floating-dust",
@@ -129,15 +196,18 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
       "--accent": "#B84A27",
       "--accent-fg": "#FFFFFF",
       "--border": "#DCD5C7",
-      "--font-display": 'var(--font-display-polaroid), "Caveat", "Brush Script MT", cursive',
-      "--font-body": 'var(--font-body-polaroid), "Plus Jakarta Sans", system-ui, sans-serif',
+      "--font-display":
+        'var(--font-display-polaroid), "Caveat", "Brush Script MT", cursive',
+      "--font-body":
+        'var(--font-body-polaroid), "Plus Jakarta Sans", system-ui, sans-serif',
       "--radius": "0.375rem",
     },
   },
   cinema: {
     id: "cinema",
     name: "Cinema",
-    description: "Clima de sala escura, moldura widescreen e dourado quente de estreia.",
+    description:
+      "Clima de sala escura, moldura widescreen e dourado quente de estreia.",
     colorScheme: "dark",
     timelineStyle: "filmstrip",
     backgroundAnimation: "film-grain",
@@ -163,7 +233,8 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
   "noite-estrelada": {
     id: "noite-estrelada",
     name: "Noite Estrelada",
-    description: "Céu noturno profundo com constelações sutis e brilho prateado.",
+    description:
+      "Céu noturno profundo com constelações sutis e brilho prateado.",
     colorScheme: "dark",
     timelineStyle: "constellation",
     backgroundAnimation: "starfield",
@@ -181,15 +252,18 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
       "--accent": "#8AB4F8",
       "--accent-fg": "#0B1021",
       "--border": "#243159",
-      "--font-display": 'var(--font-display-noite-estrelada), "Cormorant Garamond", Georgia, serif',
-      "--font-body": 'var(--font-body-noite-estrelada), "DM Sans", system-ui, sans-serif',
+      "--font-display":
+        'var(--font-display-noite-estrelada), "Cormorant Garamond", Georgia, serif',
+      "--font-body":
+        'var(--font-body-noite-estrelada), "DM Sans", system-ui, sans-serif',
       "--radius": "1rem",
     },
   },
   natalino: {
     id: "natalino",
     name: "Natalino",
-    description: "Verde pinheiro acolhedor, dourado festivo e neve suave para memórias de fim de ano.",
+    description:
+      "Verde pinheiro acolhedor, dourado festivo e neve suave para memórias de fim de ano.",
     colorScheme: "dark",
     timelineStyle: "festive",
     backgroundAnimation: "snowfall",
@@ -207,15 +281,18 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
       "--accent": "#E5B85C",
       "--accent-fg": "#1A1408",
       "--border": "#274D3A",
-      "--font-display": 'var(--font-display-natalino), "Fraunces", Georgia, serif',
-      "--font-body": 'var(--font-body-natalino), "Nunito Sans", system-ui, sans-serif',
+      "--font-display":
+        'var(--font-display-natalino), "Fraunces", Georgia, serif',
+      "--font-body":
+        'var(--font-body-natalino), "Nunito Sans", system-ui, sans-serif',
       "--radius": "0.875rem",
     },
   },
   jardim: {
     id: "jardim",
     name: "Jardim Botânico",
-    description: "Verde orgânico em tom de folha, flores sutis e tipografia delicada de caderno botânico.",
+    description:
+      "Verde orgânico em tom de folha, flores sutis e tipografia delicada de caderno botânico.",
     colorScheme: "light",
     timelineStyle: "botanical",
     backgroundAnimation: "floating-leaves",
@@ -234,14 +311,16 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
       "--accent-fg": "#FFFFFF",
       "--border": "#C8DBCA",
       "--font-display": 'var(--font-display-jardim), "Lora", Georgia, serif',
-      "--font-body": 'var(--font-body-jardim), "Raleway", system-ui, sans-serif',
+      "--font-body":
+        'var(--font-body-jardim), "Raleway", system-ui, sans-serif',
       "--radius": "1rem",
     },
   },
   lavanda: {
     id: "lavanda",
     name: "Lavanda",
-    description: "Lilás suave e romântico, fitas delicadas e tipografia moderna com toque feminino.",
+    description:
+      "Lilás suave e romântico, fitas delicadas e tipografia moderna com toque feminino.",
     colorScheme: "light",
     timelineStyle: "ribbon",
     backgroundAnimation: "lavender-mist",
@@ -259,15 +338,18 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
       "--accent": "#8B5DAF",
       "--accent-fg": "#FFFFFF",
       "--border": "#DDD0E8",
-      "--font-display": 'var(--font-display-lavanda), "Quicksand", system-ui, sans-serif',
-      "--font-body": 'var(--font-body-lavanda), "Nunito", system-ui, sans-serif',
+      "--font-display":
+        'var(--font-display-lavanda), "Quicksand", system-ui, sans-serif',
+      "--font-body":
+        'var(--font-body-lavanda), "Nunito", system-ui, sans-serif',
       "--radius": "1.25rem",
     },
   },
   aurora: {
     id: "aurora",
     name: "Aurora Boreal",
-    description: "Escuridão profunda com gradientes de teal e magenta, como luzes do norte.",
+    description:
+      "Escuridão profunda com gradientes de teal e magenta, como luzes do norte.",
     colorScheme: "dark",
     timelineStyle: "gradient-cards",
     backgroundAnimation: "aurora-waves",
@@ -285,15 +367,18 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
       "--accent": "#00D4AA",
       "--accent-fg": "#0A0E1A",
       "--border": "#1E2D45",
-      "--font-display": 'var(--font-display-aurora), "Outfit", system-ui, sans-serif',
-      "--font-body": 'var(--font-body-aurora), "Space Grotesk", system-ui, sans-serif',
+      "--font-display":
+        'var(--font-display-aurora), "Outfit", system-ui, sans-serif',
+      "--font-body":
+        'var(--font-body-aurora), "Space Grotesk", system-ui, sans-serif',
       "--radius": "0.75rem",
     },
   },
   oceano: {
     id: "oceano",
     name: "Oceano",
-    description: "Azul marinho sereno com ondas suaves, espuma branca e brisa costeira.",
+    description:
+      "Azul marinho sereno com ondas suaves, espuma branca e brisa costeira.",
     colorScheme: "light",
     timelineStyle: "wave-cards",
     backgroundAnimation: "ocean-ripple",
@@ -311,15 +396,18 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
       "--accent": "#1A7FAA",
       "--accent-fg": "#FFFFFF",
       "--border": "#C3DDE9",
-      "--font-display": 'var(--font-display-oceano), "Josefin Sans", system-ui, sans-serif',
-      "--font-body": 'var(--font-body-oceano), "Libre Franklin", system-ui, sans-serif',
+      "--font-display":
+        'var(--font-display-oceano), "Josefin Sans", system-ui, sans-serif',
+      "--font-body":
+        'var(--font-body-oceano), "Libre Franklin", system-ui, sans-serif',
       "--radius": "1rem",
     },
   },
   rustico: {
     id: "rustico",
     name: "Rústico",
-    description: "Tons terrosos quentes, textura de madeira e tipografia manuscrita acolhedora.",
+    description:
+      "Tons terrosos quentes, textura de madeira e tipografia manuscrita acolhedora.",
     colorScheme: "light",
     timelineStyle: "woodgrain",
     backgroundAnimation: "warm-flicker",
@@ -338,14 +426,16 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
       "--accent-fg": "#FFFFFF",
       "--border": "#D9C9B2",
       "--font-display": 'var(--font-display-rustico), "Amatic SC", cursive',
-      "--font-body": 'var(--font-body-rustico), "Merriweather Sans", system-ui, sans-serif',
+      "--font-body":
+        'var(--font-body-rustico), "Merriweather Sans", system-ui, sans-serif',
       "--radius": "0.5rem",
     },
   },
   galaxia: {
     id: "galaxia",
     name: "Galáxia",
-    description: "Púrpura cósmico profundo com nebulosas vibrantes e poeira estelar rosa.",
+    description:
+      "Púrpura cósmico profundo com nebulosas vibrantes e poeira estelar rosa.",
     colorScheme: "dark",
     timelineStyle: "nebula",
     backgroundAnimation: "nebula-drift",
@@ -363,7 +453,8 @@ export const THEMES: Record<ThemeId, ThemeConfig> = {
       "--accent": "#D946EF",
       "--accent-fg": "#0D0A1A",
       "--border": "#2D2254",
-      "--font-display": 'var(--font-display-galaxia), "Orbitron", system-ui, sans-serif',
+      "--font-display":
+        'var(--font-display-galaxia), "Orbitron", system-ui, sans-serif',
       "--font-body": 'var(--font-body-galaxia), "Exo 2", system-ui, sans-serif',
       "--radius": "0.75rem",
     },

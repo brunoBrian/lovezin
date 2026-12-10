@@ -54,8 +54,9 @@ import {
   type PlanId,
 } from "@/lib/plans";
 import type { OccasionConfig, Question } from "@/occasions";
-import type { ThemeId } from "@/themes";
+import type { BackgroundAnimation, ThemeId } from "@/themes";
 import { parseYoutubeVideoId } from "@/lib/youtube";
+import { AnimationPicker } from "./animation-picker";
 import { CheckoutPanel } from "./checkout-panel";
 import { ConversationalInterview } from "./conversational-interview";
 import {
@@ -100,6 +101,7 @@ export interface CreatorStoryData {
   planId: PlanId | null;
   editUntil: string | null;
   themeId: ThemeId;
+  backgroundAnimation?: BackgroundAnimation | null;
   recipientNames: string[];
   creatorName: string | null;
   dedication: string;
@@ -406,6 +408,10 @@ export function StoryCreatorShell({
   const [themeId, setThemeId] = useState<ThemeId>(
     initialStory?.themeId ?? occasion.defaultTheme
   );
+  const [backgroundAnimation, setBackgroundAnimation] =
+    useState<BackgroundAnimation | null>(
+      initialStory?.backgroundAnimation ?? null
+    );
   const [musicUrl, setMusicUrl] = useState(initialStory?.musicUrl ?? "");
   const [openAtInput, setOpenAtInput] = useState(() =>
     toDateTimeLocalValue(initialStory?.openAt)
@@ -1882,6 +1888,28 @@ export function StoryCreatorShell({
                 onRequestUpgrade={handleRequestUpgrade}
               />
 
+              <div className="flex flex-col gap-3 border-t border-neutral-200 pt-5">
+                <div>
+                  <h3 className="text-sm font-semibold text-neutral-900">
+                    Animação de fundo
+                  </h3>
+                  <p className="mt-0.5 text-xs text-neutral-600">
+                    Escolha o efeito que vai dar movimento ao fundo da sua
+                    história.
+                  </p>
+                </div>
+
+                <AnimationPicker
+                  selectedThemeId={themeId}
+                  selectedAnimation={backgroundAnimation}
+                  disabled={isFormDisabled}
+                  onSelectAnimation={(nextAnim) => {
+                    startTransition(() => setBackgroundAnimation(nextAnim));
+                    persistPatch({ backgroundAnimation: nextAnim });
+                  }}
+                />
+              </div>
+
               <div className="flex flex-col gap-1.5 border-t border-neutral-200 pt-4">
                 <label
                   htmlFor={musicUrlId}
@@ -2320,6 +2348,7 @@ export function StoryCreatorShell({
                     counter: occasion.counter,
                   }}
                   themeId={themeId}
+                  backgroundAnimation={backgroundAnimation}
                   recipientNames={cleanRecipientNames}
                   creatorName={creatorName || null}
                   dedication={dedication}
@@ -2379,6 +2408,7 @@ export function StoryCreatorShell({
                     counter: occasion.counter,
                   }}
                   themeId={themeId}
+                  backgroundAnimation={backgroundAnimation}
                   recipientNames={cleanRecipientNames}
                   creatorName={creatorName || null}
                   dedication={dedication}
@@ -2435,6 +2465,7 @@ export function StoryCreatorShell({
                   surprise: occasion.surprise,
                 }}
                 themeId={themeId}
+                backgroundAnimation={backgroundAnimation}
                 recipientNames={cleanRecipientNames}
                 creatorName={creatorName || null}
                 dedication={dedication}

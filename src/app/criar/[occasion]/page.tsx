@@ -10,6 +10,7 @@ import { PLAN_ORDER, type PlanId } from "@/lib/plans";
 import { DRAFT_SESSION_COOKIE, verifyDraftToken } from "@/lib/session";
 import { getStorage } from "@/lib/storage";
 import { getOccasion, ThemeIdSchema } from "@/occasions";
+import { parseBackgroundAnimation } from "@/themes";
 
 function isPlanId(value: string | null | undefined): value is PlanId {
   return (
@@ -108,6 +109,9 @@ export default async function CreateStoryPage({
         planId: isPlanId(existing.planId) ? existing.planId : null,
         editUntil: existing.editUntil ? existing.editUntil.toISOString() : null,
         themeId: parsedTheme.success ? parsedTheme.data : occasion.defaultTheme,
+        backgroundAnimation: parseBackgroundAnimation(
+          existing.backgroundAnimation
+        ),
         recipientNames: existing.recipientNames,
         creatorName: existing.creatorName,
         dedication: existing.dedication,
