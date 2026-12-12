@@ -2,18 +2,14 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import Link from "next/link";
-import { ExpandableImage } from "@/components/ui/expandable-image";
 import {
   Bookmark,
-  CalendarClock,
   Check,
   ExternalLink,
   Eye,
   Gift,
-  KeyRound,
   Lock,
   Sparkles,
-  Trash2,
   X,
 } from "lucide-react";
 import {
@@ -25,7 +21,6 @@ import {
 } from "react";
 import {
   generateNarrativeArcAction,
-  spellCheckStoryAction,
   type NarrativeArcActionState,
 } from "@/actions/ai";
 import {
@@ -36,7 +31,6 @@ import { addMomentAction } from "@/actions/moments";
 import {
   createOrGetDraftAction,
   deleteMediaAction,
-  deleteStoryAction,
   updateDraftFieldsAction,
   type UpdateStoryPatch,
 } from "@/actions/story";
@@ -47,52 +41,30 @@ import {
 } from "@/components/story/story-view";
 import { SurpriseExperience } from "@/components/story/surprise-experience";
 import { trackFunnelEvent } from "@/lib/analytics/events";
-import {
-  getUpgradePriceCents,
-  PLAN_ORDER,
-  PLANS,
-  type PlanId,
-} from "@/lib/plans";
+import { getUpgradePriceCents, PLANS, type PlanId } from "@/lib/plans";
 import type { OccasionConfig, Question } from "@/occasions";
 import type { BackgroundAnimation, ThemeId } from "@/themes";
-import { parseYoutubeVideoId } from "@/lib/youtube";
-import { AnimationPicker } from "./animation-picker";
-import { CheckoutPanel } from "./checkout-panel";
-import { ConversationalInterview } from "./conversational-interview";
+import { STEPS, type CreatorStepId } from "./creator-steps";
 import {
   MagicDraftModal,
   type MagicDraftResultPayload,
 } from "./magic-draft-modal";
-import { MomentsEditor, type CreatorMoment } from "./moments-editor";
-import {
-  GalleryVideoUploader,
-  type GalleryVideoInfo,
-} from "./gallery-video-uploader";
-import { PhotoUploader, type UploadedPhoto } from "./photo-uploader";
+import { type CreatorMoment } from "./moments-editor";
+import { type GalleryVideoInfo } from "./gallery-video-uploader";
+import { type UploadedPhoto } from "./photo-uploader";
 import {
   ReactionsInbox,
   type CreatorReactionItem,
 } from "./reactions-inbox";
-import {
-  TellByAudioPanel,
-  type NarrationAudioInfo,
-} from "./tell-by-audio-panel";
-import { formatReaisCompact, ThemePicker } from "./theme-picker";
+import { type NarrationAudioInfo } from "./tell-by-audio-panel";
+import { formatReaisCompact } from "./theme-picker";
+import { AparenciaStep } from "./steps/aparencia-step";
+import { MomentosStep } from "./steps/momentos-step";
+import { ParaQuemStep } from "./steps/para-quem-step";
+import { PlanoStep } from "./steps/plano-step";
+import { RevisaoStep } from "./steps/revisao-step";
 
-export type CreatorStepId =
-  | "plano"
-  | "para-quem"
-  | "momentos"
-  | "aparencia"
-  | "revisao";
-
-const STEPS: { id: CreatorStepId; label: string }[] = [
-  { id: "plano", label: "Plano" },
-  { id: "para-quem", label: "Para quem" },
-  { id: "momentos", label: "Momentos" },
-  { id: "aparencia", label: "Aparência" },
-  { id: "revisao", label: "Revisão" },
-];
+export type { CreatorStepId } from "./creator-steps";
 
 export interface CreatorStoryData {
   id: string;
@@ -117,83 +89,6 @@ export interface CreatorStoryData {
   galleryVideo?: { mediaId: string; url: string } | null;
   narrationAudio?: NarrationAudioInfo | null;
   reactions?: CreatorReactionItem[];
-}
-
-function DeleteStorySection({ storyId }: { storyId: string }) {
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleDelete() {
-    setDeleting(true);
-    setError(null);
-    const result = await deleteStoryAction(storyId);
-    if (result.ok) {
-      window.location.href = "/";
-    } else {
-      setError(result.error);
-      setDeleting(false);
-    }
-  }
-
-  return (
-    <section className="rounded-2xl border border-red-200 bg-red-50 p-5 sm:p-6">
-      <div className="flex items-start gap-2.5">
-        <Trash2
-          className="mt-0.5 h-5 w-5 shrink-0 text-red-700"
-          aria-hidden="true"
-        />
-        <div>
-          <h2 className="text-sm font-semibold text-red-900">
-            Apagar minha história (LGPD)
-          </h2>
-          <p className="mt-0.5 text-xs text-red-800">
-            Remove permanentemente todos os dados: textos, fotos, áudios,
-            pagamentos e o link publicado. Esta ação não pode ser desfeita.
-          </p>
-        </div>
-      </div>
-
-      {!confirmOpen ? (
-        <button
-          type="button"
-          onClick={() => setConfirmOpen(true)}
-          className="mt-3 rounded-lg border border-red-300 bg-white px-3.5 py-2 text-xs font-medium text-red-700 hover:bg-red-50"
-        >
-          Quero apagar minha história
-        </button>
-      ) : (
-        <div className="mt-3 flex flex-col gap-2">
-          <p className="text-xs font-semibold text-red-900">
-            Tem certeza? Todos os dados serão apagados permanentemente.
-          </p>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={deleting}
-              onClick={handleDelete}
-              className="rounded-lg bg-red-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-50"
-            >
-              {deleting ? "Apagando..." : "Confirmar exclusão"}
-            </button>
-            <button
-              type="button"
-              disabled={deleting}
-              onClick={() => setConfirmOpen(false)}
-              className="rounded-lg border border-red-300 bg-white px-3.5 py-2 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
-            >
-              Cancelar
-            </button>
-          </div>
-          {error ? (
-            <p role="alert" className="text-xs font-medium text-red-700">
-              {error}
-            </p>
-          ) : null}
-        </div>
-      )}
-    </section>
-  );
 }
 
 export interface StoryCreatorShellProps {
@@ -1130,1195 +1025,151 @@ export function StoryCreatorShell({
       <div className="grid grid-cols-1 gap-8 pb-24 lg:grid-cols-12 lg:pb-0">
         <div className="flex flex-col gap-6 lg:col-span-7">
           {step === "plano" ? (
-            <section
-              aria-label="Escolha seu plano"
-              className="flex flex-col gap-6 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6"
-            >
-              <div>
-                <h2 className="text-base font-semibold text-neutral-900">
-                  Escolha seu plano
-                </h2>
-                <p className="mt-1 text-xs text-neutral-600">
-                  Pagamento único via Pix. Crie sua história primeiro, pague
-                  apenas quando estiver pronto para publicar.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                {PLAN_ORDER.map((planId) => {
-                  const plan = PLANS[planId];
-                  const isSelected = checkoutTargetPlan === planId;
-                  return (
-                    <button
-                      key={planId}
-                      type="button"
-                      onClick={() => {
-                        trackFunnelEvent("plan_selected", { planId });
-                        startTransition(() => setCheckoutTargetPlan(planId));
-                      }}
-                      className={`flex flex-col gap-2.5 rounded-xl border p-4 text-left transition ${
-                        isSelected
-                          ? "border-neutral-900 bg-neutral-50 ring-2 ring-neutral-900"
-                          : "border-neutral-200 bg-white hover:border-neutral-400"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-semibold text-neutral-900">
-                          {plan.name}
-                        </span>
-                        {plan.highlighted ? (
-                          <span className="rounded-full bg-neutral-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-                            Mais escolhido
-                          </span>
-                        ) : null}
-                      </div>
-
-                      <p className="text-lg font-bold text-neutral-900">
-                        {formatReaisCompact(plan.priceCents)}
-                      </p>
-
-                      <ul className="flex flex-col gap-1 text-xs text-neutral-600">
-                        <li className="flex items-start gap-1.5">
-                          <Check
-                            className="mt-0.5 h-3 w-3 shrink-0 text-neutral-500"
-                            aria-hidden="true"
-                          />
-                          {plan.maxMoments === null
-                            ? "Momentos ilimitados"
-                            : `Até ${plan.maxMoments} momentos`}
-                        </li>
-                        <li className="flex items-start gap-1.5">
-                          <Check
-                            className="mt-0.5 h-3 w-3 shrink-0 text-neutral-500"
-                            aria-hidden="true"
-                          />
-                          Até {plan.maxPhotos} fotos
-                        </li>
-                        <li className="flex items-start gap-1.5">
-                          <Check
-                            className="mt-0.5 h-3 w-3 shrink-0 text-neutral-500"
-                            aria-hidden="true"
-                          />
-                          {plan.maxThemes === null
-                            ? "Todos os temas"
-                            : `${plan.maxThemes} temas`}
-                        </li>
-                        {plan.allowMusic ? (
-                          <li className="flex items-start gap-1.5">
-                            <Check
-                              className="mt-0.5 h-3 w-3 shrink-0 text-neutral-500"
-                              aria-hidden="true"
-                            />
-                            Música de fundo
-                          </li>
-                        ) : null}
-                        {plan.allowSurpriseMode ? (
-                          <li className="flex items-start gap-1.5">
-                            <Check
-                              className="mt-0.5 h-3 w-3 shrink-0 text-neutral-500"
-                              aria-hidden="true"
-                            />
-                            Modo Surpresa
-                          </li>
-                        ) : null}
-                        <li className="flex items-start gap-1.5">
-                          <Check
-                            className="mt-0.5 h-3 w-3 shrink-0 text-neutral-500"
-                            aria-hidden="true"
-                          />
-                          {plan.editWindowDays === null
-                            ? "Edição para sempre"
-                            : `Edição por ${plan.editWindowDays} dias`}
-                        </li>
-                        {plan.allowAudioOrVideoMoments ? (
-                          <li className="flex items-start gap-1.5">
-                            <Check
-                              className="mt-0.5 h-3 w-3 shrink-0 text-neutral-500"
-                              aria-hidden="true"
-                            />
-                            Áudio e vídeo nos momentos
-                          </li>
-                        ) : null}
-                        {plan.allowSealedMoments ? (
-                          <li className="flex items-start gap-1.5">
-                            <Check
-                              className="mt-0.5 h-3 w-3 shrink-0 text-neutral-500"
-                              aria-hidden="true"
-                            />
-                            Cartas lacradas
-                          </li>
-                        ) : null}
-                        {plan.allowReaction ? (
-                          <li className="flex items-start gap-1.5">
-                            <Check
-                              className="mt-0.5 h-3 w-3 shrink-0 text-neutral-500"
-                              aria-hidden="true"
-                            />
-                            Reações de quem recebeu
-                          </li>
-                        ) : null}
-                      </ul>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => startTransition(() => setStep("para-quem"))}
-                className="rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800"
-              >
-                Continuar com {PLANS[checkoutTargetPlan].name}
-              </button>
-            </section>
+            <PlanoStep
+              checkoutTargetPlan={checkoutTargetPlan}
+              setCheckoutTargetPlan={setCheckoutTargetPlan}
+              setStep={setStep}
+            />
           ) : null}
 
           {step === "para-quem" ? (
-            !showAllFields ? (
-              <ConversationalInterview
-                questions={occasion.interview}
-                answers={interviewAnswers}
-                disabled={isFormDisabled}
-                onAnswerChange={handleInterviewAnswerChange}
-                onAnswerCommit={handleInterviewAnswerCommit}
-                onComplete={() => {
-                  if (counterDateRequired && !counterStartAt) {
-                    setCounterDateError("Preencha a data para continuar.");
-                    handleToggleAllFields(true);
-                    return;
-                  }
-                  setCounterDateError(null);
-                  startTransition(() => setStep("momentos"));
-                }}
-                onOpenMagicDraft={() =>
-                  startTransition(() => setMagicDraftOpen(true))
-                }
-                onShowAllFields={() => handleToggleAllFields(true)}
-              />
-            ) : (
-              <section
-                aria-label="Para quem"
-                className="flex flex-col gap-5 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="text-base font-semibold text-neutral-900">
-                    {occasion.fields.recipientNames.label}
-                  </h2>
-                  {mode === "create" ? (
-                    <button
-                      type="button"
-                      onClick={() => handleToggleAllFields(false)}
-                      className="rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100"
-                    >
-                      Voltar para perguntas guiadas
-                    </button>
-                  ) : null}
-                </div>
-                <div className="flex flex-col gap-3">
-                  <div
-                    className={`grid grid-cols-1 gap-3 ${
-                      maxRecipientNames > 1 ? "sm:grid-cols-2" : ""
-                    }`}
-                  >
-                    {Array.from(
-                      { length: maxRecipientNames },
-                      (_, idx) => recipientNames[idx] ?? ""
-                    ).map((name, idx) => (
-                      <div key={idx} className="flex flex-col gap-1">
-                        <label
-                          htmlFor={`recipient-name-${idx}`}
-                          className="text-xs font-medium text-neutral-700"
-                        >
-                          {maxRecipientNames === 1
-                            ? occasion.fields.recipientNames.label
-                            : `Nome ${idx + 1}`}
-                        </label>
-                        <input
-                          id={`recipient-name-${idx}`}
-                          type="text"
-                          disabled={isFormDisabled}
-                          value={name}
-                          onChange={(e) =>
-                            handleRecipientChange(idx, e.target.value)
-                          }
-                          onBlur={handleRecipientBlur}
-                          placeholder={
-                            maxRecipientNames === 1
-                              ? (occasion.interview.find(
-                                  (q) => q.field === "recipientNames"
-                                )?.placeholder ?? "Ex.: Maria")
-                              : idx === 0
-                                ? "Ex.: Ana"
-                                : "Ex.: Lucas"
-                          }
-                          className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-              {occasion.fields.creatorName ? (
-                <div className="flex flex-col gap-1">
-                  <label
-                    htmlFor={creatorNameId}
-                    className="text-xs font-medium text-neutral-700"
-                  >
-                    {occasion.copy.creatorLabel}
-                  </label>
-                  <input
-                    id={creatorNameId}
-                    type="text"
-                    disabled={isFormDisabled}
-                    value={creatorName}
-                    onChange={(e) => setCreatorName(e.target.value)}
-                    onBlur={() =>
-                      persistPatch({
-                        creatorName: creatorName.trim() || null,
-                      })
-                    }
-                    placeholder="Seu nome"
-                    className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
-                  />
-                </div>
-              ) : null}
-
-              {occasion.counter.kind !== "none" ? (
-                <div className="flex flex-col gap-1">
-                  <label
-                    htmlFor={counterDateId}
-                    className="text-xs font-medium text-neutral-700"
-                  >
-                    {occasion.fields.counterDateLabel ?? occasion.counter.label}
-                  </label>
-                  <input
-                    id={counterDateId}
-                    type="date"
-                    required
-                    disabled={isFormDisabled}
-                    value={counterStartAt}
-                    aria-invalid={counterDateError ? true : undefined}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setCounterStartAt(val);
-                      if (val) setCounterDateError(null);
-                      persistPatch({
-                        counterStartAt: val
-                          ? new Date(`${val}T00:00:00Z`).toISOString()
-                          : null,
-                      });
-                    }}
-                    className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
-                  />
-                  {counterDateError ? (
-                    <p role="alert" className="text-xs font-medium text-red-700">
-                      {counterDateError}
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
-
-              <div className="flex flex-col gap-1">
-                <label
-                  htmlFor={dedicationId}
-                  className="text-xs font-medium text-neutral-700"
-                >
-                  Dedicatória
-                </label>
-                <textarea
-                  id={dedicationId}
-                  rows={4}
-                  disabled={isFormDisabled}
-                  value={dedication}
-                  onChange={(e) => setDedication(e.target.value)}
-                  onBlur={() => persistPatch({ dedication })}
-                  placeholder={occasion.copy.dedicationPlaceholder}
-                  className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="flex flex-col gap-1">
-                  <label
-                    htmlFor={introId}
-                    className="text-xs font-medium text-neutral-700"
-                  >
-                    Introdução (opcional)
-                  </label>
-                  <textarea
-                    id={introId}
-                    rows={2}
-                    disabled={isFormDisabled}
-                    value={intro}
-                    onChange={(e) => setIntro(e.target.value)}
-                    onBlur={() =>
-                      persistPatch({ intro: intro.trim() || null })
-                    }
-                    className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label
-                    htmlFor={epilogueId}
-                    className="text-xs font-medium text-neutral-700"
-                  >
-                    Epílogo (opcional)
-                  </label>
-                  <textarea
-                    id={epilogueId}
-                    rows={2}
-                    disabled={isFormDisabled}
-                    value={epilogue}
-                    onChange={(e) => setEpilogue(e.target.value)}
-                    onBlur={() =>
-                      persistPatch({ epilogue: epilogue.trim() || null })
-                    }
-                    className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
-                  />
-                </div>
-              </div>
-
-                <div className="flex items-center justify-between">
-                  {mode === "create" ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        startTransition(() => setStep("plano"))
-                      }
-                      className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-100"
-                    >
-                      Voltar
-                    </button>
-                  ) : (
-                    <span />
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (counterDateRequired && !counterStartAt) {
-                        setCounterDateError("Preencha a data para continuar.");
-                        return;
-                      }
-                      setCounterDateError(null);
-                      startTransition(() => setStep("momentos"));
-                    }}
-                    className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800"
-                  >
-                    Continuar para Momentos
-                  </button>
-                </div>
-              </section>
-            )
+            <ParaQuemStep
+              showAllFields={showAllFields}
+              occasion={occasion}
+              interviewAnswers={interviewAnswers}
+              isFormDisabled={isFormDisabled}
+              handleInterviewAnswerChange={handleInterviewAnswerChange}
+              handleInterviewAnswerCommit={handleInterviewAnswerCommit}
+              counterDateRequired={counterDateRequired}
+              counterStartAt={counterStartAt}
+              setCounterDateError={setCounterDateError}
+              handleToggleAllFields={handleToggleAllFields}
+              setStep={setStep}
+              setMagicDraftOpen={setMagicDraftOpen}
+              mode={mode}
+              maxRecipientNames={maxRecipientNames}
+              recipientNames={recipientNames}
+              handleRecipientChange={handleRecipientChange}
+              handleRecipientBlur={handleRecipientBlur}
+              creatorNameId={creatorNameId}
+              creatorName={creatorName}
+              setCreatorName={setCreatorName}
+              persistPatch={persistPatch}
+              counterDateId={counterDateId}
+              setCounterStartAt={setCounterStartAt}
+              counterDateError={counterDateError}
+              dedicationId={dedicationId}
+              dedication={dedication}
+              setDedication={setDedication}
+              introId={introId}
+              intro={intro}
+              setIntro={setIntro}
+              epilogueId={epilogueId}
+              epilogue={epilogue}
+              setEpilogue={setEpilogue}
+            />
           ) : null}
 
           {step === "momentos" ? (
-            <section
-              aria-label="Momentos"
-              className="flex flex-col gap-6 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-base font-semibold text-neutral-900">
-                    Linha do tempo
-                  </h2>
-                  <p className="mt-1 text-xs text-neutral-600">
-                    Adicione lembranças, fotos e reorganize na ordem que preferir.
-                  </p>
-                  {maxMoments !== null ? (
-                    <p className={`mt-0.5 text-xs font-medium ${momentsAtLimit ? "text-amber-700" : "text-neutral-500"}`}>
-                      {moments.length}/{maxMoments} momentos
-                    </p>
-                  ) : null}
-                </div>
-                {storyId && !isFormDisabled ? (
-                  <button
-                    type="button"
-                    disabled={isFormDisabled}
-                    onClick={() => startTransition(() => setMagicDraftOpen(true))}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-950 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <Sparkles className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
-                    Rascunho mágico em 60s
-                  </button>
-                ) : null}
-              </div>
-
-              {storyId ? (
-                <MomentsEditor
-                  storyId={storyId}
-                  moments={moments}
-                  suggestions={occasion.momentSuggestions}
-                  tones={occasion.ai.tones}
-                  mode={mode}
-                  paidPlanId={effectivePlanId}
-                  maxMoments={maxMoments}
-                  disabled={isFormDisabled}
-                  onMomentsChange={(next) =>
-                    startTransition(() => setMoments(next))
-                  }
-                  onRequestUpgrade={handleRequestUpgrade}
-                />
-              ) : null}
-
-              {storyId && tellByAudioLocked ? (
-                <section
-                  aria-label="Conte por áudio"
-                  className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4"
-                >
-                  <div className="flex items-start gap-2">
-                    <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-                    <div>
-                      <h3 className="text-sm font-semibold text-amber-950">Conte por Áudio</h3>
-                      <p className="mt-0.5 text-xs text-amber-900">
-                        Disponível nos planos Completo e Inesquecível.
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleRequestUpgrade("completo")}
-                    className="self-start inline-flex min-h-10 items-center rounded-md bg-amber-900 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 text-xs font-semibold text-white hover:bg-amber-800"
-                  >
-                    {mode === "edit" ? "Fazer upgrade" : "Trocar para Completo"}
-                  </button>
-                </section>
-              ) : storyId ? (
-                <TellByAudioPanel
-                  storyId={storyId}
-                  tones={occasion.ai.tones}
-                  mode={mode}
-                  paidPlanId={effectivePlanId}
-                  initialAudio={narrationAudio}
-                  disabled={isFormDisabled}
-                  onAudioChange={(next) =>
-                    startTransition(() => setNarrationAudio(next))
-                  }
-                  onAddMomentFromText={handleAddMomentFromNarration}
-                  onRequestUpgrade={handleRequestUpgrade}
-                />
-              ) : null}
-
-              {storyId && !isFormDisabled && arcLocked ? (
-                <div className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
-                  <div className="flex items-start gap-2">
-                    <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-                    <div>
-                      <h3 className="text-sm font-semibold text-amber-950">Arco narrativo com IA</h3>
-                      <p className="mt-0.5 text-xs text-amber-900">
-                        Disponível nos planos Completo e Inesquecível.
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleRequestUpgrade("completo")}
-                    className="self-start inline-flex min-h-10 items-center rounded-md bg-amber-900 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 text-xs font-semibold text-white hover:bg-amber-800"
-                  >
-                    {mode === "edit" ? "Fazer upgrade" : "Trocar para Completo"}
-                  </button>
-                </div>
-              ) : storyId && !isFormDisabled ? (
-                <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
-                  <div>
-                    <h3 className="text-sm font-semibold text-neutral-900">
-                      Arco narrativo com IA
-                    </h3>
-                    <p className="mt-0.5 text-xs text-neutral-600">
-                      Gere abertura, frases de transição entre os momentos e
-                      fecho para conectar toda a sua história.
-                    </p>
-                  </div>
-
-                  <form
-                    action={arcDispatch}
-                    className="flex flex-wrap items-end justify-between gap-3"
-                  >
-                    <input type="hidden" name="storyId" value={storyId} />
-                    {occasion.ai.tones.length > 0 ? (
-                      <div className="flex flex-col gap-1">
-                        <label
-                          htmlFor={arcToneId}
-                          className="text-xs font-medium text-neutral-700"
-                        >
-                          Tom do arco narrativo
-                        </label>
-                        <select
-                          id={arcToneId}
-                          name="toneId"
-                          disabled={isFormDisabled || isGeneratingArc}
-                          value={arcTone}
-                          onChange={(e) => setArcTone(e.target.value)}
-                          className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
-                        >
-                          {occasion.ai.tones.map((tone) => (
-                            <option key={tone.id} value={tone.id}>
-                              {tone.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    ) : null}
-
-                    <button
-                      type="submit"
-                      disabled={
-                        isFormDisabled || isGeneratingArc || moments.length < 2
-                      }
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                      {isGeneratingArc
-                        ? "Gerando arco narrativo..."
-                        : "Gerar abertura, transições e fecho"}
-                    </button>
-                  </form>
-
-                  {moments.length < 2 ? (
-                    <p className="text-xs text-neutral-500">
-                      Adicione pelo menos 2 momentos para gerar o arco
-                      narrativo.
-                    </p>
-                  ) : null}
-
-                  <div aria-live="polite">
-                    {arcState.status === "success" ? (
-                      <p
-                        role="status"
-                        className="text-xs font-medium text-emerald-700"
-                      >
-                        Abertura, transições e fecho atualizados na sua
-                        história.
-                      </p>
-                    ) : arcState.status === "unavailable" ? (
-                      <p
-                        role="status"
-                        className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900"
-                      >
-                        {arcState.message}
-                      </p>
-                    ) : arcState.status === "quota_exceeded" ||
-                      arcState.status === "error" ? (
-                      <p
-                        role="alert"
-                        className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs font-medium text-red-800"
-                      >
-                        {arcState.message}
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
-              ) : null}
-
-              {storyId && (!isFormDisabled || galleryPhotos.length > 0) ? (
-                <div className="flex flex-col gap-3 border-t border-neutral-200 pt-4">
-                  <div className="flex items-baseline justify-between">
-                    <h3 className="text-sm font-semibold text-neutral-900">
-                      Galeria de fotos (opcional)
-                    </h3>
-                    <span className={`text-xs font-medium ${photosAtLimit ? "text-amber-700" : "text-neutral-500"}`}>
-                      {galleryPhotos.length}/{maxPhotos}
-                    </span>
-                  </div>
-                  {galleryPhotos.length > 0 ? (
-                    <ul
-                      aria-label="Fotos da galeria"
-                      className="grid grid-cols-2 gap-3 sm:grid-cols-3"
-                    >
-                      {galleryPhotos.map((photo, idx) => (
-                        <li
-                          key={photo.id}
-                          className="relative aspect-[4/3] overflow-hidden rounded-lg border border-neutral-200 bg-neutral-100"
-                        >
-                          <ExpandableImage
-                            src={photo.url}
-                            alt={photo.alt ?? `Foto da galeria ${idx + 1}`}
-                            unoptimized={
-                              photo.url.startsWith("blob:") ||
-                              photo.url.startsWith("data:")
-                            }
-                            sizes="(max-width: 640px) 50vw, 200px"
-                          />
-                          {!isFormDisabled ? (
-                            <button
-                              type="button"
-                              aria-label={`Remover foto ${idx + 1} da galeria`}
-                              onClick={() => handleRemoveGalleryPhoto(photo.id)}
-                              className="absolute right-1.5 top-1.5 inline-flex h-10 w-10 items-center justify-center rounded-md bg-white/90 text-red-700 shadow-xs transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1"
-                            >
-                              <Trash2
-                                className="h-3.5 w-3.5"
-                                aria-hidden="true"
-                              />
-                              <span className="sr-only">Remover foto</span>
-                            </button>
-                          ) : null}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                  {!isFormDisabled && !photosAtLimit ? (
-                    <PhotoUploader
-                      storyId={storyId}
-                      role="GALLERY"
-                      multiple
-                      maxFiles={maxPhotos - galleryPhotos.length}
-                      label="Adicionar fotos à galeria"
-                      onUploaded={handleGalleryUploaded}
-                    />
-                  ) : !isFormDisabled && photosAtLimit ? (
-                    <p className="text-xs text-amber-700">
-                      Limite de {maxPhotos} fotos atingido para o plano {effectivePlan.name}.
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {storyId && audioVideoLocked ? (
-                <div className="flex flex-col gap-3 border-t border-neutral-200 pt-4">
-                  <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
-                    <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-                    <div>
-                      <h3 className="text-sm font-semibold text-amber-950">Vídeo</h3>
-                      <p className="mt-0.5 text-xs text-amber-900">
-                        Disponível nos planos Completo e Inesquecível.
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleRequestUpgrade("completo")}
-                    className="self-start inline-flex min-h-10 items-center rounded-md bg-amber-900 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 text-xs font-semibold text-white hover:bg-amber-800"
-                  >
-                    {mode === "edit" ? "Fazer upgrade" : "Trocar para Completo"}
-                  </button>
-                </div>
-              ) : storyId && (!isFormDisabled || galleryVideo) ? (
-                <div className="flex flex-col gap-3 border-t border-neutral-200 pt-4">
-                  <h3 className="text-sm font-semibold text-neutral-900">
-                    Vídeo (opcional)
-                  </h3>
-                  <p className="text-xs text-neutral-500">
-                    Adicione 1 vídeo de até 1 minuto à sua história.
-                  </p>
-                  <GalleryVideoUploader
-                    storyId={storyId}
-                    currentVideo={galleryVideo}
-                    disabled={isFormDisabled}
-                    onUploaded={handleGalleryVideoUploaded}
-                    onRemoved={handleRemoveGalleryVideo}
-                  />
-                </div>
-              ) : null}
-
-              {/* Carta final guiada */}
-              <div className="flex flex-col gap-3 border-t border-neutral-200 pt-4">
-                <div>
-                  <h3 className="text-sm font-semibold text-neutral-900">
-                    Carta final
-                  </h3>
-                  <p className="mt-1 text-xs text-neutral-500">
-                    Escreva a mensagem que fecha a história. Pense no que você
-                    gostaria que a pessoa sentisse ao terminar de ler.
-                  </p>
-                </div>
-                <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
-                  <p className="text-xs font-medium text-neutral-600">
-                    Inspiração para sua carta:
-                  </p>
-                  <ul className="flex flex-col gap-1 text-xs text-neutral-500">
-                    <li>• O que você mais quer que essa pessoa saiba?</li>
-                    <li>• O que vocês viveram que mais marcou você?</li>
-                    <li>• Como você imagina o futuro de vocês?</li>
-                  </ul>
-                </div>
-                <textarea
-                  rows={5}
-                  disabled={isFormDisabled}
-                  value={epilogue}
-                  onChange={(e) => setEpilogue(e.target.value)}
-                  onBlur={() =>
-                    persistPatch({ epilogue: epilogue.trim() || null })
-                  }
-                  placeholder="Escreva sua carta final aqui..."
-                  className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
-                />
-              </div>
-
-              <div className="flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => startTransition(() => setStep("para-quem"))}
-                  className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-100"
-                >
-                  Voltar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => startTransition(() => setStep("aparencia"))}
-                  className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800"
-                >
-                  Continuar para Aparência
-                </button>
-              </div>
-            </section>
+            <MomentosStep
+              maxMoments={maxMoments}
+              momentsAtLimit={momentsAtLimit}
+              moments={moments}
+              storyId={storyId}
+              isFormDisabled={isFormDisabled}
+              setMagicDraftOpen={setMagicDraftOpen}
+              occasion={occasion}
+              mode={mode}
+              effectivePlanId={effectivePlanId}
+              setMoments={setMoments}
+              handleRequestUpgrade={handleRequestUpgrade}
+              tellByAudioLocked={tellByAudioLocked}
+              narrationAudio={narrationAudio}
+              setNarrationAudio={setNarrationAudio}
+              handleAddMomentFromNarration={handleAddMomentFromNarration}
+              arcLocked={arcLocked}
+              arcDispatch={arcDispatch}
+              arcToneId={arcToneId}
+              isGeneratingArc={isGeneratingArc}
+              arcTone={arcTone}
+              setArcTone={setArcTone}
+              arcState={arcState}
+              galleryPhotos={galleryPhotos}
+              photosAtLimit={photosAtLimit}
+              maxPhotos={maxPhotos}
+              handleRemoveGalleryPhoto={handleRemoveGalleryPhoto}
+              handleGalleryUploaded={handleGalleryUploaded}
+              effectivePlan={effectivePlan}
+              audioVideoLocked={audioVideoLocked}
+              galleryVideo={galleryVideo}
+              handleGalleryVideoUploaded={handleGalleryVideoUploaded}
+              handleRemoveGalleryVideo={handleRemoveGalleryVideo}
+              epilogue={epilogue}
+              setEpilogue={setEpilogue}
+              persistPatch={persistPatch}
+              setStep={setStep}
+            />
           ) : null}
 
           {step === "aparencia" ? (
-            <section
-              aria-label="Aparência"
-              className="flex flex-col gap-6 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6"
-            >
-              <div>
-                <h2 className="text-base font-semibold text-neutral-900">
-                  Tema visual
-                </h2>
-                <p className="mt-1 text-xs text-neutral-600">
-                  Veja o resultado instantaneamente na pré-visualização ao lado.
-                </p>
-              </div>
-
-              <ThemePicker
-                occasionId={occasion.id}
-                themes={occasion.themes}
-                selectedThemeId={themeId}
-                mode={mode}
-                paidPlanId={effectivePlanId}
-                disabled={isFormDisabled}
-                onSelectTheme={handleThemeSelect}
-                onRequestUpgrade={handleRequestUpgrade}
-              />
-
-              <div className="flex flex-col gap-3 border-t border-neutral-200 pt-5">
-                <div>
-                  <h3 className="text-sm font-semibold text-neutral-900">
-                    Animação de fundo
-                  </h3>
-                  <p className="mt-0.5 text-xs text-neutral-600">
-                    Escolha o efeito que vai dar movimento ao fundo da sua
-                    história.
-                  </p>
-                </div>
-
-                <AnimationPicker
-                  selectedThemeId={themeId}
-                  selectedAnimation={backgroundAnimation}
-                  disabled={isFormDisabled}
-                  onSelectAnimation={(nextAnim) => {
-                    startTransition(() => setBackgroundAnimation(nextAnim));
-                    persistPatch({ backgroundAnimation: nextAnim });
-                  }}
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5 border-t border-neutral-200 pt-4">
-                <label
-                  htmlFor={musicUrlId}
-                  className="text-xs font-medium text-neutral-700"
-                >
-                  Música de fundo (link do YouTube, opcional)
-                </label>
-                {musicLocked ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
-                    <span>
-                      Música disponível nos planos Completo e Inesquecível.
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleRequestUpgrade("completo")}
-                      className="inline-flex min-h-10 items-center rounded-md bg-amber-900 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 font-semibold text-white hover:bg-amber-800"
-                    >
-                      {mode === "edit" ? "Fazer upgrade" : "Trocar para Completo"}
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <input
-                      id={musicUrlId}
-                      type="url"
-                      disabled={isFormDisabled}
-                      value={musicUrl}
-                      onChange={(e) => setMusicUrl(e.target.value)}
-                      onBlur={() =>
-                        persistPatch({ musicUrl: musicUrl.trim() || null })
-                      }
-                      placeholder="https://www.youtube.com/watch?v=..."
-                      className={`rounded-lg border px-3 py-2 text-sm text-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100 ${
-                        musicUrl.trim() && !parseYoutubeVideoId(musicUrl)
-                          ? "border-red-400 focus:border-red-500"
-                          : "border-neutral-300 focus:border-neutral-900"
-                      }`}
-                    />
-                    {musicUrl.trim() && !parseYoutubeVideoId(musicUrl) ? (
-                      <p className="text-xs text-red-600">
-                        Link inválido. Cole um link do YouTube (ex: youtube.com/watch?v=... ou youtu.be/...).
-                      </p>
-                    ) : musicUrl.trim() && parseYoutubeVideoId(musicUrl) ? (
-                      <p className="text-xs text-emerald-700">
-                        Link do YouTube válido.
-                      </p>
-                    ) : null}
-                  </>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => startTransition(() => setStep("momentos"))}
-                  className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-100"
-                >
-                  Voltar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => startTransition(() => setStep("revisao"))}
-                  className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800"
-                >
-                  Ir para Revisão
-                </button>
-              </div>
-            </section>
+            <AparenciaStep
+              occasion={occasion}
+              themeId={themeId}
+              mode={mode}
+              effectivePlanId={effectivePlanId}
+              isFormDisabled={isFormDisabled}
+              handleThemeSelect={handleThemeSelect}
+              handleRequestUpgrade={handleRequestUpgrade}
+              backgroundAnimation={backgroundAnimation}
+              setBackgroundAnimation={setBackgroundAnimation}
+              persistPatch={persistPatch}
+              musicUrlId={musicUrlId}
+              musicLocked={musicLocked}
+              musicUrl={musicUrl}
+              setMusicUrl={setMusicUrl}
+              setStep={setStep}
+            />
           ) : null}
 
           {step === "revisao" ? (
-            <div className="flex flex-col gap-5">
-              {(() => {
-                const checks = [
-                  {
-                    label: "Dedicatória",
-                    done: Boolean(dedication.trim()),
-                    step: "para-quem" as CreatorStepId,
-                  },
-                  {
-                    label: "Pelo menos 1 momento",
-                    done: moments.length > 0,
-                    step: "momentos" as CreatorStepId,
-                  },
-                  {
-                    label: "Fotos nos momentos",
-                    done:
-                      moments.length === 0 ||
-                      moments.some((m) => m.photoUrl),
-                    step: "momentos" as CreatorStepId,
-                  },
-                  {
-                    label: "Fotos na galeria",
-                    done: galleryPhotos.length > 0,
-                    step: "momentos" as CreatorStepId,
-                  },
-                ];
-                const incomplete = checks.filter((c) => !c.done);
-                if (incomplete.length === 0) return null;
-                return (
-                  <section
-                    aria-label="Checklist de conteúdo"
-                    className="rounded-2xl border border-amber-300 bg-amber-50 p-5 shadow-xs sm:p-6"
-                  >
-                    <h2 className="text-sm font-semibold text-amber-900">
-                      Sua história pode ficar ainda melhor
-                    </h2>
-                    <ul className="mt-2 flex flex-col gap-1.5">
-                      {checks.map((item) => (
-                        <li
-                          key={item.label}
-                          className="flex items-center gap-2 text-xs"
-                        >
-                          {item.done ? (
-                            <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-                          ) : (
-                            <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full border border-amber-400 text-[10px] text-amber-600">!</span>
-                          )}
-                          <span className={item.done ? "text-neutral-500 line-through" : "text-amber-900 font-medium"}>
-                            {item.label}
-                          </span>
-                          {!item.done ? (
-                            <button
-                              type="button"
-                              onClick={() => startTransition(() => setStep(item.step))}
-                              className="ml-auto text-[11px] font-medium text-amber-800 underline underline-offset-2 hover:text-amber-700"
-                            >
-                              Completar
-                            </button>
-                          ) : null}
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                );
-              })()}
-
-              {storyId ? (
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    disabled={spellCheckStatus === "running" || isFormDisabled}
-                    onClick={() => {
-                      setSpellCheckStatus("running");
-                      startTransition(async () => {
-                        try {
-                          const result = await spellCheckStoryAction(storyId);
-                          if (result.status === "success") {
-                            setDedication(result.dedication);
-                            setIntro(result.intro);
-                            setEpilogue(result.epilogue);
-                            setMoments((prev) =>
-                              prev.map((m) => {
-                                const corrected = result.moments.find(
-                                  (c) => c.id === m.id
-                                );
-                                return corrected
-                                  ? { ...m, title: corrected.title, text: corrected.text }
-                                  : m;
-                              })
-                            );
-                            setSpellCheckStatus("done");
-                          } else {
-                            setSpellCheckStatus("error");
-                          }
-                        } catch {
-                          setSpellCheckStatus("error");
-                        }
-                      });
-                    }}
-                    className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-semibold text-neutral-800 hover:bg-neutral-100 disabled:opacity-50"
-                  >
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    {spellCheckStatus === "running"
-                      ? "Corrigindo..."
-                      : spellCheckStatus === "done"
-                        ? "Ortografia corrigida"
-                        : "Corrigir ortografia"}
-                  </button>
-                  {spellCheckStatus === "done" ? (
-                    <span className="text-xs text-emerald-700">Pronto!</span>
-                  ) : spellCheckStatus === "error" ? (
-                    <span className="text-xs text-red-700">Indisponível</span>
-                  ) : null}
-                </div>
-              ) : null}
-
-              <section
-                aria-label="Entrega agendada"
-                className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6"
-              >
-                <div className="flex items-start gap-2.5">
-                  <CalendarClock
-                    className="mt-0.5 h-5 w-5 shrink-0 text-amber-700"
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <h2 className="text-base font-semibold text-neutral-900">
-                      Agendar abertura (opcional)
-                    </h2>
-                    <p className="mt-0.5 text-xs text-neutral-600">
-                      Escolha uma data e hora futura para liberar a história.
-                      Até lá, quem abrir o link verá uma contagem regressiva — e
-                      enviaremos um lembrete por e-mail para você na hora da
-                      abertura.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-                  <div className="flex flex-1 flex-col gap-1">
-                    <label
-                      htmlFor={openAtId}
-                      className="text-xs font-medium text-neutral-700"
-                    >
-                      Data e hora de abertura
-                    </label>
-                    <input
-                      id={openAtId}
-                      type="datetime-local"
-                      disabled={isFormDisabled}
-                      value={openAtInput}
-                      onChange={(e) => handleOpenAtChange(e.target.value)}
-                      aria-invalid={openAtError ? true : undefined}
-                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
-                    />
-                  </div>
-                  {openAtInput ? (
-                    <button
-                      type="button"
-                      disabled={isFormDisabled}
-                      onClick={handleClearOpenAt}
-                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
-                    >
-                      Remover agendamento
-                    </button>
-                  ) : null}
-                </div>
-
-                {openAtError ? (
-                  <p role="alert" className="text-xs font-medium text-red-700">
-                    {openAtError}
-                  </p>
-                ) : null}
-              </section>
-
-              <section
-                aria-label="Proteção por PIN"
-                className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6"
-              >
-                <div className="flex items-start gap-2.5">
-                  <KeyRound
-                    className="mt-0.5 h-5 w-5 shrink-0 text-amber-700"
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <h2 className="text-base font-semibold text-neutral-900">
-                      Proteger com PIN (opcional)
-                    </h2>
-                    <p className="mt-0.5 text-xs text-neutral-600">
-                      Defina um código numérico de 4 a 6 dígitos para abrir o
-                      presente. Apenas quem tiver o PIN poderá ver a história.
-                    </p>
-                  </div>
-                </div>
-
-                {surpriseLocked ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
-                    <span>
-                      Modo Surpresa e proteção por PIN disponíveis nos planos Completo e Inesquecível.
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleRequestUpgrade("completo")}
-                      className="inline-flex min-h-10 items-center rounded-md bg-amber-900 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 font-semibold text-white hover:bg-amber-800"
-                    >
-                      {mode === "edit" ? "Fazer upgrade" : "Trocar para Completo"}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    {hasSurprisePin ? (
-                      <p className="text-xs font-medium text-emerald-700">
-                        Esta história está protegida por PIN. Digite um novo
-                        código abaixo para alterar ou remova o PIN atual.
-                      </p>
-                    ) : null}
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-                      <div className="flex flex-1 flex-col gap-1">
-                        <label
-                          htmlFor={surprisePinId}
-                          className="text-xs font-medium text-neutral-700"
-                        >
-                          PIN numérico (4 a 6 dígitos)
-                        </label>
-                        <input
-                          id={surprisePinId}
-                          type="password"
-                          inputMode="numeric"
-                          pattern="\d{4,6}"
-                          maxLength={6}
-                          autoComplete="off"
-                          disabled={isFormDisabled}
-                          value={pinInput}
-                          onChange={(e) => {
-                            const digits = e.target.value.replace(/\D/g, "").slice(0, 6);
-                            setPinInput(digits);
-                            setPinError(null);
-                          }}
-                          placeholder="Ex.: 1406"
-                          aria-invalid={pinError ? true : undefined}
-                          className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        disabled={isFormDisabled || !pinInput.trim()}
-                        onClick={handleSavePin}
-                        className="rounded-lg bg-neutral-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-50"
-                      >
-                        Salvar PIN
-                      </button>
-                      {hasSurprisePin ? (
-                        <button
-                          type="button"
-                          disabled={isFormDisabled}
-                          onClick={handleClearPin}
-                          className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
-                        >
-                          Remover PIN
-                        </button>
-                      ) : null}
-                    </div>
-                    {pinError ? (
-                      <p role="alert" className="text-xs font-medium text-red-700">
-                        {pinError}
-                      </p>
-                    ) : null}
-                    {pinStatus ? (
-                      <p role="status" className="text-xs font-medium text-emerald-700">
-                        {pinStatus}
-                      </p>
-                    ) : null}
-                  </div>
-                )}
-              </section>
-
-              {storyId && (mode === "create" || paidPlanId !== "inesquecivel") ? (
-                <CheckoutPanel
-                  storyId={storyId}
-                  shortCode={shortCode}
-                  initialEmail={initialStory?.creatorEmail ?? ""}
-                  initialPlanId={checkoutTargetPlan}
-                  currentPaidPlanId={mode === "edit" ? paidPlanId : null}
-                  promoCode={promoCode}
-                  onChangePlan={
-                    mode === "create"
-                      ? () => startTransition(() => setStep("plano"))
-                      : undefined
-                  }
-                  onRemoveExcessItems={() =>
-                    startTransition(() => setStep("momentos"))
-                  }
-                  onPaymentApproved={handlePaymentApproved}
-                />
-              ) : (
-                <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-sm text-emerald-950">
-                  <p className="font-semibold">
-                    Sua história está no plano máximo (Inesquecível) com edição
-                    eterna.
-                  </p>
-                  {shortCode ? (
-                    <Link
-                      href={`/h/${shortCode}`}
-                      className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-800 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
-                    >
-                      Ver página publicada
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
-                  ) : null}
-                </section>
-              )}
-
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() => startTransition(() => setStep("aparencia"))}
-                  className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-100"
-                >
-                  Voltar para Aparência
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    startTransition(() => {
-                      setShowAllFields(true);
-                      setStep("para-quem");
-                    });
-                  }}
-                  className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-100"
-                >
-                  Editar todos os campos
-                </button>
-              </div>
-
-              {storyId ? (
-                <DeleteStorySection storyId={storyId} />
-              ) : null}
-            </div>
+            <RevisaoStep
+              dedication={dedication}
+              moments={moments}
+              galleryPhotos={galleryPhotos}
+              setStep={setStep}
+              storyId={storyId}
+              spellCheckStatus={spellCheckStatus}
+              setSpellCheckStatus={setSpellCheckStatus}
+              isFormDisabled={isFormDisabled}
+              setDedication={setDedication}
+              setIntro={setIntro}
+              setEpilogue={setEpilogue}
+              setMoments={setMoments}
+              openAtId={openAtId}
+              openAtInput={openAtInput}
+              handleOpenAtChange={handleOpenAtChange}
+              openAtError={openAtError}
+              handleClearOpenAt={handleClearOpenAt}
+              surprisePinId={surprisePinId}
+              surpriseLocked={surpriseLocked}
+              handleRequestUpgrade={handleRequestUpgrade}
+              mode={mode}
+              hasSurprisePin={hasSurprisePin}
+              pinInput={pinInput}
+              setPinInput={setPinInput}
+              setPinError={setPinError}
+              pinError={pinError}
+              handleSavePin={handleSavePin}
+              handleClearPin={handleClearPin}
+              pinStatus={pinStatus}
+              paidPlanId={paidPlanId}
+              shortCode={shortCode}
+              initialStory={initialStory}
+              checkoutTargetPlan={checkoutTargetPlan}
+              promoCode={promoCode}
+              handlePaymentApproved={handlePaymentApproved}
+              setShowAllFields={setShowAllFields}
+            />
           ) : null}
         </div>
 

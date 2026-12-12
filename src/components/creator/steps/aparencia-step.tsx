@@ -1,0 +1,164 @@
+"use client";
+
+import { startTransition, type Dispatch, type SetStateAction } from "react";
+import type { UpdateStoryPatch } from "@/actions/story";
+import type { PlanId } from "@/lib/plans";
+import { parseYoutubeVideoId } from "@/lib/youtube";
+import type { OccasionConfig } from "@/occasions";
+import type { BackgroundAnimation, ThemeId } from "@/themes";
+import { AnimationPicker } from "../animation-picker";
+import type { CreatorStepId } from "../creator-steps";
+import { ThemePicker } from "../theme-picker";
+
+export interface AparenciaStepProps {
+  occasion: OccasionConfig;
+  themeId: ThemeId;
+  mode: "create" | "edit";
+  effectivePlanId: PlanId;
+  isFormDisabled: boolean;
+  handleThemeSelect: (nextTheme: ThemeId) => void;
+  handleRequestUpgrade: (targetPlan: PlanId) => void;
+  backgroundAnimation: BackgroundAnimation | null;
+  setBackgroundAnimation: Dispatch<SetStateAction<BackgroundAnimation | null>>;
+  persistPatch: (patch: UpdateStoryPatch) => void;
+  musicUrlId: string;
+  musicLocked: boolean;
+  musicUrl: string;
+  setMusicUrl: Dispatch<SetStateAction<string>>;
+  setStep: Dispatch<SetStateAction<CreatorStepId>>;
+}
+
+export function AparenciaStep({
+  occasion,
+  themeId,
+  mode,
+  effectivePlanId,
+  isFormDisabled,
+  handleThemeSelect,
+  handleRequestUpgrade,
+  backgroundAnimation,
+  setBackgroundAnimation,
+  persistPatch,
+  musicUrlId,
+  musicLocked,
+  musicUrl,
+  setMusicUrl,
+  setStep,
+}: AparenciaStepProps) {
+  return (
+    <section
+      aria-label="Aparência"
+      className="flex flex-col gap-6 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6"
+    >
+      <div>
+        <h2 className="text-base font-semibold text-neutral-900">
+          Tema visual
+        </h2>
+        <p className="mt-1 text-xs text-neutral-600">
+          Veja o resultado instantaneamente na pré-visualização ao lado.
+        </p>
+      </div>
+
+      <ThemePicker
+        occasionId={occasion.id}
+        themes={occasion.themes}
+        selectedThemeId={themeId}
+        mode={mode}
+        paidPlanId={effectivePlanId}
+        disabled={isFormDisabled}
+        onSelectTheme={handleThemeSelect}
+        onRequestUpgrade={handleRequestUpgrade}
+      />
+
+      <div className="flex flex-col gap-3 border-t border-neutral-200 pt-5">
+        <div>
+          <h3 className="text-sm font-semibold text-neutral-900">
+            Animação de fundo
+          </h3>
+          <p className="mt-0.5 text-xs text-neutral-600">
+            Escolha o efeito que vai dar movimento ao fundo da sua
+            história.
+          </p>
+        </div>
+
+        <AnimationPicker
+          selectedThemeId={themeId}
+          selectedAnimation={backgroundAnimation}
+          disabled={isFormDisabled}
+          onSelectAnimation={(nextAnim) => {
+            startTransition(() => setBackgroundAnimation(nextAnim));
+            persistPatch({ backgroundAnimation: nextAnim });
+          }}
+        />
+      </div>
+
+      <div className="flex flex-col gap-1.5 border-t border-neutral-200 pt-4">
+        <label
+          htmlFor={musicUrlId}
+          className="text-xs font-medium text-neutral-700"
+        >
+          Música de fundo (link do YouTube, opcional)
+        </label>
+        {musicLocked ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
+            <span>
+              Música disponível nos planos Completo e Inesquecível.
+            </span>
+            <button
+              type="button"
+              onClick={() => handleRequestUpgrade("completo")}
+              className="inline-flex min-h-10 items-center rounded-md bg-amber-900 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 font-semibold text-white hover:bg-amber-800"
+            >
+              {mode === "edit" ? "Fazer upgrade" : "Trocar para Completo"}
+            </button>
+          </div>
+        ) : (
+          <>
+            <input
+              id={musicUrlId}
+              type="url"
+              disabled={isFormDisabled}
+              value={musicUrl}
+              onChange={(e) => setMusicUrl(e.target.value)}
+              onBlur={() =>
+                persistPatch({ musicUrl: musicUrl.trim() || null })
+              }
+              placeholder="https://www.youtube.com/watch?v=..."
+              className={`rounded-lg border px-3 py-2 text-sm text-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100 ${
+                musicUrl.trim() && !parseYoutubeVideoId(musicUrl)
+                  ? "border-red-400 focus:border-red-500"
+                  : "border-neutral-300 focus:border-neutral-900"
+              }`}
+            />
+            {musicUrl.trim() && !parseYoutubeVideoId(musicUrl) ? (
+              <p className="text-xs text-red-600">
+                Link inválido. Cole um link do YouTube (ex: youtube.com/watch?v=... ou youtu.be/...).
+              </p>
+            ) : musicUrl.trim() && parseYoutubeVideoId(musicUrl) ? (
+              <p className="text-xs text-emerald-700">
+                Link do YouTube válido.
+              </p>
+            ) : null}
+          </>
+        )}
+      </div>
+
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => startTransition(() => setStep("momentos"))}
+          className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-100"
+        >
+          Voltar
+        </button>
+        <button
+          type="button"
+          onClick={() => startTransition(() => setStep("revisao"))}
+          className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800"
+        >
+          Ir para Revisão
+        </button>
+      </div>
+    </section>
+  );
+}
