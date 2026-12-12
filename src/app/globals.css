@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+@theme {
+  --color-brand: #8B2635;
+  --color-brand-hover: #731E2B;
+  --color-ink: #231B15;
+  --color-ink-soft: #5C4D42;
+  --color-line: #E5D9C8;
+  --color-cream: #FAF6F0;
+}
+
 /* Upload buttons are <label>s next to a visually hidden file input:
    show the focus ring on the label when the input has keyboard focus. */
 label:has(+ input[type="file"]:focus-visible),

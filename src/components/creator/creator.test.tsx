@@ -848,7 +848,7 @@ describe("Creator UI components", () => {
         name: /oferta de upgrade de tema/i,
       });
       expect(upgradeRegion).toHaveTextContent(
-        /faça upgrade para o completo.*\+R\$\s*15/i
+        /você está criando no plano essencial.*cinema faz parte do completo.*\+R\$\s*15/i
       );
 
       const upgradeCta = screen.getByRole("button", {

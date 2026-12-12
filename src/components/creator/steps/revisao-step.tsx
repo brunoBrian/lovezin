@@ -18,6 +18,8 @@ import {
 import { spellCheckStoryAction } from "@/actions/ai";
 import { deleteStoryAction } from "@/actions/story";
 import type { StoryViewPhoto } from "@/components/story/story-view";
+import { UpgradeNotice } from "@/components/creator/upgrade-notice";
+import { Button } from "@/components/ui/button";
 import type { PlanId } from "@/lib/plans";
 import { CheckoutPanel } from "../checkout-panel";
 import type { CreatorStepId } from "../creator-steps";
@@ -375,18 +377,21 @@ export function RevisaoStep({
         </div>
 
         {surpriseLocked ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
-            <span>
-              Modo Surpresa e proteção por PIN disponíveis nos planos Completo e Inesquecível.
-            </span>
-            <button
-              type="button"
-              onClick={() => handleRequestUpgrade("completo")}
-              className="inline-flex min-h-10 items-center rounded-md bg-amber-900 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 font-semibold text-white hover:bg-amber-800"
-            >
-              {mode === "edit" ? "Fazer upgrade" : "Trocar para Completo"}
-            </button>
-          </div>
+          <UpgradeNotice
+            currentPlanId={checkoutTargetPlan}
+            feature="Modo Surpresa e PIN"
+            requiredPlanId="completo"
+            description="Modo Surpresa e proteção por PIN fazem parte dos planos Completo e Inesquecível."
+            onSeePlans={() => startTransition(() => setStep("revisao"))}
+            action={
+              <Button
+                variant="secondary"
+                onClick={() => handleRequestUpgrade("completo")}
+              >
+                {mode === "edit" ? "Fazer upgrade" : "Trocar para Completo"}
+              </Button>
+            }
+          />
         ) : (
           <div className="flex flex-col gap-2">
             {hasSurprisePin ? (

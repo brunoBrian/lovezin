@@ -1,11 +1,13 @@
 "use client";
 
-import { Lock, Sparkles, Trash2 } from "lucide-react";
+import { Sparkles, Trash2 } from "lucide-react";
 import { startTransition, type Dispatch, type SetStateAction } from "react";
 import type { NarrativeArcActionState } from "@/actions/ai";
 import type { UpdateStoryPatch } from "@/actions/story";
 import type { StoryViewPhoto } from "@/components/story/story-view";
 import { ExpandableImage } from "@/components/ui/expandable-image";
+import { UpgradeNotice } from "@/components/creator/upgrade-notice";
+import { Button } from "@/components/ui/button";
 import type { PlanDefinition, PlanId } from "@/lib/plans";
 import type { OccasionConfig } from "@/occasions";
 import type { CreatorStepId } from "../creator-steps";
@@ -147,27 +149,21 @@ export function MomentosStep({
       ) : null}
 
       {storyId && tellByAudioLocked ? (
-        <section
-          aria-label="Conte por áudio"
-          className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4"
-        >
-          <div className="flex items-start gap-2">
-            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-            <div>
-              <h3 className="text-sm font-semibold text-amber-950">Conte por Áudio</h3>
-              <p className="mt-0.5 text-xs text-amber-900">
-                Disponível nos planos Completo e Inesquecível.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => handleRequestUpgrade("completo")}
-            className="self-start inline-flex min-h-10 items-center rounded-md bg-amber-900 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 text-xs font-semibold text-white hover:bg-amber-800"
-          >
-            {mode === "edit" ? "Fazer upgrade" : "Trocar para Completo"}
-          </button>
-        </section>
+        <UpgradeNotice
+          currentPlanId={effectivePlanId}
+          feature="Conte por Áudio"
+          requiredPlanId="completo"
+          description="Conte por Áudio faz parte dos planos Completo e Inesquecível."
+          onSeePlans={() => startTransition(() => setStep("revisao"))}
+          action={
+              <Button
+                variant="secondary"
+                onClick={() => handleRequestUpgrade("completo")}
+              >
+                {mode === "edit" ? "Fazer upgrade" : "Trocar para Completo"}
+              </Button>
+            }
+        />
       ) : storyId ? (
         <TellByAudioPanel
           storyId={storyId}
@@ -185,24 +181,21 @@ export function MomentosStep({
       ) : null}
 
       {storyId && !isFormDisabled && arcLocked ? (
-        <div className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
-          <div className="flex items-start gap-2">
-            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-            <div>
-              <h3 className="text-sm font-semibold text-amber-950">Arco narrativo com IA</h3>
-              <p className="mt-0.5 text-xs text-amber-900">
-                Disponível nos planos Completo e Inesquecível.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => handleRequestUpgrade("completo")}
-            className="self-start inline-flex min-h-10 items-center rounded-md bg-amber-900 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 text-xs font-semibold text-white hover:bg-amber-800"
-          >
-            {mode === "edit" ? "Fazer upgrade" : "Trocar para Completo"}
-          </button>
-        </div>
+        <UpgradeNotice
+          currentPlanId={effectivePlanId}
+          feature="Arco narrativo com IA"
+          requiredPlanId="completo"
+          description="Arco narrativo com IA faz parte dos planos Completo e Inesquecível."
+          onSeePlans={() => startTransition(() => setStep("revisao"))}
+          action={
+              <Button
+                variant="secondary"
+                onClick={() => handleRequestUpgrade("completo")}
+              >
+                {mode === "edit" ? "Fazer upgrade" : "Trocar para Completo"}
+              </Button>
+            }
+        />
       ) : storyId && !isFormDisabled ? (
         <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
           <div>
@@ -360,24 +353,21 @@ export function MomentosStep({
       ) : null}
 
       {storyId && audioVideoLocked ? (
-        <div className="flex flex-col gap-3 border-t border-neutral-200 pt-4">
-          <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
-            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-            <div>
-              <h3 className="text-sm font-semibold text-amber-950">Vídeo</h3>
-              <p className="mt-0.5 text-xs text-amber-900">
-                Disponível nos planos Completo e Inesquecível.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => handleRequestUpgrade("completo")}
-            className="self-start inline-flex min-h-10 items-center rounded-md bg-amber-900 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 text-xs font-semibold text-white hover:bg-amber-800"
-          >
-            {mode === "edit" ? "Fazer upgrade" : "Trocar para Completo"}
-          </button>
-        </div>
+        <UpgradeNotice
+          currentPlanId={effectivePlanId}
+          feature="Vídeo"
+          requiredPlanId="completo"
+          description="Vídeo faz parte dos planos Completo e Inesquecível."
+          onSeePlans={() => startTransition(() => setStep("revisao"))}
+          action={
+              <Button
+                variant="secondary"
+                onClick={() => handleRequestUpgrade("completo")}
+              >
+                {mode === "edit" ? "Fazer upgrade" : "Trocar para Completo"}
+              </Button>
+            }
+        />
       ) : storyId && (!isFormDisabled || galleryVideo) ? (
         <div className="flex flex-col gap-3 border-t border-neutral-200 pt-4">
           <h3 className="text-sm font-semibold text-neutral-900">

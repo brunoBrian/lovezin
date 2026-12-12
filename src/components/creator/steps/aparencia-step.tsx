@@ -2,6 +2,8 @@
 
 import { startTransition, type Dispatch, type SetStateAction } from "react";
 import type { UpdateStoryPatch } from "@/actions/story";
+import { UpgradeNotice } from "@/components/creator/upgrade-notice";
+import { Button } from "@/components/ui/button";
 import type { PlanId } from "@/lib/plans";
 import { parseYoutubeVideoId } from "@/lib/youtube";
 import type { OccasionConfig } from "@/occasions";
@@ -68,6 +70,7 @@ export function AparenciaStep({
         disabled={isFormDisabled}
         onSelectTheme={handleThemeSelect}
         onRequestUpgrade={handleRequestUpgrade}
+        onSeePlans={() => startTransition(() => setStep("revisao"))}
       />
 
       <div className="flex flex-col gap-3 border-t border-neutral-200 pt-5">
@@ -100,18 +103,21 @@ export function AparenciaStep({
           Música de fundo (link do YouTube, opcional)
         </label>
         {musicLocked ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
-            <span>
-              Música disponível nos planos Completo e Inesquecível.
-            </span>
-            <button
-              type="button"
-              onClick={() => handleRequestUpgrade("completo")}
-              className="inline-flex min-h-10 items-center rounded-md bg-amber-900 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 font-semibold text-white hover:bg-amber-800"
-            >
-              {mode === "edit" ? "Fazer upgrade" : "Trocar para Completo"}
-            </button>
-          </div>
+          <UpgradeNotice
+            currentPlanId={effectivePlanId}
+            feature="Música de fundo"
+            requiredPlanId="completo"
+            description="Música de fundo faz parte dos planos Completo e Inesquecível."
+            onSeePlans={() => startTransition(() => setStep("revisao"))}
+            action={
+              <Button
+                variant="secondary"
+                onClick={() => handleRequestUpgrade("completo")}
+              >
+                {mode === "edit" ? "Fazer upgrade" : "Trocar para Completo"}
+              </Button>
+            }
+          />
         ) : (
           <>
             <input
