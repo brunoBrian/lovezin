@@ -1085,6 +1085,7 @@ export function StoryCreatorShell({
           {step === "momentos" ? (
             <MomentosStep
               subStep={momentosSubStep}
+              isPreparingDraft={bootstrapping}
               onSubStepChange={setMomentosSubStep}
               maxMoments={maxMoments}
               momentsAtLimit={momentsAtLimit}

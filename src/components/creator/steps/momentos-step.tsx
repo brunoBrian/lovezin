@@ -23,6 +23,8 @@ import { LinhaDoTempo } from "./momentos/linha-do-tempo";
 export interface MomentosStepProps {
   subStep: MomentosSubStep;
   onSubStepChange: (subStep: MomentosSubStep) => void;
+  /** true enquanto o rascunho (storyId) ainda está sendo criado. */
+  isPreparingDraft: boolean;
   maxMoments: number | null;
   momentsAtLimit: boolean;
   moments: CreatorMoment[];
@@ -74,8 +76,15 @@ const NEXT_LABELS: Record<MomentosSubStep, string> = {
   carta: "Continuar para Aparência",
 };
 
-function PreparingDraft() {
-  return (
+function PreparingDraft({ failed }: { failed: boolean }) {
+  return failed ? (
+    <p
+      role="alert"
+      className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800"
+    >
+      Não foi possível preparar seu rascunho.
+    </p>
+  ) : (
     <p
       role="status"
       className="rounded-lg border border-line bg-cream p-4 text-sm text-ink-soft"
@@ -90,6 +99,7 @@ export function MomentosStep({
   onSubStepChange,
   storyId,
   setStep,
+  isPreparingDraft,
   ...props
 }: MomentosStepProps) {
   const index = MOMENTOS_SUB_STEPS.indexOf(subStep);
@@ -137,8 +147,10 @@ export function MomentosStep({
         </h2>
       </div>
 
-      {subStep === "linha-do-tempo" ? (
-        storyId ? (
+      {/* As três sub-etapas ficam montadas (inativas com `hidden`) para não
+          descartar rascunhos locais nem uploads em andamento. */}
+      <div hidden={subStep !== "linha-do-tempo"}>
+        {storyId ? (
           <LinhaDoTempo
             storyId={storyId}
             maxMoments={props.maxMoments}
@@ -165,12 +177,12 @@ export function MomentosStep({
             goToPlans={props.goToPlans}
           />
         ) : (
-          <PreparingDraft />
-        )
-      ) : null}
+          <PreparingDraft failed={!isPreparingDraft} />
+        )}
+      </div>
 
-      {subStep === "galeria" ? (
-        storyId ? (
+      <div hidden={subStep !== "galeria"}>
+        {storyId ? (
           <GaleriaVideo
             storyId={storyId}
             isFormDisabled={props.isFormDisabled}
@@ -190,18 +202,18 @@ export function MomentosStep({
             goToPlans={props.goToPlans}
           />
         ) : (
-          <PreparingDraft />
-        )
-      ) : null}
+          <PreparingDraft failed={!isPreparingDraft} />
+        )}
+      </div>
 
-      {subStep === "carta" ? (
+      <div hidden={subStep !== "carta"}>
         <CartaFinal
           epilogue={props.epilogue}
           setEpilogue={props.setEpilogue}
           persistPatch={props.persistPatch}
           isFormDisabled={props.isFormDisabled}
         />
-      ) : null}
+      </div>
 
       <div className="flex items-center justify-between gap-3">
         <Button variant="secondary" onClick={goBack}>

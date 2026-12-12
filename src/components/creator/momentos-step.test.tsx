@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { casalOccasion } from "@/occasions/casal";
+import { HelpDialog } from "./steps/momentos/help-dialog";
 import { StoryCreatorShell, type CreatorStoryData } from "./story-creator-shell";
 
 vi.mock("@/actions/ai", () => ({
@@ -20,9 +21,11 @@ vi.mock("@/actions/moments", () => ({
 }));
 
 const mockUpdateDraftFieldsAction = vi.fn();
+const mockCreateOrGetDraftAction = vi.fn();
 
 vi.mock("@/actions/story", () => ({
-  createOrGetDraftAction: vi.fn(),
+  createOrGetDraftAction: (...args: unknown[]) =>
+    mockCreateOrGetDraftAction(...args),
   updateDraftFieldsAction: (...args: unknown[]) =>
     mockUpdateDraftFieldsAction(...args),
   requestUploadUrlAction: vi.fn(),
@@ -34,6 +37,10 @@ vi.mock("@/actions/story", () => ({
 vi.mock("@/actions/magic-link", () => ({
   sendResumeLinkAction: vi.fn(),
   resendEditLinkAction: vi.fn(),
+}));
+
+vi.mock("@/actions/tell-by-audio", () => ({
+  tellByAudioAction: vi.fn(),
 }));
 
 vi.mock("@/actions/checkout", () => ({
@@ -236,5 +243,90 @@ describe("Momentos em 3 sub-etapas", () => {
     expect(
       screen.getByRole("button", { name: /adicionar momento/i })
     ).toBeInTheDocument();
+  });
+
+  it("mantém o rascunho de novo momento ao trocar de sub-etapa", async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
+    await user.type(
+      screen.getByRole("textbox", { name: /título do momento/i }),
+      "Primeiro café"
+    );
+    await user.click(screen.getByRole("button", { name: "Próximo: Galeria" }));
+    expect(
+      screen.queryByRole("textbox", { name: /título do momento/i })
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Voltar" }));
+
+    expect(
+      screen.getByRole("textbox", { name: /título do momento/i })
+    ).toHaveValue("Primeiro café");
+  });
+
+  it("mantém o estado do Conte por áudio ao fechar e reabrir o diálogo", async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
+    await user.click(screen.getByRole("button", { name: /conte por áudio/i }));
+    let dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("checkbox", { name: /lgpd/i }));
+    expect(within(dialog).getByRole("checkbox", { name: /lgpd/i })).toBeChecked();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("checkbox", { name: /lgpd/i })
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /conte por áudio/i }));
+    dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("checkbox", { name: /lgpd/i })).toBeChecked();
+  });
+
+  it("mostra erro visível quando o rascunho não pôde ser preparado", async () => {
+    const user = userEvent.setup();
+    mockCreateOrGetDraftAction.mockResolvedValue({
+      ok: false,
+      error: "Falhou",
+    });
+    render(
+      <StoryCreatorShell mode="create" occasion={casalOccasion} initialStory={null} />
+    );
+
+    await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
+
+    expect(
+      await screen.findByText("Não foi possível preparar seu rascunho.", {
+        ignore: "[hidden] *",
+      })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/preparando seu rascunho/i)).not.toBeInTheDocument();
+  });
+});
+
+describe("HelpDialog", () => {
+  it("bloqueia Esc enquanto preventDismiss está ativo", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    const { rerender } = render(
+      <HelpDialog open title="Ajuda" preventDismiss onOpenChange={onOpenChange}>
+        <p>Conteúdo</p>
+      </HelpDialog>
+    );
+
+    expect(within(screen.getByRole("dialog")).getByText("Conteúdo")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    rerender(
+      <HelpDialog open title="Ajuda" onOpenChange={onOpenChange}>
+        <p>Conteúdo</p>
+      </HelpDialog>
+    );
+    await user.keyboard("{Escape}");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

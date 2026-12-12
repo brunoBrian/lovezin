@@ -74,6 +74,7 @@ export function LinhaDoTempo({
   goToPlans,
 }: LinhaDoTempoProps) {
   const [helpPanel, setHelpPanel] = useState<HelpPanel>(null);
+  const [audioBusy, setAudioBusy] = useState(false);
 
   const upgradeAction = (
     <Button variant="secondary" onClick={() => handleRequestUpgrade("completo")}>
@@ -129,6 +130,7 @@ export function LinhaDoTempo({
         open={helpPanel === "audio"}
         onOpenChange={(open) => setHelpPanel(open ? "audio" : null)}
         title="Conte por áudio"
+        preventDismiss={audioBusy && !tellByAudioLocked}
       >
         {tellByAudioLocked ? (
           <UpgradeNotice
@@ -152,6 +154,7 @@ export function LinhaDoTempo({
             }
             onAddMomentFromText={handleAddMomentFromNarration}
             onRequestUpgrade={handleRequestUpgrade}
+            onBusyChange={setAudioBusy}
           />
         )}
       </HelpDialog>

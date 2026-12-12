@@ -51,6 +51,8 @@ export interface TellByAudioPanelProps {
   onAudioChange?: (audio: NarrationAudioInfo | null) => void;
   onAddMomentFromText?: (text: string) => void | Promise<void>;
   onRequestUpgrade?: (targetPlan: PlanId) => void;
+  /** Avisado quando começa/termina uma gravação ou envio de áudio. */
+  onBusyChange?: (busy: boolean) => void;
 }
 
 const INITIAL_STATE: TellByAudioActionState = { status: "idle" };
@@ -72,6 +74,7 @@ export function TellByAudioPanel({
   onAudioChange,
   onAddMomentFromText,
   onRequestUpgrade,
+  onBusyChange,
 }: TellByAudioPanelProps) {
   const fileInputId = useId();
   const toneSelectId = useId();
@@ -118,6 +121,11 @@ export function TellByAudioPanel({
     typeof MediaRecorder !== "undefined" &&
     typeof navigator !== "undefined" &&
     Boolean(navigator.mediaDevices?.getUserMedia);
+
+  const busy = isRecording || isUploading;
+  useEffect(() => {
+    onBusyChange?.(busy);
+  }, [busy, onBusyChange]);
 
   useEffect(() => {
     return () => {
