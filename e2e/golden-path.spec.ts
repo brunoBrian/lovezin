@@ -71,7 +71,9 @@ test("golden path: create -> checkout -> webhook -> QR redirect -> post-purchase
     "Viagem para Ubatuba"
   );
 
-  // 3. Choose theme ("Cinema")
+  // 3. Choose theme ("Cinema") — Momentos tem 3 sub-etapas antes de Aparência
+  await page.getByRole("button", { name: "Próximo: Galeria" }).click();
+  await page.getByRole("button", { name: "Próximo: Carta final" }).click();
   await page.getByRole("button", { name: /continuar para aparência/i }).click();
   await page.getByRole("button", { name: /cinema/i }).click();
 

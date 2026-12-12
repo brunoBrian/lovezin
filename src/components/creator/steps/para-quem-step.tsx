@@ -37,9 +37,6 @@ export interface ParaQuemStepProps {
   introId: string;
   intro: string;
   setIntro: Dispatch<SetStateAction<string>>;
-  epilogueId: string;
-  epilogue: string;
-  setEpilogue: Dispatch<SetStateAction<string>>;
 }
 
 export function ParaQuemStep({
@@ -73,9 +70,6 @@ export function ParaQuemStep({
   introId,
   intro,
   setIntro,
-  epilogueId,
-  epilogue,
-  setEpilogue,
 }: ParaQuemStepProps) {
   return (
     !showAllFields ? (
@@ -241,7 +235,7 @@ export function ParaQuemStep({
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3">
         <div className="flex flex-col gap-1">
           <label
             htmlFor={introId}
@@ -257,25 +251,6 @@ export function ParaQuemStep({
             onChange={(e) => setIntro(e.target.value)}
             onBlur={() =>
               persistPatch({ intro: intro.trim() || null })
-            }
-            className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label
-            htmlFor={epilogueId}
-            className="text-xs font-medium text-neutral-700"
-          >
-            Epílogo (opcional)
-          </label>
-          <textarea
-            id={epilogueId}
-            rows={2}
-            disabled={isFormDisabled}
-            value={epilogue}
-            onChange={(e) => setEpilogue(e.target.value)}
-            onBlur={() =>
-              persistPatch({ epilogue: epilogue.trim() || null })
             }
             className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
           />

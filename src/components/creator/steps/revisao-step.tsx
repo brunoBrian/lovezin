@@ -22,7 +22,7 @@ import { UpgradeNotice } from "@/components/creator/upgrade-notice";
 import { Button } from "@/components/ui/button";
 import type { PlanId } from "@/lib/plans";
 import { CheckoutPanel } from "../checkout-panel";
-import type { CreatorStepId } from "../creator-steps";
+import type { CreatorStepId, MomentosSubStep } from "../creator-steps";
 import type { CreatorMoment } from "../moments-editor";
 import type { CreatorStoryData } from "../story-creator-shell";
 
@@ -108,6 +108,7 @@ export interface RevisaoStepProps {
   moments: CreatorMoment[];
   galleryPhotos: StoryViewPhoto[];
   setStep: Dispatch<SetStateAction<CreatorStepId>>;
+  setMomentosSubStep: (subStep: MomentosSubStep) => void;
   goToPlans: () => void;
   storyId: string | null;
   spellCheckStatus: "idle" | "running" | "done" | "error";
@@ -148,6 +149,7 @@ export function RevisaoStep({
   moments,
   galleryPhotos,
   setStep,
+  setMomentosSubStep,
   goToPlans,
   storyId,
   spellCheckStatus,
@@ -185,28 +187,36 @@ export function RevisaoStep({
   return (
     <div className="flex flex-col gap-5">
       {(() => {
-        const checks = [
+        const checks: {
+          label: string;
+          done: boolean;
+          step: CreatorStepId;
+          subStep?: MomentosSubStep;
+        }[] = [
           {
             label: "Dedicatória",
             done: Boolean(dedication.trim()),
-            step: "para-quem" as CreatorStepId,
+            step: "para-quem",
           },
           {
             label: "Pelo menos 1 momento",
             done: moments.length > 0,
-            step: "momentos" as CreatorStepId,
+            step: "momentos",
+            subStep: "linha-do-tempo",
           },
           {
             label: "Fotos nos momentos",
             done:
               moments.length === 0 ||
               moments.some((m) => m.photoUrl),
-            step: "momentos" as CreatorStepId,
+            step: "momentos",
+            subStep: "linha-do-tempo",
           },
           {
             label: "Fotos na galeria",
             done: galleryPhotos.length > 0,
-            step: "momentos" as CreatorStepId,
+            step: "momentos",
+            subStep: "galeria",
           },
         ];
         const incomplete = checks.filter((c) => !c.done);
@@ -236,10 +246,18 @@ export function RevisaoStep({
                   {!item.done ? (
                     <button
                       type="button"
-                      onClick={() => startTransition(() => setStep(item.step))}
+                      onClick={() =>
+                        startTransition(() => {
+                          if (item.subStep) {
+                            setMomentosSubStep(item.subStep);
+                          }
+                          setStep(item.step);
+                        })
+                      }
                       className="ml-auto text-[11px] font-medium text-amber-800 underline underline-offset-2 hover:text-amber-700"
                     >
                       Completar
+                      <span className="sr-only">: {item.label}</span>
                     </button>
                   ) : null}
                 </li>

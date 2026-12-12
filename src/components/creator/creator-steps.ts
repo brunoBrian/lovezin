@@ -11,6 +11,14 @@ export const STEPS: { id: CreatorStepId; label: string }[] = [
   { id: "revisao", label: "Revisão" },
 ];
 
+export type MomentosSubStep = "linha-do-tempo" | "galeria" | "carta";
+
+export const MOMENTOS_SUB_STEPS: readonly MomentosSubStep[] = [
+  "linha-do-tempo",
+  "galeria",
+  "carta",
+];
+
 export type StepStatus = "current" | "pending" | "done" | "unvisited";
 
 export interface StepStatusInput {

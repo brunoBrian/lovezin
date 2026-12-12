@@ -312,6 +312,8 @@ describe("AI Creator UI", () => {
       );
 
       await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
+      // Arco narrativo agora abre pelo atalho "Arco com IA" da faixa de ajuda.
+      await user.click(screen.getByRole("button", { name: /arco com ia/i }));
 
       const arcBtn = screen.getByRole("button", {
         name: /gerar abertura, transições e fecho/i,

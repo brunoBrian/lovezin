@@ -492,6 +492,8 @@ describe("ConversationalInterview", () => {
       );
 
       await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
+      // Arco narrativo agora abre pelo atalho "Arco com IA" da faixa de ajuda.
+      await user.click(screen.getByRole("button", { name: /arco com ia/i }));
       await user.click(
         screen.getByRole("button", {
           name: /gerar abertura, transições e fecho/i,
@@ -503,6 +505,9 @@ describe("ConversationalInterview", () => {
           screen.getByText(/abertura, transições e fecho atualizados/i)
         ).toBeInTheDocument();
       });
+      await user.click(
+        screen.getByRole("button", { name: /fechar arco narrativo/i })
+      );
 
       // Return to Step 1 in guided interview mode and verify first-memory & favorite-detail synced
       await user.click(screen.getByRole("button", { name: /1\. para quem/i }));

@@ -466,6 +466,8 @@ describe("Creator UI components", () => {
       await user.click(
         screen.getByRole("button", { name: /2\. momentos/i })
       );
+      // Galeria fica na sub-etapa 2 de Momentos.
+      await user.click(screen.getByRole("button", { name: "Próximo: Galeria" }));
 
       const galleryList = screen.getByRole("list", {
         name: /fotos da galeria/i,

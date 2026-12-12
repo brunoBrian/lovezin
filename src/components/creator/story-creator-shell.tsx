@@ -49,6 +49,7 @@ import {
   getStepLabel,
   getStepStatuses,
   type CreatorStepId,
+  type MomentosSubStep,
 } from "./creator-steps";
 import { CreatorStepNav } from "./creator-step-nav";
 import {
@@ -234,7 +235,6 @@ export function StoryCreatorShell({
   const counterDateId = useId();
   const dedicationId = useId();
   const introId = useId();
-  const epilogueId = useId();
   const musicUrlId = useId();
   const arcToneId = useId();
   const openAtId = useId();
@@ -254,6 +254,9 @@ export function StoryCreatorShell({
   );
 
   const [step, setStep] = useState<CreatorStepId>("para-quem");
+  // Última sub-etapa visitada em Momentos (reabre nela ao voltar).
+  const [momentosSubStep, setMomentosSubStep] =
+    useState<MomentosSubStep>("linha-do-tempo");
   const [visited, setVisited] = useState<ReadonlySet<CreatorStepId>>(() => {
     const seed = new Set<CreatorStepId>(["para-quem"]);
     if ((initialStory?.moments.length ?? 0) > 0) seed.add("momentos");
@@ -694,6 +697,7 @@ export function StoryCreatorShell({
       ]);
       if (step === "para-quem") {
         setStep("momentos");
+        setMomentosSubStep("linha-do-tempo");
       }
     });
   }
@@ -1075,14 +1079,13 @@ export function StoryCreatorShell({
               introId={introId}
               intro={intro}
               setIntro={setIntro}
-              epilogueId={epilogueId}
-              epilogue={epilogue}
-              setEpilogue={setEpilogue}
             />
           ) : null}
 
           {step === "momentos" ? (
             <MomentosStep
+              subStep={momentosSubStep}
+              onSubStepChange={setMomentosSubStep}
               maxMoments={maxMoments}
               momentsAtLimit={momentsAtLimit}
               moments={moments}
@@ -1150,6 +1153,7 @@ export function StoryCreatorShell({
               moments={moments}
               galleryPhotos={galleryPhotos}
               setStep={setStep}
+              setMomentosSubStep={setMomentosSubStep}
               goToPlans={goToPlans}
               storyId={storyId}
               spellCheckStatus={spellCheckStatus}
