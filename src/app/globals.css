@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/* Upload buttons are <label>s next to a visually hidden file input:
+   show the focus ring on the label when the input has keyboard focus. */
+label:has(+ input[type="file"]:focus-visible),
+label:has(> input[type="file"]:focus-visible) {
+  outline: 2px solid #171717;
+  outline-offset: 2px;
+}
+
 /* ================================================================
    Background Animations
    Applied via [data-bg-animation] set by ThemeWrapper.

@@ -79,7 +79,7 @@ describe("HomePage V2 landing page", () => {
     expect(screen.getByText("R$ 19,90")).toBeInTheDocument();
     expect(screen.getByText("R$ 34,90")).toBeInTheDocument();
     expect(screen.getByText("R$ 59,90")).toBeInTheDocument();
-    expect(screen.getByText(/recomendado/i)).toBeInTheDocument();
+    expect(screen.getByText(/mais escolhido/i)).toBeInTheDocument();
   });
 
   it("renders all 7 FAQ questions and accessible answers in the DOM", () => {

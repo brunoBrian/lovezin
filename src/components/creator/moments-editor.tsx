@@ -567,13 +567,13 @@ export function MomentsEditor({
                   <span>Momento {index + 1}</span>
                 </div>
 
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     disabled={disabled || index === 0}
                     aria-label={`Mover momento ${moment.title} para cima`}
                     onClick={() => handleMove(index, -1)}
-                    className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-40"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 disabled:opacity-40"
                   >
                     <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                     <span className="sr-only">Mover para cima</span>
@@ -583,7 +583,7 @@ export function MomentsEditor({
                     disabled={disabled || index === sortedMoments.length - 1}
                     aria-label={`Mover momento ${moment.title} para baixo`}
                     onClick={() => handleMove(index, 1)}
-                    className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-40"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 disabled:opacity-40"
                   >
                     <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                     <span className="sr-only">Mover para baixo</span>
@@ -593,7 +593,7 @@ export function MomentsEditor({
                     disabled={disabled}
                     aria-label={`Remover momento ${moment.title}`}
                     onClick={() => handleRemove(moment.id)}
-                    className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-white px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-40"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-red-200 bg-white text-red-700 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 disabled:opacity-40"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span className="sr-only">Remover</span>
@@ -620,7 +620,7 @@ export function MomentsEditor({
                     onBlur={(e) =>
                       handleMomentFieldBlur(moment.id, "title", e.target.value)
                     }
-                    className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                    className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
                   />
                 </div>
                 <div className="flex flex-col gap-1">
@@ -641,7 +641,7 @@ export function MomentsEditor({
                     onBlur={(e) =>
                       handleMomentFieldBlur(moment.id, "date", e.target.value)
                     }
-                    className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                    className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
                   />
                 </div>
               </div>
@@ -664,7 +664,7 @@ export function MomentsEditor({
                   onBlur={(e) =>
                     handleMomentFieldBlur(moment.id, "text", e.target.value)
                   }
-                  className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                  className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
                 />
               </div>
 
@@ -695,7 +695,7 @@ export function MomentsEditor({
                         e.target.value
                       )
                     }
-                    className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs italic text-neutral-700 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                    className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs italic text-neutral-700 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
                   />
                 </div>
               ) : null}
@@ -756,7 +756,7 @@ export function MomentsEditor({
                           onBlur={(e) =>
                             handleMomentUnlockAtBlur(moment, e.target.value)
                           }
-                          className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                          className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
                         />
                       </div>
                     ) : null}
@@ -848,7 +848,7 @@ export function MomentsEditor({
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               placeholder="Ex.: O primeiro encontro"
-              className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
+              className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15"
             />
           </div>
           <div className="flex flex-col gap-1">
@@ -865,7 +865,7 @@ export function MomentsEditor({
               disabled={disabled || isAdding}
               value={newDate}
               onChange={(e) => setNewDate(e.target.value)}
-              className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
+              className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15"
             />
           </div>
         </div>
@@ -885,7 +885,7 @@ export function MomentsEditor({
             value={newText}
             onChange={(e) => setNewText(e.target.value)}
             placeholder="Descreva uma cena curta, um detalhe ou como vocês se sentiram..."
-            className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
+            className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15"
           />
         </div>
 
@@ -904,7 +904,7 @@ export function MomentsEditor({
             value={newTransition}
             onChange={(e) => setNewTransition(e.target.value)}
             placeholder="Ex.: E mal sabíamos o que ainda estava por vir..."
-            className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
+            className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15"
           />
         </div>
 
@@ -993,7 +993,7 @@ export function MomentsEditor({
                     disabled={disabled || isAdding}
                     value={newUnlockAt}
                     onChange={(e) => setNewUnlockAt(e.target.value)}
-                    className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                    className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
                   />
                 </div>
               ) : null}

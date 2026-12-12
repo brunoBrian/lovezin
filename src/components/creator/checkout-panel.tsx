@@ -106,6 +106,7 @@ export function CheckoutPanel({
   }, [defaultPlan]);
   const [email, setEmail] = useState(initialEmail ?? "");
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const [paymentApproved, setPaymentApproved] = useState(false);
   const [simulatingDevPayment, setSimulatingDevPayment] = useState(false);
 
@@ -160,12 +161,21 @@ export function CheckoutPanel({
   async function handleCopyPix(code: string) {
     try {
       await navigator.clipboard.writeText(code);
-      startTransition(() => setCopied(true));
+      startTransition(() => {
+        setCopyFailed(false);
+        setCopied(true);
+      });
       window.setTimeout(() => {
         startTransition(() => setCopied(false));
       }, 2500);
     } catch {
-      // Clipboard unavailable
+      // Clipboard unavailable: select the code so the user can copy it by hand.
+      const field = document.getElementById("pix-copy-paste");
+      if (field instanceof HTMLTextAreaElement) {
+        field.focus();
+        field.select();
+      }
+      startTransition(() => setCopyFailed(true));
     }
   }
 
@@ -377,7 +387,7 @@ export function CheckoutPanel({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="voce@exemplo.com"
-            className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
+            className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15"
           />
         </div>
 
@@ -454,6 +464,10 @@ export function CheckoutPanel({
           <p className="text-sm font-semibold text-neutral-900">
             Escaneie o QR Code ou copie o código Pix ({formatPriceCents(state.amountCents)})
           </p>
+          <p className="-mt-2 text-xs text-neutral-600 sm:hidden">
+            Pagando pelo celular? Copie o código e cole na área Pix do app do
+            seu banco.
+          </p>
 
           {state.pixQrCode.startsWith("data:image/") ? (
             <Image
@@ -462,7 +476,7 @@ export function CheckoutPanel({
               width={200}
               height={200}
               unoptimized
-              className="rounded-lg border border-neutral-200 bg-white p-2"
+              className="order-2 h-40 w-40 rounded-lg border border-neutral-200 bg-white p-2 sm:order-none sm:h-[200px] sm:w-[200px]"
             />
           ) : state.pixQrCode ? (
             <Image
@@ -471,11 +485,11 @@ export function CheckoutPanel({
               width={200}
               height={200}
               unoptimized
-              className="rounded-lg border border-neutral-200 bg-white p-2"
+              className="order-2 h-40 w-40 rounded-lg border border-neutral-200 bg-white p-2 sm:order-none sm:h-[200px] sm:w-[200px]"
             />
           ) : null}
 
-          <div className="flex w-full max-w-md flex-col gap-2">
+          <div className="order-1 flex w-full max-w-md flex-col gap-2 sm:order-none">
             <label htmlFor="pix-copy-paste" className="sr-only">
               Código Pix Copia e Cola
             </label>
@@ -489,11 +503,17 @@ export function CheckoutPanel({
             <button
               type="button"
               onClick={() => handleCopyPix(state.pixCopyPaste)}
-              className="inline-flex items-center justify-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-semibold text-neutral-900 hover:bg-neutral-100"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2"
             >
-              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              <Copy className="h-4 w-4" aria-hidden="true" />
               {copied ? "Código copiado!" : "Copiar código Pix"}
             </button>
+            {copyFailed ? (
+              <p role="alert" className="text-xs text-red-700">
+                Não foi possível copiar automaticamente. O código está
+                selecionado acima: copie manualmente.
+              </p>
+            ) : null}
           </div>
 
           <p className="text-xs text-neutral-600">

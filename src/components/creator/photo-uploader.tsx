@@ -734,7 +734,7 @@ export function PhotoUploader({
                       type="button"
                       aria-label={`Remover ${item.file.name} da fila`}
                       onClick={() => handleRemoveBatchItem(item.id)}
-                      className="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-neutral-700 shadow-xs hover:bg-red-50 hover:text-red-700"
+                      className="absolute right-1 top-1 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-neutral-700 shadow-xs hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>

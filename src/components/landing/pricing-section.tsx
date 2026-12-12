@@ -122,7 +122,7 @@ export function PricingSection() {
                   {plan.highlighted && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#8B2635] px-2.5 py-0.5 text-xs font-semibold text-white">
                       <Sparkles className="h-3 w-3" aria-hidden="true" />
-                      Recomendado
+                      Mais escolhido
                     </span>
                   )}
                 </div>

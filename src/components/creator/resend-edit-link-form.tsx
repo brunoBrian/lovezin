@@ -30,7 +30,7 @@ export function ResendEditLinkForm() {
           name="email"
           required
           placeholder="voce@exemplo.com"
-          className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
+          className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15"
         />
       </div>
       <button

@@ -1020,7 +1020,7 @@ export function StoryCreatorShell({
                 required
                 defaultValue={initialStory?.creatorEmail ?? ""}
                 placeholder="voce@exemplo.com"
-                className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
+                className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15"
               />
             </div>
             <button
@@ -1115,7 +1115,7 @@ export function StoryCreatorShell({
               type="button"
               aria-current={isCurrent ? "step" : undefined}
               onClick={() => startTransition(() => setStep(s.id))}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
+              className={`min-h-11 rounded-full px-4 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 ${
                 isCurrent
                   ? "bg-neutral-900 text-white"
                   : "border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100"
@@ -1127,7 +1127,7 @@ export function StoryCreatorShell({
         })}
       </nav>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-8 pb-24 lg:grid-cols-12 lg:pb-0">
         <div className="flex flex-col gap-6 lg:col-span-7">
           {step === "plano" ? (
             <section
@@ -1168,7 +1168,7 @@ export function StoryCreatorShell({
                         </span>
                         {plan.highlighted ? (
                           <span className="rounded-full bg-neutral-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-                            Popular
+                            Mais escolhido
                           </span>
                         ) : null}
                       </div>
@@ -1351,7 +1351,7 @@ export function StoryCreatorShell({
                                 ? "Ex.: Ana"
                                 : "Ex.: Lucas"
                           }
-                          className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                          className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
                         />
                       </div>
                     ))}
@@ -1378,7 +1378,7 @@ export function StoryCreatorShell({
                       })
                     }
                     placeholder="Seu nome"
-                    className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                    className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
                   />
                 </div>
               ) : null}
@@ -1408,7 +1408,7 @@ export function StoryCreatorShell({
                           : null,
                       });
                     }}
-                    className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                    className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
                   />
                   {counterDateError ? (
                     <p role="alert" className="text-xs font-medium text-red-700">
@@ -1433,7 +1433,7 @@ export function StoryCreatorShell({
                   onChange={(e) => setDedication(e.target.value)}
                   onBlur={() => persistPatch({ dedication })}
                   placeholder={occasion.copy.dedicationPlaceholder}
-                  className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                  className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
                 />
               </div>
 
@@ -1454,7 +1454,7 @@ export function StoryCreatorShell({
                     onBlur={() =>
                       persistPatch({ intro: intro.trim() || null })
                     }
-                    className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                    className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
                   />
                 </div>
                 <div className="flex flex-col gap-1">
@@ -1473,7 +1473,7 @@ export function StoryCreatorShell({
                     onBlur={() =>
                       persistPatch({ epilogue: epilogue.trim() || null })
                     }
-                    className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                    className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
                   />
                 </div>
               </div>
@@ -1577,7 +1577,7 @@ export function StoryCreatorShell({
                   <button
                     type="button"
                     onClick={() => handleRequestUpgrade("completo")}
-                    className="self-start rounded-md bg-amber-900 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-800"
+                    className="self-start inline-flex min-h-10 items-center rounded-md bg-amber-900 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 text-xs font-semibold text-white hover:bg-amber-800"
                   >
                     {mode === "edit" ? "Fazer upgrade" : "Trocar para Completo"}
                   </button>
@@ -1612,7 +1612,7 @@ export function StoryCreatorShell({
                   <button
                     type="button"
                     onClick={() => handleRequestUpgrade("completo")}
-                    className="self-start rounded-md bg-amber-900 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-800"
+                    className="self-start inline-flex min-h-10 items-center rounded-md bg-amber-900 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 text-xs font-semibold text-white hover:bg-amber-800"
                   >
                     {mode === "edit" ? "Fazer upgrade" : "Trocar para Completo"}
                   </button>
@@ -1648,7 +1648,7 @@ export function StoryCreatorShell({
                           disabled={isFormDisabled || isGeneratingArc}
                           value={arcTone}
                           onChange={(e) => setArcTone(e.target.value)}
-                          className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                          className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
                         >
                           {occasion.ai.tones.map((tone) => (
                             <option key={tone.id} value={tone.id}>
@@ -1743,7 +1743,7 @@ export function StoryCreatorShell({
                               type="button"
                               aria-label={`Remover foto ${idx + 1} da galeria`}
                               onClick={() => handleRemoveGalleryPhoto(photo.id)}
-                              className="absolute right-1.5 top-1.5 inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-1 text-xs font-medium text-red-700 shadow-xs transition hover:bg-red-50"
+                              className="absolute right-1.5 top-1.5 inline-flex h-10 w-10 items-center justify-center rounded-md bg-white/90 text-red-700 shadow-xs transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1"
                             >
                               <Trash2
                                 className="h-3.5 w-3.5"
@@ -1787,7 +1787,7 @@ export function StoryCreatorShell({
                   <button
                     type="button"
                     onClick={() => handleRequestUpgrade("completo")}
-                    className="self-start rounded-md bg-amber-900 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-800"
+                    className="self-start inline-flex min-h-10 items-center rounded-md bg-amber-900 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 text-xs font-semibold text-white hover:bg-amber-800"
                   >
                     {mode === "edit" ? "Fazer upgrade" : "Trocar para Completo"}
                   </button>
@@ -1840,7 +1840,7 @@ export function StoryCreatorShell({
                     persistPatch({ epilogue: epilogue.trim() || null })
                   }
                   placeholder="Escreva sua carta final aqui..."
-                  className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                  className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
                 />
               </div>
 
@@ -1925,7 +1925,7 @@ export function StoryCreatorShell({
                     <button
                       type="button"
                       onClick={() => handleRequestUpgrade("completo")}
-                      className="rounded-md bg-amber-900 px-3 py-1 font-semibold text-white hover:bg-amber-800"
+                      className="inline-flex min-h-10 items-center rounded-md bg-amber-900 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 font-semibold text-white hover:bg-amber-800"
                     >
                       {mode === "edit" ? "Fazer upgrade" : "Trocar para Completo"}
                     </button>
@@ -1942,7 +1942,7 @@ export function StoryCreatorShell({
                         persistPatch({ musicUrl: musicUrl.trim() || null })
                       }
                       placeholder="https://www.youtube.com/watch?v=..."
-                      className={`rounded-lg border px-3 py-2 text-sm text-neutral-900 focus:outline-none disabled:bg-neutral-100 ${
+                      className={`rounded-lg border px-3 py-2 text-sm text-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100 ${
                         musicUrl.trim() && !parseYoutubeVideoId(musicUrl)
                           ? "border-red-400 focus:border-red-500"
                           : "border-neutral-300 focus:border-neutral-900"
@@ -2134,7 +2134,7 @@ export function StoryCreatorShell({
                       value={openAtInput}
                       onChange={(e) => handleOpenAtChange(e.target.value)}
                       aria-invalid={openAtError ? true : undefined}
-                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
                     />
                   </div>
                   {openAtInput ? (
@@ -2184,7 +2184,7 @@ export function StoryCreatorShell({
                     <button
                       type="button"
                       onClick={() => handleRequestUpgrade("completo")}
-                      className="rounded-md bg-amber-900 px-3 py-1 font-semibold text-white hover:bg-amber-800"
+                      className="inline-flex min-h-10 items-center rounded-md bg-amber-900 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 font-semibold text-white hover:bg-amber-800"
                     >
                       {mode === "edit" ? "Fazer upgrade" : "Trocar para Completo"}
                     </button>
@@ -2221,7 +2221,7 @@ export function StoryCreatorShell({
                           }}
                           placeholder="Ex.: 1406"
                           aria-invalid={pinError ? true : undefined}
-                          className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                          className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
                         />
                       </div>
                       <button
@@ -2382,9 +2382,10 @@ export function StoryCreatorShell({
           type="button"
           aria-label="Ver pré-visualização"
           onClick={() => startTransition(() => setMobilePreviewOpen(true))}
-          className="fixed bottom-6 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-neutral-900 text-white shadow-lg transition hover:bg-neutral-800 active:scale-95 lg:hidden"
+          className="fixed bottom-5 right-5 z-40 flex h-12 items-center gap-2 rounded-full bg-neutral-900 px-5 text-sm font-semibold text-white shadow-lg transition hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 active:scale-95 lg:hidden"
         >
           <Eye className="h-5 w-5" aria-hidden="true" />
+          <span aria-hidden="true">Prévia</span>
         </button>
 
         {/* Mobile preview modal */}
@@ -2405,7 +2406,7 @@ export function StoryCreatorShell({
                   <button
                     type="button"
                     aria-label="Fechar pré-visualização"
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-100"
+                    className="flex h-11 w-11 items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -2446,7 +2447,7 @@ export function StoryCreatorShell({
       >
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-neutral-950/60 backdrop-blur-[2px]" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl focus:outline-none">
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15">
             <div className="flex items-center justify-between gap-3 border-b border-neutral-200 px-5 py-3">
               <div>
                 <Dialog.Title className="text-sm font-semibold text-neutral-900">

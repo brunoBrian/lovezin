@@ -181,7 +181,7 @@ export function StoryView({
               {regularMoments.map((moment, index) => {
                 if (moment.kind === "SEALED") {
                   return (
-                    <ScrollReveal key={moment.id} delay={index * 0.1}>
+                    <ScrollReveal key={moment.id} delay={index * 0.1} duration={0.5}>
                       <li className="flex flex-col gap-4">
                         <SealedMomentCard moment={moment} themeId={themeId} />
                       </li>
@@ -190,7 +190,7 @@ export function StoryView({
                 }
 
                 return (
-                  <ScrollReveal key={moment.id} delay={index * 0.1}>
+                  <ScrollReveal key={moment.id} delay={index * 0.1} duration={0.5}>
                     <li className="flex flex-col gap-4">
                       {moment.transition?.trim() ? (
                         <p

@@ -517,7 +517,7 @@ export function TellByAudioPanel({
                 disabled={disabled || isPending}
                 value={selectedToneId}
                 onChange={(e) => setSelectedToneId(e.target.value)}
-                className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
               >
                 {tones.map((tone) => (
                   <option key={tone.id} value={tone.id}>
@@ -624,7 +624,7 @@ export function TellByAudioPanel({
                           prev.map((item, i) => (i === idx ? nextVal : item))
                         );
                       }}
-                      className="w-full rounded-md border border-neutral-200 bg-neutral-50/50 p-2 text-xs leading-relaxed text-neutral-800 focus:border-neutral-900 focus:outline-none"
+                      className="w-full rounded-md border border-neutral-200 bg-neutral-50/50 p-2 text-xs leading-relaxed text-neutral-800 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15"
                     />
                     {onAddMomentFromText ? (
                       <button

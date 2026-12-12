@@ -75,7 +75,7 @@ export function AiRewritePanel({
               disabled={disabled || isPending}
               value={selectedToneId}
               onChange={(e) => setSelectedToneId(e.target.value)}
-              className="rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-xs text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+              className="rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-xs text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
             >
               {tones.map((tone) => (
                 <option key={tone.id} value={tone.id}>

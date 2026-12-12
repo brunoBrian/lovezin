@@ -98,7 +98,7 @@ export function ReactionForm({ shortCode, creatorName }: ReactionFormProps) {
             value={textValue}
             onChange={(e) => setTextValue(e.target.value)}
             placeholder="Escreva o que você sentiu ao abrir este presente..."
-            className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-sm leading-relaxed focus:border-[var(--accent)] focus:outline-none disabled:opacity-60"
+            className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-sm leading-relaxed focus:border-[var(--accent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/25 disabled:opacity-60"
           />
           <p className="text-right text-[11px] text-[var(--fg-muted)]">
             {textValue.length}/{MAX_TEXT_LENGTH}

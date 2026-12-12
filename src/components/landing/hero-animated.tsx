@@ -25,8 +25,8 @@ export function HeroAnimated() {
           </motion.p>
 
           <motion.h1
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ y: 18 }}
+            animate={{ y: 0 }}
             transition={{ duration: 0.55, delay: 0.08, ease: EASE_EDITORIAL }}
             className="mt-4 text-3xl font-bold tracking-tight text-[#231B15] sm:text-5xl"
           >
@@ -34,8 +34,8 @@ export function HeroAnimated() {
           </motion.h1>
 
           <motion.p
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ y: 16 }}
+            animate={{ y: 0 }}
             transition={{ duration: 0.52, delay: 0.16, ease: EASE_EDITORIAL }}
             className="mt-4 text-base leading-relaxed text-[#5C4D42] sm:text-lg"
           >
@@ -45,8 +45,8 @@ export function HeroAnimated() {
           </motion.p>
 
           <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ y: 16 }}
+            animate={{ y: 0 }}
             transition={{ duration: 0.5, delay: 0.24, ease: EASE_EDITORIAL }}
             className="mt-7 flex flex-wrap items-center justify-center gap-3 sm:justify-start"
           >
