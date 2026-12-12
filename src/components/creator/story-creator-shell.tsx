@@ -44,7 +44,13 @@ import { trackFunnelEvent } from "@/lib/analytics/events";
 import { getUpgradePriceCents, PLANS, type PlanId } from "@/lib/plans";
 import type { OccasionConfig, Question } from "@/occasions";
 import type { BackgroundAnimation, ThemeId } from "@/themes";
-import { STEPS, type CreatorStepId } from "./creator-steps";
+import {
+  STEPS,
+  getStepLabel,
+  getStepStatuses,
+  type CreatorStepId,
+} from "./creator-steps";
+import { CreatorStepNav } from "./creator-step-nav";
 import {
   MagicDraftModal,
   type MagicDraftResultPayload,
@@ -61,7 +67,6 @@ import { formatReaisCompact } from "./theme-picker";
 import { AparenciaStep } from "./steps/aparencia-step";
 import { MomentosStep } from "./steps/momentos-step";
 import { ParaQuemStep } from "./steps/para-quem-step";
-import { PlanoStep } from "./steps/plano-step";
 import { RevisaoStep } from "./steps/revisao-step";
 
 export type { CreatorStepId } from "./creator-steps";
@@ -248,9 +253,25 @@ export function StoryCreatorShell({
     initialStory?.editUntil ?? null
   );
 
-  const [step, setStep] = useState<CreatorStepId>(
-    mode === "create" && !initialStory ? "plano" : "para-quem"
-  );
+  const [step, setStep] = useState<CreatorStepId>("para-quem");
+  const [visited, setVisited] = useState<ReadonlySet<CreatorStepId>>(() => {
+    const seed = new Set<CreatorStepId>(["para-quem"]);
+    if ((initialStory?.moments.length ?? 0) > 0) seed.add("momentos");
+    return seed;
+  });
+  // A etapa atual sempre conta como visitada (ajuste de estado durante o render).
+  if (!visited.has(step)) {
+    setVisited(new Set(visited).add(step));
+  }
+
+  function goToPlans() {
+    startTransition(() => setStep("revisao"));
+    requestAnimationFrame(() =>
+      document
+        .getElementById("planos")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" })
+    );
+  }
   const [showAllFields, setShowAllFields] = useState<boolean>(mode === "edit");
   const [magicDraftOpen, setMagicDraftOpen] = useState<boolean>(false);
   const [giftPreviewOpen, setGiftPreviewOpen] = useState<boolean>(false);
@@ -796,6 +817,21 @@ export function StoryCreatorShell({
     .map((n) => n.trim())
     .filter(Boolean);
 
+  const isPaid = paidPlanId !== null;
+  const stepStatuses = getStepStatuses({
+    current: step,
+    visited,
+    mode,
+    recipientNamesOk: cleanRecipientNames.length >= minRecipientNames,
+    dedicationOk: dedication.trim().length > 0,
+    counterDateOk: !counterDateRequired || Boolean(counterStartAt),
+    momentCount: moments.length,
+    paid: isPaid,
+  });
+  const stepLabels = Object.fromEntries(
+    STEPS.map((s) => [s.id, getStepLabel(s.id, mode, isPaid)])
+  ) as Record<CreatorStepId, string>;
+
   const previewMoments: StoryViewMoment[] = moments.map((m) => {
     const isSealedLocked =
       m.kind === "SEALED" &&
@@ -998,40 +1034,15 @@ export function StoryCreatorShell({
         </p>
       ) : null}
 
-      <nav
-        aria-label="Etapas da criação"
-        className="flex flex-wrap items-center gap-2"
-      >
-        {STEPS.map((s, idx) => {
-          const isCurrent = step === s.id;
-          return (
-            <button
-              key={s.id}
-              type="button"
-              aria-current={isCurrent ? "step" : undefined}
-              onClick={() => startTransition(() => setStep(s.id))}
-              className={`min-h-11 rounded-full px-4 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 ${
-                isCurrent
-                  ? "bg-neutral-900 text-white"
-                  : "border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100"
-              }`}
-            >
-              {idx + 1}. {s.label}
-            </button>
-          );
-        })}
-      </nav>
+      <CreatorStepNav
+        steps={STEPS.map((s) => s.id)}
+        statuses={stepStatuses}
+        labels={stepLabels}
+        onSelect={setStep}
+      />
 
       <div className="grid grid-cols-1 gap-8 pb-24 lg:grid-cols-12 lg:pb-0">
         <div className="flex flex-col gap-6 lg:col-span-7">
-          {step === "plano" ? (
-            <PlanoStep
-              checkoutTargetPlan={checkoutTargetPlan}
-              setCheckoutTargetPlan={setCheckoutTargetPlan}
-              setStep={setStep}
-            />
-          ) : null}
-
           {step === "para-quem" ? (
             <ParaQuemStep
               showAllFields={showAllFields}
@@ -1108,6 +1119,7 @@ export function StoryCreatorShell({
               setEpilogue={setEpilogue}
               persistPatch={persistPatch}
               setStep={setStep}
+              goToPlans={goToPlans}
             />
           ) : null}
 
@@ -1128,6 +1140,7 @@ export function StoryCreatorShell({
               musicUrl={musicUrl}
               setMusicUrl={setMusicUrl}
               setStep={setStep}
+              goToPlans={goToPlans}
             />
           ) : null}
 
@@ -1137,6 +1150,7 @@ export function StoryCreatorShell({
               moments={moments}
               galleryPhotos={galleryPhotos}
               setStep={setStep}
+              goToPlans={goToPlans}
               storyId={storyId}
               spellCheckStatus={spellCheckStatus}
               setSpellCheckStatus={setSpellCheckStatus}

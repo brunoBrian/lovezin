@@ -200,7 +200,7 @@ describe("Occasion-driven creator coverage", () => {
     });
     expect(preview.querySelector('[data-theme="natalino"]')).not.toBeNull();
 
-    await user.click(screen.getByRole("button", { name: /3\.\s*momentos/i }));
+    await user.click(screen.getByRole("button", { name: /2\.\s*momentos/i }));
 
     const suggestionsGroup = screen.getByRole("group", {
       name: /sugestões de momentos/i,

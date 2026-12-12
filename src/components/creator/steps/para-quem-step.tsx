@@ -283,19 +283,7 @@ export function ParaQuemStep({
       </div>
 
         <div className="flex items-center justify-between">
-          {mode === "create" ? (
-            <button
-              type="button"
-              onClick={() =>
-                startTransition(() => setStep("plano"))
-              }
-              className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-100"
-            >
-              Voltar
-            </button>
-          ) : (
-            <span />
-          )}
+          <span />
           <button
             type="button"
             onClick={() => {

@@ -59,6 +59,7 @@ export interface MomentosStepProps {
   setEpilogue: Dispatch<SetStateAction<string>>;
   persistPatch: (patch: UpdateStoryPatch) => void;
   setStep: Dispatch<SetStateAction<CreatorStepId>>;
+  goToPlans: () => void;
 }
 
 export function MomentosStep({
@@ -98,6 +99,7 @@ export function MomentosStep({
   setEpilogue,
   persistPatch,
   setStep,
+  goToPlans,
 }: MomentosStepProps) {
   return (
     <section
@@ -154,7 +156,7 @@ export function MomentosStep({
           feature="Conte por Áudio"
           requiredPlanId="completo"
           description="Conte por Áudio faz parte dos planos Completo e Inesquecível."
-          onSeePlans={() => startTransition(() => setStep("revisao"))}
+          onSeePlans={goToPlans}
           action={
               <Button
                 variant="secondary"
@@ -186,7 +188,7 @@ export function MomentosStep({
           feature="Arco narrativo com IA"
           requiredPlanId="completo"
           description="Arco narrativo com IA faz parte dos planos Completo e Inesquecível."
-          onSeePlans={() => startTransition(() => setStep("revisao"))}
+          onSeePlans={goToPlans}
           action={
               <Button
                 variant="secondary"
@@ -358,7 +360,7 @@ export function MomentosStep({
           feature="Vídeo"
           requiredPlanId="completo"
           description="Vídeo faz parte dos planos Completo e Inesquecível."
-          onSeePlans={() => startTransition(() => setStep("revisao"))}
+          onSeePlans={goToPlans}
           action={
               <Button
                 variant="secondary"

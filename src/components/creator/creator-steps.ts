@@ -1,12 +1,10 @@
 export type CreatorStepId =
-  | "plano"
   | "para-quem"
   | "momentos"
   | "aparencia"
   | "revisao";
 
 export const STEPS: { id: CreatorStepId; label: string }[] = [
-  { id: "plano", label: "Plano" },
   { id: "para-quem", label: "Para quem" },
   { id: "momentos", label: "Momentos" },
   { id: "aparencia", label: "Aparência" },
@@ -70,8 +68,6 @@ export function getStepLabel(
 ): string {
   void mode;
   switch (id) {
-    case "plano":
-      return "Plano";
     case "para-quem":
       return "Para quem";
     case "momentos":

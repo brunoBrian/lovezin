@@ -441,7 +441,7 @@ describe("ConversationalInterview", () => {
       ).toHaveValue("Para sempre.");
 
       // Jump to Revisão and use quick access back to all fields
-      await user.click(screen.getByRole("button", { name: /5\. revisão/i }));
+      await user.click(screen.getByRole("button", { name: /4\. revisar/i }));
       await user.click(
         screen.getByRole("button", { name: /editar todos os campos/i })
       );
@@ -491,7 +491,7 @@ describe("ConversationalInterview", () => {
         />
       );
 
-      await user.click(screen.getByRole("button", { name: /3\. momentos/i }));
+      await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
       await user.click(
         screen.getByRole("button", {
           name: /gerar abertura, transições e fecho/i,
@@ -505,7 +505,7 @@ describe("ConversationalInterview", () => {
       });
 
       // Return to Step 1 in guided interview mode and verify first-memory & favorite-detail synced
-      await user.click(screen.getByRole("button", { name: /2\. para quem/i }));
+      await user.click(screen.getByRole("button", { name: /1\. para quem/i }));
       await user.click(
         await screen.findByRole("button", { name: /^próxima$/i })
       );

@@ -311,7 +311,7 @@ describe("AI Creator UI", () => {
         />
       );
 
-      await user.click(screen.getByRole("button", { name: /3\. momentos/i }));
+      await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
 
       const arcBtn = screen.getByRole("button", {
         name: /gerar abertura, transições e fecho/i,

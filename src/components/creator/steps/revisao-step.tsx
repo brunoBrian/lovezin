@@ -108,6 +108,7 @@ export interface RevisaoStepProps {
   moments: CreatorMoment[];
   galleryPhotos: StoryViewPhoto[];
   setStep: Dispatch<SetStateAction<CreatorStepId>>;
+  goToPlans: () => void;
   storyId: string | null;
   spellCheckStatus: "idle" | "running" | "done" | "error";
   setSpellCheckStatus: Dispatch<SetStateAction<"idle" | "running" | "done" | "error">>;
@@ -147,6 +148,7 @@ export function RevisaoStep({
   moments,
   galleryPhotos,
   setStep,
+  goToPlans,
   storyId,
   spellCheckStatus,
   setSpellCheckStatus,
@@ -382,7 +384,7 @@ export function RevisaoStep({
             feature="Modo Surpresa e PIN"
             requiredPlanId="completo"
             description="Modo Surpresa e proteção por PIN fazem parte dos planos Completo e Inesquecível."
-            onSeePlans={() => startTransition(() => setStep("revisao"))}
+            onSeePlans={goToPlans}
             action={
               <Button
                 variant="secondary"
@@ -461,23 +463,21 @@ export function RevisaoStep({
       </section>
 
       {storyId && (mode === "create" || paidPlanId !== "inesquecivel") ? (
-        <CheckoutPanel
-          storyId={storyId}
-          shortCode={shortCode}
-          initialEmail={initialStory?.creatorEmail ?? ""}
-          initialPlanId={checkoutTargetPlan}
-          currentPaidPlanId={mode === "edit" ? paidPlanId : null}
-          promoCode={promoCode}
-          onChangePlan={
-            mode === "create"
-              ? () => startTransition(() => setStep("plano"))
-              : undefined
-          }
-          onRemoveExcessItems={() =>
-            startTransition(() => setStep("momentos"))
-          }
-          onPaymentApproved={handlePaymentApproved}
-        />
+        <div id="planos" className="scroll-mt-6">
+          <CheckoutPanel
+            storyId={storyId}
+            shortCode={shortCode}
+            initialEmail={initialStory?.creatorEmail ?? ""}
+            initialPlanId={checkoutTargetPlan}
+            currentPaidPlanId={mode === "edit" ? paidPlanId : null}
+            promoCode={promoCode}
+            onChangePlan={mode === "create" ? goToPlans : undefined}
+            onRemoveExcessItems={() =>
+              startTransition(() => setStep("momentos"))
+            }
+            onPaymentApproved={handlePaymentApproved}
+          />
+        </div>
       ) : (
         <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-sm text-emerald-950">
           <p className="font-semibold">

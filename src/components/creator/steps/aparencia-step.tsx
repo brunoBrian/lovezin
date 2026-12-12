@@ -28,6 +28,7 @@ export interface AparenciaStepProps {
   musicUrl: string;
   setMusicUrl: Dispatch<SetStateAction<string>>;
   setStep: Dispatch<SetStateAction<CreatorStepId>>;
+  goToPlans: () => void;
 }
 
 export function AparenciaStep({
@@ -46,6 +47,7 @@ export function AparenciaStep({
   musicUrl,
   setMusicUrl,
   setStep,
+  goToPlans,
 }: AparenciaStepProps) {
   return (
     <section
@@ -70,7 +72,7 @@ export function AparenciaStep({
         disabled={isFormDisabled}
         onSelectTheme={handleThemeSelect}
         onRequestUpgrade={handleRequestUpgrade}
-        onSeePlans={() => startTransition(() => setStep("revisao"))}
+        onSeePlans={goToPlans}
       />
 
       <div className="flex flex-col gap-3 border-t border-neutral-200 pt-5">
@@ -108,7 +110,7 @@ export function AparenciaStep({
             feature="Música de fundo"
             requiredPlanId="completo"
             description="Música de fundo faz parte dos planos Completo e Inesquecível."
-            onSeePlans={() => startTransition(() => setStep("revisao"))}
+            onSeePlans={goToPlans}
             action={
               <Button
                 variant="secondary"

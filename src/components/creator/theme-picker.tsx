@@ -17,7 +17,8 @@ export interface ThemePickerProps {
   themes: ThemeId[];
   selectedThemeId: ThemeId;
   mode: "create" | "edit";
-  paidPlanId?: PlanId | null;
+  /** Plano vigente (pago no modo edição, escolhido na criação). */
+  paidPlanId: PlanId;
   disabled?: boolean;
   onSelectTheme: (themeId: ThemeId) => void;
   onRequestUpgrade?: (targetPlanId: PlanId) => void;
@@ -37,7 +38,7 @@ export function ThemePicker({
   themes,
   selectedThemeId,
   mode,
-  paidPlanId = null,
+  paidPlanId,
   disabled = false,
   onSelectTheme,
   onRequestUpgrade,
@@ -47,13 +48,13 @@ export function ThemePicker({
     null
   );
 
-  const allowedThemeIds = paidPlanId
-    ? new Set(getAllowedThemes(occasionId, paidPlanId).map((t) => t.id))
-    : null;
+  const allowedThemeIds = new Set(
+    getAllowedThemes(occasionId, paidPlanId).map((t) => t.id)
+  );
 
   const upgradeTargetPlan: PlanId = "completo";
   const upgradeDiffCents =
-    paidPlanId && paidPlanId === "essencial"
+    paidPlanId === "essencial"
       ? getUpgradePriceCents(paidPlanId, upgradeTargetPlan)
       : null;
 
@@ -82,8 +83,7 @@ export function ThemePicker({
         {themes.map((themeId) => {
           const theme = getTheme(themeId);
           const isSelected = selectedThemeId === themeId;
-          const isLocked =
-            allowedThemeIds !== null && !allowedThemeIds.has(themeId);
+          const isLocked = !allowedThemeIds.has(themeId);
 
           return (
             <button
@@ -163,7 +163,7 @@ export function ThemePicker({
       {upgradePromptTheme && upgradeDiffCents !== null ? (
         <div role="region" aria-label="Oferta de upgrade de tema">
           <UpgradeNotice
-            currentPlanId={paidPlanId ?? "essencial"}
+            currentPlanId={paidPlanId}
             feature="Temas exclusivos"
             requiredPlanId={upgradeTargetPlan}
             description={`O tema ${getTheme(upgradePromptTheme).name} faz parte do ${PLANS[upgradeTargetPlan].name} (+${formatReaisCompact(upgradeDiffCents)}), que libera todos os temas, música e edição para sempre.`}

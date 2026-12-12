@@ -464,7 +464,7 @@ describe("Creator UI components", () => {
       );
 
       await user.click(
-        screen.getByRole("button", { name: /3\. momentos/i })
+        screen.getByRole("button", { name: /2\. momentos/i })
       );
 
       const galleryList = screen.getByRole("list", {
@@ -947,6 +947,139 @@ describe("Creator UI components", () => {
           unlockAt: new Date("2029-01-15T10:00").toISOString(),
         }
       );
+    });
+  });
+  describe("Etapas sem Plano", () => {
+    const baseStory = {
+      id: "story-1",
+      shortCode: "abc12345",
+      status: "DRAFT" as const,
+      planId: null,
+      editUntil: null,
+      themeId: "classico" as const,
+      recipientNames: ["Ana", "Lucas"],
+      creatorName: "Lucas",
+      dedication: "Para sempre.",
+      intro: null,
+      epilogue: null,
+      counterStartAt: null,
+      musicUrl: null,
+      creatorEmail: null,
+      moments: [],
+      galleryPhotos: [],
+    };
+
+    beforeEach(() => {
+      mockCreateOrGetDraftAction.mockResolvedValue({
+        ok: true,
+        data: { storyId: "story-new", shortCode: "new12345" },
+      });
+    });
+
+    it("nova história abre em Para quem e não tem etapa Plano", async () => {
+      render(
+        <StoryCreatorShell
+          mode="create"
+          occasion={casalOccasion}
+          initialStory={null}
+        />
+      );
+
+      const nav = screen.getByRole("navigation", {
+        name: /etapas da criação/i,
+      });
+      expect(
+        within(nav).queryByRole("button", { name: /plano/i })
+      ).toBeNull();
+      expect(within(nav).getAllByRole("button")).toHaveLength(4);
+      expect(
+        within(nav).getByRole("button", { name: /^1\. para quem/i })
+      ).toHaveAttribute("aria-current", "step");
+      // Para quem abre na entrevista guiada (primeira pergunta da ocasião)
+      expect(
+        await screen.findByLabelText(/qual é o nome de vocês dois/i)
+      ).toBeInTheDocument();
+    });
+
+    it("última etapa se chama Revisar e pagar", () => {
+      render(
+        <StoryCreatorShell
+          mode="create"
+          occasion={casalOccasion}
+          initialStory={null}
+        />
+      );
+      expect(
+        screen.getByRole("button", { name: /4\. revisar e pagar/i })
+      ).toBeInTheDocument();
+    });
+
+    it("momentos concluído mostra estado acessível", async () => {
+      const user = userEvent.setup();
+      render(
+        <StoryCreatorShell
+          mode="create"
+          occasion={casalOccasion}
+          initialStory={{
+            ...baseStory,
+            moments: [
+              {
+                id: "m-1",
+                position: 0,
+                title: "Primeiro encontro",
+                text: "Foi lindo.",
+              },
+            ],
+          }}
+        />
+      );
+
+      await user.click(screen.getByRole("button", { name: /3\. aparência/i }));
+      expect(
+        screen.getByRole("button", { name: /2\. momentos, concluída/i })
+      ).toBeInTheDocument();
+    });
+
+    it("modo edição pago: última etapa Revisar", async () => {
+      const user = userEvent.setup();
+      render(
+        <StoryCreatorShell
+          mode="edit"
+          occasion={casalOccasion}
+          initialStory={{
+            ...baseStory,
+            status: "PAID",
+            planId: "completo",
+            editUntil: null,
+            creatorEmail: "lucas@example.com",
+          }}
+        />
+      );
+
+      expect(
+        screen.queryByRole("button", { name: /revisar e pagar/i })
+      ).toBeNull();
+      await user.click(screen.getByRole("button", { name: /^4\. revisar/i }));
+      expect(
+        screen.getByRole("button", { name: /4\. revisar$/i })
+      ).toHaveAttribute("aria-current", "step");
+    });
+
+    it("?plano=essencial bloqueia música com aviso do Essencial", async () => {
+      const user = userEvent.setup();
+      render(
+        <StoryCreatorShell
+          mode="create"
+          occasion={casalOccasion}
+          initialPlanId="essencial"
+          initialStory={baseStory}
+        />
+      );
+
+      await user.click(screen.getByRole("button", { name: /3\. aparência/i }));
+      expect(
+        screen.getAllByText(/Você está criando no plano Essencial\./).length
+      ).toBeGreaterThan(0);
     });
   });
 });
