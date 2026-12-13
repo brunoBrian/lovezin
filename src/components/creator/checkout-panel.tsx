@@ -28,7 +28,11 @@ import {
   type PlanId,
   type StoryPlanCheckInput,
 } from "@/lib/plans";
-import { choosePlan, type PlanChoiceResult } from "./plan-choice";
+import {
+  choosePlan,
+  describeExcess,
+  type PlanChoiceResult,
+} from "./plan-choice";
 import { formatReaisCompact } from "./theme-picker";
 
 export interface CheckoutPanelProps {
@@ -50,24 +54,6 @@ export interface CheckoutPanelProps {
 type PlanWarning = Extract<PlanChoiceResult, { kind: "warn" }>;
 
 const INITIAL_CHECKOUT_STATE: CheckoutState = { status: "idle" };
-
-function describeExcess(item: PlanExcess, planId: PlanId): string {
-  const planName = PLANS[planId].name;
-  switch (item.kind) {
-    case "MOMENTS":
-      return `Sua história tem ${item.current} momentos (o plano ${planName} permite até ${item.limit}).`;
-    case "PHOTOS":
-      return `Sua história tem ${item.current} fotos (o plano ${planName} permite até ${item.limit}).`;
-    case "THEME":
-      return `O tema escolhido não está incluído no plano ${planName}.`;
-    case "MUSIC":
-      return `A música de fundo não está disponível no plano ${planName}.`;
-    case "AUDIO_VIDEO":
-      return `Momentos em áudio ou vídeo exigem o plano Inesquecível.`;
-    case "SEALED":
-      return `Momentos selados exigem o plano Inesquecível.`;
-  }
-}
 
 function getRecommendedPlan(excess: PlanExcess[]): PlanId {
   let highest: PlanId = "completo";
@@ -409,11 +395,21 @@ export function CheckoutPanel({
                     </li>
                   ))}
                 </ul>
+                {planWarning.suggested === null ? (
+                  <p>
+                    Nenhum plano comporta todo esse conteúdo. Remova alguns
+                    itens para continuar.
+                  </p>
+                ) : null}
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              {planWarning.suggested !== planWarning.chosen ? (
-                <Button onClick={() => applyPlan(planWarning.suggested)}>
+              {planWarning.suggested !== null ? (
+                <Button
+                  onClick={() =>
+                    planWarning.suggested && applyPlan(planWarning.suggested)
+                  }
+                >
                   Usar plano {PLANS[planWarning.suggested].name}
                 </Button>
               ) : null}

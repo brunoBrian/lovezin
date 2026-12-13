@@ -147,8 +147,39 @@ describe("CheckoutPanel — aviso de plano antes do Pix", () => {
     expect(
       within(alert).queryByRole("button", { name: /usar plano/i })
     ).toBeNull();
+    expect(alert).toHaveTextContent(
+      "Nenhum plano comporta todo esse conteúdo. Remova alguns itens para continuar."
+    );
     expect(
       within(alert).getByRole("button", { name: "Voltar e ajustar" })
     ).toBeInTheDocument();
+  });
+
+  it("Usar plano sugere o menor plano que comporta tudo", async () => {
+    const user = userEvent.setup();
+    renderPanel({
+      initialPlanId: "inesquecivel",
+      planCheckInput: { ...TWELVE_MOMENTS, momentCount: 6, photoCount: 40 },
+    });
+
+    await user.click(screen.getByRole("radio", { name: /essencial/i }));
+    const alert = screen.getByRole("alert");
+    expect(
+      within(alert).getByRole("button", { name: "Usar plano Inesquecível" })
+    ).toBeInTheDocument();
+  });
+
+  it("Essencial sem plano que comporte também não oferece Usar plano", async () => {
+    const user = userEvent.setup();
+    renderPanel({
+      planCheckInput: { ...TWELVE_MOMENTS, momentCount: 6, photoCount: 60 },
+    });
+
+    await user.click(screen.getByRole("radio", { name: /essencial/i }));
+    const alert = screen.getByRole("alert");
+    expect(
+      within(alert).queryByRole("button", { name: /usar plano/i })
+    ).toBeNull();
+    expect(alert).toHaveTextContent("Nenhum plano comporta todo esse conteúdo.");
   });
 });

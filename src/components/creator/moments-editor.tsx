@@ -26,6 +26,7 @@ import {
 import type { Tone } from "@/occasions";
 import { AiRewritePanel } from "./ai-rewrite-panel";
 import { MomentSuggestions } from "./moment-suggestions";
+import { OverLimitBadge } from "./plan-excess-banner";
 import { PhotoUploader, type UploadedPhoto } from "./photo-uploader";
 import { formatReaisCompact } from "./theme-picker";
 
@@ -57,6 +58,10 @@ export interface MomentsEditorProps {
   disabled?: boolean;
   onMomentsChange: (nextMoments: CreatorMoment[]) => void;
   onRequestUpgrade?: (targetPlan: PlanId) => void;
+  /** Momentos com índice (na ordem exibida) ≥ este valor estão fora do plano. */
+  overLimitFrom?: number | null;
+  /** Nome do plano em vigor, para o selo "Fora do {planName}". */
+  planName?: string;
 }
 
 interface AddMomentFormState {
@@ -163,6 +168,8 @@ export function MomentsEditor({
   disabled = false,
   onMomentsChange,
   onRequestUpgrade,
+  overLimitFrom = null,
+  planName,
 }: MomentsEditorProps) {
   const titleId = useId();
   const dateId = useId();
@@ -565,6 +572,9 @@ export function MomentsEditor({
                     aria-hidden="true"
                   />
                   <span>Momento {index + 1}</span>
+                  {overLimitFrom !== null && index >= overLimitFrom ? (
+                    <OverLimitBadge planName={planName} />
+                  ) : null}
                 </div>
 
                 <div className="flex items-center gap-1.5">

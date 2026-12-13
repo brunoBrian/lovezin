@@ -5,6 +5,9 @@ import {
   buildPlanCheckInput,
   choosePlan,
   countStoryPhotos,
+  describeExcess,
+  galleryOverLimitFrom,
+  momentsOverLimitFrom,
 } from "./plan-choice";
 
 const EMPTY: StoryPlanCheckInput = {
@@ -83,6 +86,59 @@ describe("plan-choice", () => {
     expect(result.kind).toBe("warn");
     if (result.kind !== "warn") return;
     expect(result.suggested).toBe("inesquecivel");
+  });
+
+  it("sugere o menor plano que comporta a história inteira", () => {
+    // 6 momentos (Essencial: 5) e 40 fotos (Completo: 30) → só o Inesquecível
+    // comporta tudo, mesmo que o excesso de momentos peça só o Completo.
+    const result = choosePlan(
+      { ...EMPTY, momentCount: 6, photoCount: 40 },
+      "essencial"
+    );
+    expect(result.kind).toBe("warn");
+    if (result.kind !== "warn") return;
+    expect(result.suggested).toBe("inesquecivel");
+  });
+
+  it("sem plano que comporte, suggested é null", () => {
+    const result = choosePlan(
+      { ...EMPTY, momentCount: 6, photoCount: 60 },
+      "essencial"
+    );
+    expect(result.kind).toBe("warn");
+    if (result.kind !== "warn") return;
+    expect(result.suggested).toBeNull();
+
+    const top = choosePlan({ ...EMPTY, photoCount: 60 }, "inesquecivel");
+    expect(top.kind).toBe("warn");
+    if (top.kind !== "warn") return;
+    expect(top.suggested).toBeNull();
+  });
+
+  it("describeExcess descreve o excesso no plano", () => {
+    expect(
+      describeExcess(
+        { kind: "MOMENTS", current: 7, limit: 5, requiredPlan: "completo" },
+        "essencial"
+      )
+    ).toBe("Sua história tem 7 momentos (o plano Essencial permite até 5).");
+  });
+
+  it("momentsOverLimitFrom marca a partir do limite do plano", () => {
+    expect(momentsOverLimitFrom(7, 5)).toBe(5);
+    expect(momentsOverLimitFrom(5, 5)).toBeNull();
+    expect(momentsOverLimitFrom(40, null)).toBeNull();
+  });
+
+  it("galleryOverLimitFrom conta fotos de momentos primeiro", () => {
+    const moments = [{ photoUrl: "a" }, { photoUrl: null }, { photoUrl: "b" }];
+    // 2 fotos em momentos + 15 na galeria = 17 > 15 → galeria a partir do 13º
+    expect(galleryOverLimitFrom(moments, 15, 15)).toBe(13);
+    // 2 + 13 = 15 → nada fora
+    expect(galleryOverLimitFrom(moments, 13, 15)).toBeNull();
+    // fotos de momentos já passam do limite → toda a galeria fica fora
+    expect(galleryOverLimitFrom(moments, 3, 1)).toBe(0);
+    expect(galleryOverLimitFrom(moments, 0, 1)).toBeNull();
   });
 
   it("adjustTargetFor leva à etapa/sub-etapa do primeiro excesso", () => {

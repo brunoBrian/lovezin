@@ -1,5 +1,7 @@
 import {
+  PLAN_ORDER,
   PLAN_RANK,
+  PLANS,
   validateStoryAgainstPlan,
   type PlanExcess,
   type PlanId,
@@ -13,13 +15,14 @@ export type PlanChoiceResult =
       kind: "warn";
       chosen: PlanId;
       excesses: PlanExcess[];
-      suggested: PlanId;
+      /** Menor plano (a partir do escolhido) que comporta a história inteira; `null` se nenhum comporta. */
+      suggested: PlanId | null;
     };
 
 /**
  * Decide o que acontece ao escolher um plano na etapa "Revisar e pagar":
  * se a história cabe, aplica; se não, avisa (escolha provisória) e sugere o
- * menor plano que comporta todos os excessos.
+ * menor plano acima do escolhido que comporta a história inteira (ou nenhum).
  */
 export function choosePlan(
   input: StoryPlanCheckInput,
@@ -30,12 +33,12 @@ export function choosePlan(
     return { kind: "apply", planId: chosen };
   }
 
-  let suggested: PlanId = chosen;
-  for (const item of excesses) {
-    if (item.requiredPlan && PLAN_RANK[item.requiredPlan] > PLAN_RANK[suggested]) {
-      suggested = item.requiredPlan;
-    }
-  }
+  const suggested =
+    PLAN_ORDER.find(
+      (planId) =>
+        PLAN_RANK[planId] > PLAN_RANK[chosen] &&
+        validateStoryAgainstPlan(input, planId).length === 0
+    ) ?? null;
   return { kind: "warn", chosen, excesses, suggested };
 }
 
@@ -94,4 +97,51 @@ export function adjustTargetFor(excesses: readonly PlanExcess[]): AdjustTarget {
     default:
       return { step: "momentos", subStep: "linha-do-tempo" };
   }
+}
+
+/** Frase que explica um excesso em relação ao plano `planId`. */
+export function describeExcess(item: PlanExcess, planId: PlanId): string {
+  const planName = PLANS[planId].name;
+  switch (item.kind) {
+    case "MOMENTS":
+      return `Sua história tem ${item.current} momentos (o plano ${planName} permite até ${item.limit}).`;
+    case "PHOTOS":
+      return `Sua história tem ${item.current} fotos (o plano ${planName} permite até ${item.limit}).`;
+    case "THEME":
+      return `O tema escolhido não está incluído no plano ${planName}.`;
+    case "MUSIC":
+      return `A música de fundo não está disponível no plano ${planName}.`;
+    case "AUDIO_VIDEO":
+      return `Momentos em áudio ou vídeo exigem o plano Inesquecível.`;
+    case "SEALED":
+      return `Momentos selados exigem o plano Inesquecível.`;
+  }
+}
+
+/**
+ * Índice (na ordem exibida) do primeiro momento fora do plano, ou `null`
+ * quando todos cabem.
+ */
+export function momentsOverLimitFrom(
+  momentCount: number,
+  maxMoments: number | null
+): number | null {
+  return maxMoments !== null && momentCount > maxMoments ? maxMoments : null;
+}
+
+/**
+ * Índice da primeira foto da galeria fora do plano, ou `null`.
+ *
+ * Mesma contagem de `countStoryPhotos`: as fotos de momentos contam primeiro
+ * (elas acompanham o momento) e a galeria ocupa o que sobra do limite; as
+ * fotos da galeria acima disso ficam marcadas, na ordem exibida.
+ */
+export function galleryOverLimitFrom(
+  moments: ReadonlyArray<{ photoUrl?: string | null }>,
+  galleryPhotoCount: number,
+  maxPhotos: number
+): number | null {
+  const momentPhotos = countStoryPhotos(moments, 0);
+  const galleryAllowed = Math.max(0, maxPhotos - momentPhotos);
+  return galleryPhotoCount > galleryAllowed ? galleryAllowed : null;
 }

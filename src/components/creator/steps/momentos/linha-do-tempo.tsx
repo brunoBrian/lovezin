@@ -8,7 +8,7 @@ import {
 } from "react";
 import type { NarrativeArcActionState } from "@/actions/ai";
 import { Button } from "@/components/ui/button";
-import type { PlanId } from "@/lib/plans";
+import { PLANS, type PlanId } from "@/lib/plans";
 import type { OccasionConfig } from "@/occasions";
 import { CreatorHelpStrip } from "../../creator-help-strip";
 import { MomentsEditor, type CreatorMoment } from "../../moments-editor";
@@ -44,6 +44,8 @@ export interface LinhaDoTempoProps {
   setArcTone: Dispatch<SetStateAction<string>>;
   arcState: NarrativeArcActionState;
   goToPlans: () => void;
+  /** Momentos com índice ≥ este valor ficam marcados como fora do plano. */
+  overLimitFrom?: number | null;
 }
 
 type HelpPanel = "audio" | "arc" | null;
@@ -72,6 +74,7 @@ export function LinhaDoTempo({
   setArcTone,
   arcState,
   goToPlans,
+  overLimitFrom = null,
 }: LinhaDoTempoProps) {
   const [helpPanel, setHelpPanel] = useState<HelpPanel>(null);
   const [audioBusy, setAudioBusy] = useState(false);
@@ -124,6 +127,8 @@ export function LinhaDoTempo({
         disabled={isFormDisabled}
         onMomentsChange={(next) => startTransition(() => setMoments(next))}
         onRequestUpgrade={handleRequestUpgrade}
+        overLimitFrom={overLimitFrom}
+        planName={PLANS[effectivePlanId].name}
       />
 
       <HelpDialog

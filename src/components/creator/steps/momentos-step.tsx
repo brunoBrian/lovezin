@@ -5,7 +5,7 @@ import type { NarrativeArcActionState } from "@/actions/ai";
 import type { UpdateStoryPatch } from "@/actions/story";
 import type { StoryViewPhoto } from "@/components/story/story-view";
 import { Button } from "@/components/ui/button";
-import type { PlanDefinition, PlanId } from "@/lib/plans";
+import type { PlanDefinition, PlanExcess, PlanId } from "@/lib/plans";
 import type { OccasionConfig } from "@/occasions";
 import {
   MOMENTOS_SUB_STEPS,
@@ -14,6 +14,7 @@ import {
 } from "../creator-steps";
 import type { GalleryVideoInfo } from "../gallery-video-uploader";
 import type { CreatorMoment } from "../moments-editor";
+import { PlanExcessBanner } from "../plan-excess-banner";
 import type { UploadedPhoto } from "../photo-uploader";
 import type { NarrationAudioInfo } from "../tell-by-audio-panel";
 import { CartaFinal } from "./momentos/carta-final";
@@ -62,6 +63,12 @@ export interface MomentosStepProps {
   persistPatch: (patch: UpdateStoryPatch) => void;
   setStep: Dispatch<SetStateAction<CreatorStepId>>;
   goToPlans: () => void;
+  /** Excessos do plano em vigor (mesma fonte que o checkout). */
+  planExcesses: PlanExcess[];
+  /** Primeiro momento (ordem exibida) fora do plano, ou null. */
+  momentsOverLimitFrom: number | null;
+  /** Primeira foto da galeria fora do plano, ou null. */
+  galleryOverLimitFrom: number | null;
 }
 
 const SUB_STEP_TITLES: Record<MomentosSubStep, string> = {
@@ -147,6 +154,12 @@ export function MomentosStep({
         </h2>
       </div>
 
+      <PlanExcessBanner
+        planId={props.effectivePlanId}
+        excesses={props.planExcesses}
+        onSeePlans={props.goToPlans}
+      />
+
       {/* As três sub-etapas ficam montadas (inativas com `hidden`) para não
           descartar rascunhos locais nem uploads em andamento. */}
       <div hidden={subStep !== "linha-do-tempo"}>
@@ -175,6 +188,7 @@ export function MomentosStep({
             setArcTone={props.setArcTone}
             arcState={props.arcState}
             goToPlans={props.goToPlans}
+            overLimitFrom={props.momentsOverLimitFrom}
           />
         ) : (
           <PreparingDraft failed={!isPreparingDraft} />
@@ -200,6 +214,7 @@ export function MomentosStep({
             handleGalleryVideoUploaded={props.handleGalleryVideoUploaded}
             handleRemoveGalleryVideo={props.handleRemoveGalleryVideo}
             goToPlans={props.goToPlans}
+            overLimitFrom={props.galleryOverLimitFrom}
           />
         ) : (
           <PreparingDraft failed={!isPreparingDraft} />

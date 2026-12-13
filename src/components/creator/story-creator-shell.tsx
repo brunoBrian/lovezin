@@ -45,6 +45,7 @@ import { trackFunnelEvent } from "@/lib/analytics/events";
 import {
   getUpgradePriceCents,
   PLANS,
+  validateStoryAgainstPlan,
   type PlanExcess,
   type PlanId,
 } from "@/lib/plans";
@@ -73,6 +74,8 @@ import {
   adjustTargetFor,
   buildPlanCheckInput,
   countStoryPhotos,
+  galleryOverLimitFrom,
+  momentsOverLimitFrom,
 } from "./plan-choice";
 import { type NarrationAudioInfo } from "./tell-by-audio-panel";
 import { formatReaisCompact } from "./theme-picker";
@@ -854,6 +857,15 @@ export function StoryCreatorShell({
     musicUrl,
   });
 
+  // Mesma fonte que o CheckoutPanel usa para bloquear o Pix.
+  const planExcesses = validateStoryAgainstPlan(planCheckInput, effectivePlanId);
+  const momentsOverLimit = momentsOverLimitFrom(moments.length, maxMoments);
+  const galleryOverLimit = galleryOverLimitFrom(
+    moments,
+    galleryPhotos.length,
+    maxPhotos
+  );
+
   function handleAdjustPlan(_planId: PlanId, excesses: PlanExcess[]) {
     const target = adjustTargetFor(excesses);
     goToStep(target.step, target.subStep);
@@ -1167,6 +1179,9 @@ export function StoryCreatorShell({
               persistPatch={persistPatch}
               setStep={setStep}
               goToPlans={goToPlans}
+              planExcesses={planExcesses}
+              momentsOverLimitFrom={momentsOverLimit}
+              galleryOverLimitFrom={galleryOverLimit}
             />
           ) : null}
 
@@ -1188,6 +1203,7 @@ export function StoryCreatorShell({
               setMusicUrl={setMusicUrl}
               setStep={setStep}
               goToPlans={goToPlans}
+              planExcesses={planExcesses}
             />
           ) : null}
 
@@ -1234,6 +1250,8 @@ export function StoryCreatorShell({
               planCheckInput={planCheckInput}
               onPlanApplied={setCheckoutTargetPlan}
               onAdjust={handleAdjustPlan}
+              effectivePlanId={effectivePlanId}
+              planExcesses={planExcesses}
             />
           ) : null}
         </div>

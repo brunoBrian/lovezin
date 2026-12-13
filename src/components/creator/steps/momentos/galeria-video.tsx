@@ -10,6 +10,7 @@ import {
   type GalleryVideoInfo,
 } from "../../gallery-video-uploader";
 import { PhotoUploader, type UploadedPhoto } from "../../photo-uploader";
+import { OverLimitBadge } from "../../plan-excess-banner";
 import { UpgradeNotice } from "../../upgrade-notice";
 
 export interface GaleriaVideoProps {
@@ -29,6 +30,8 @@ export interface GaleriaVideoProps {
   handleGalleryVideoUploaded: (video: GalleryVideoInfo) => void;
   handleRemoveGalleryVideo: (mediaId: string) => void;
   goToPlans: () => void;
+  /** Fotos da galeria com índice ≥ este valor ficam marcadas como fora do plano. */
+  overLimitFrom?: number | null;
 }
 
 export function GaleriaVideo({
@@ -48,6 +51,7 @@ export function GaleriaVideo({
   handleGalleryVideoUploaded,
   handleRemoveGalleryVideo,
   goToPlans,
+  overLimitFrom = null,
 }: GaleriaVideoProps) {
   return (
     <div className="flex flex-col gap-6">
@@ -81,6 +85,11 @@ export function GaleriaVideo({
                   }
                   sizes="(max-width: 640px) 50vw, 200px"
                 />
+                {overLimitFrom !== null && idx >= overLimitFrom ? (
+                  <span className="absolute bottom-1.5 left-1.5">
+                    <OverLimitBadge planName={effectivePlan.name} />
+                  </span>
+                ) : null}
                 {!isFormDisabled ? (
                   <button
                     type="button"

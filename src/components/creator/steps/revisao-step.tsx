@@ -28,6 +28,7 @@ import type {
   StoryPlanCheckInput,
 } from "@/lib/plans";
 import { CheckoutPanel } from "../checkout-panel";
+import { PlanExcessBanner } from "../plan-excess-banner";
 import type { CreatorStepId, MomentosSubStep } from "../creator-steps";
 import type { CreatorMoment } from "../moments-editor";
 import type { CreatorStoryData } from "../story-creator-shell";
@@ -152,6 +153,9 @@ export interface RevisaoStepProps {
   planCheckInput: StoryPlanCheckInput;
   onPlanApplied: (planId: PlanId) => void;
   onAdjust: (planId: PlanId, excesses: PlanExcess[]) => void;
+  /** Plano em vigor e o que dele excede (mesma fonte que o bloqueio do Pix). */
+  effectivePlanId: PlanId;
+  planExcesses: PlanExcess[];
 }
 
 export function RevisaoStep({
@@ -196,6 +200,8 @@ export function RevisaoStep({
   planCheckInput,
   onPlanApplied,
   onAdjust,
+  effectivePlanId,
+  planExcesses,
 }: RevisaoStepProps) {
   const plansHeadingId = useId();
   // Aberto por padrão só se já há agendamento ou PIN; depois disso o
@@ -309,6 +315,11 @@ export function RevisaoStep({
           >
             {mode === "edit" ? "Seu plano" : "Escolha seu plano"}
           </h2>
+          <PlanExcessBanner
+            planId={effectivePlanId}
+            excesses={planExcesses}
+            onSeePlans={goToPlans}
+          />
           {storyId ? (
             <CheckoutPanel
               storyId={storyId}

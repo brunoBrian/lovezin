@@ -4,12 +4,13 @@ import { startTransition, type Dispatch, type SetStateAction } from "react";
 import type { UpdateStoryPatch } from "@/actions/story";
 import { UpgradeNotice } from "@/components/creator/upgrade-notice";
 import { Button } from "@/components/ui/button";
-import type { PlanId } from "@/lib/plans";
+import type { PlanExcess, PlanId } from "@/lib/plans";
 import { parseYoutubeVideoId } from "@/lib/youtube";
 import type { OccasionConfig } from "@/occasions";
 import type { BackgroundAnimation, ThemeId } from "@/themes";
 import { AnimationPicker } from "../animation-picker";
 import type { CreatorStepId } from "../creator-steps";
+import { PlanExcessBanner } from "../plan-excess-banner";
 import { ThemePicker } from "../theme-picker";
 
 export interface AparenciaStepProps {
@@ -29,6 +30,8 @@ export interface AparenciaStepProps {
   setMusicUrl: Dispatch<SetStateAction<string>>;
   setStep: Dispatch<SetStateAction<CreatorStepId>>;
   goToPlans: () => void;
+  /** Excessos do plano em vigor (mesma fonte que o checkout). */
+  planExcesses: PlanExcess[];
 }
 
 export function AparenciaStep({
@@ -48,12 +51,19 @@ export function AparenciaStep({
   setMusicUrl,
   setStep,
   goToPlans,
+  planExcesses,
 }: AparenciaStepProps) {
   return (
     <section
       aria-label="Aparência"
       className="flex flex-col gap-6 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6"
     >
+      <PlanExcessBanner
+        planId={effectivePlanId}
+        excesses={planExcesses}
+        onSeePlans={goToPlans}
+      />
+
       <div>
         <h2 className="text-base font-semibold text-neutral-900">
           Tema visual
