@@ -861,9 +861,17 @@ describe("Creator UI components", () => {
         expect(mockCheckPaymentStatusAction).toHaveBeenCalledTimes(1);
 
         await vi.advanceTimersByTimeAsync(3000);
+        const confirmation = await screen.findByRole("region", {
+          name: "Pagamento confirmado",
+        });
         expect(
-          await screen.findByText(/pagamento confirmado/i)
+          within(confirmation).getByRole("heading", {
+            name: "Carta lacrada! Sua história está no ar.",
+          })
         ).toBeInTheDocument();
+        expect(
+          confirmation.querySelector('[data-testid="brand-seal-disc"]')
+        ).not.toBeNull();
         expect(onPaymentApproved).toHaveBeenCalledWith("completo");
         expect(
           screen.getByRole("link", { name: /ver minha história/i })

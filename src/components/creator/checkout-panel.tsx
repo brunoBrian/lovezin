@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { AlertCircle, CheckCircle2, Copy, ExternalLink } from "lucide-react";
+import { AlertCircle, Copy, ExternalLink } from "lucide-react";
 import {
   startTransition,
   useActionState,
@@ -16,6 +16,7 @@ import {
   simulateDevPixApprovalAction,
   type CheckoutState,
 } from "@/actions/checkout";
+import { BrandSeal } from "@/components/brand/brand-seal";
 import { Button } from "@/components/ui/button";
 import { trackFunnelEvent } from "@/lib/analytics/events";
 import {
@@ -203,12 +204,13 @@ export function CheckoutPanel({
         className="flex flex-col gap-4 rounded-2xl border border-emerald-300 bg-emerald-50 p-6 text-emerald-950"
       >
         <div className="flex items-center gap-2">
-          <CheckCircle2
-            className="h-6 w-6 text-emerald-700"
-            aria-hidden="true"
+          <BrandSeal
+            color="var(--color-brand)"
+            letterColor="var(--color-cream)"
+            size={24}
           />
           <h3 className="text-lg font-semibold">
-            Pagamento confirmado! Sua história está no ar.
+            Carta lacrada! Sua história está no ar.
           </h3>
         </div>
         <p className="text-sm text-emerald-900">
