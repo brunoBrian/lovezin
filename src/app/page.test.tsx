@@ -38,7 +38,7 @@ describe("HomePage V2 landing page", () => {
       screen.getByRole("link", { name: /^ver os temas$/i })
     ).toHaveAttribute("href", "#ocasioes");
     expect(screen.getByText("Tema Oceano")).toBeInTheDocument();
-    expect(screen.getByText("Tema Natalino")).toBeInTheDocument();
+    expect(screen.getByText("Tema Noite Estrelada")).toBeInTheDocument();
     expect(screen.getByText("Tema Clássico")).toBeInTheDocument();
     expect(screen.getAllByTestId("envelope-seal-monogram")).toHaveLength(3);
     expect(

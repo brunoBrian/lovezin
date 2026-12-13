@@ -9,7 +9,7 @@ const ENVELOPES: ReadonlyArray<{
   tilt: string;
 }> = [
   { themeId: "oceano", recipient: "Feliz aniversário, Duda", tilt: "-rotate-3" },
-  { themeId: "natalino", recipient: "Família Souza", tilt: "rotate-0" },
+  { themeId: "noite-estrelada", recipient: "Para o meu pai", tilt: "rotate-0" },
   { themeId: "classico", recipient: "Marina & Rafael", tilt: "rotate-2" },
 ];
 
