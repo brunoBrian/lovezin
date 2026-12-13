@@ -234,14 +234,13 @@ describe("SurpriseExperience 4-act flow", () => {
     await screen.findByTestId("story-act-1", {}, { timeout: 4000 });
     await user.keyboard("{ArrowRight}");
     await user.keyboard("{ArrowRight}");
-    await user.click(
-      await screen.findByRole(
-        "button",
-        { name: /Rever do início|Abrir de novo como surpresa/i },
-        { timeout: 4000 }
-      )
+    const replay = await screen.findByRole(
+      "button",
+      { name: /Rever do início|Abrir de novo como surpresa/i },
+      { timeout: 4000 }
     );
-
+    expect(screen.queryAllByText(/Feito com/)).toHaveLength(1);
+    await user.click(replay);
     expect(
       await screen.findByRole(
         "button",
@@ -249,7 +248,7 @@ describe("SurpriseExperience 4-act flow", () => {
         { timeout: 4000 }
       )
     ).toBeInTheDocument();
-    expect(screen.queryAllByText(/Feito com/).length).toBeLessThanOrEqual(1);
+    expect(screen.queryAllByText(/Feito com/)).toHaveLength(0);
   });
 
   it("keeps YoutubeMusicFacade and its iframe mounted across Acts 2–4 without unmounting on act transitions", async () => {

@@ -124,7 +124,7 @@ function EnvelopeSvgFallback({
           d={monogramToSvgPath()}
           fillRule="evenodd"
           fill={palette.waxHighlight}
-          transform="translate(146.25 102.25) scale(0.275)"
+          transform="translate(147.5 103.5) scale(0.25)"
         />
       </g>
     </svg>

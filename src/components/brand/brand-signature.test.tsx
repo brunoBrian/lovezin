@@ -16,4 +16,10 @@ describe("BrandSignature", () => {
     const { container } = render(<BrandSignature />);
     expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
+
+  it("letra do selo usa --accent-fg para manter contraste", () => {
+    const { container } = render(<BrandSignature />);
+    const paths = container.querySelectorAll("svg path");
+    expect(paths[paths.length - 1]).toHaveAttribute("fill", "var(--accent-fg)");
+  });
 });

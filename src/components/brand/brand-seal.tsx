@@ -1,5 +1,5 @@
 import { monogramToSvgPath } from "@/brand/monogram";
-import { DISC_PATH } from "@/brand/seal-disc";
+import { DISC_PATH, LETTER_TRANSFORM } from "@/brand/seal-disc";
 
 export interface BrandSealProps {
   color: string;
@@ -10,9 +10,6 @@ export interface BrandSealProps {
 }
 
 const LETTER_PATH = monogramToSvgPath();
-// The glyph is centered in its 0..100 box; 0.46 scale around the disc center.
-const LETTER_SCALE = 0.46;
-const LETTER_TRANSFORM = `translate(${50 - 50 * LETTER_SCALE} ${50 - 50 * LETTER_SCALE}) scale(${LETTER_SCALE})`;
 
 export function BrandSeal({
   color,

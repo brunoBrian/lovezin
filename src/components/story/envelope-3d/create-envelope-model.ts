@@ -695,7 +695,7 @@ export function createEnvelopeModel(
 
   // Embossed brand monogram "R" in center of wax seal
   const monogramGeo = trackGeo(
-    new THREE.ExtrudeGeometry(monogramToShape(0.16), {
+    new THREE.ExtrudeGeometry(monogramToShape(0.2), {
       depth: 0.02,
       bevelEnabled: true,
       bevelThickness: 0.008,
@@ -705,7 +705,7 @@ export function createEnvelopeModel(
   );
   const monogramMesh = new THREE.Mesh(monogramGeo, waxHighlightMat);
   monogramMesh.name = "wax_seal_embossed_monogram";
-  monogramMesh.position.set(0, -0.01, 0.044);
+  monogramMesh.position.set(0, 0, 0.044);
   monogramMesh.castShadow = true;
   waxSeal.add(monogramMesh);
 
