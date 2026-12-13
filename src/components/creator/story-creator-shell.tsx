@@ -17,6 +17,7 @@ import {
   useActionState,
   useEffect,
   useId,
+  useRef,
   useState,
 } from "react";
 import {
@@ -41,7 +42,12 @@ import {
 } from "@/components/story/story-view";
 import { SurpriseExperience } from "@/components/story/surprise-experience";
 import { trackFunnelEvent } from "@/lib/analytics/events";
-import { getUpgradePriceCents, PLANS, type PlanId } from "@/lib/plans";
+import {
+  getUpgradePriceCents,
+  PLANS,
+  type PlanExcess,
+  type PlanId,
+} from "@/lib/plans";
 import type { OccasionConfig, Question } from "@/occasions";
 import type { BackgroundAnimation, ThemeId } from "@/themes";
 import {
@@ -63,6 +69,11 @@ import {
   ReactionsInbox,
   type CreatorReactionItem,
 } from "./reactions-inbox";
+import {
+  adjustTargetFor,
+  buildPlanCheckInput,
+  countStoryPhotos,
+} from "./plan-choice";
 import { type NarrationAudioInfo } from "./tell-by-audio-panel";
 import { formatReaisCompact } from "./theme-picker";
 import { AparenciaStep } from "./steps/aparencia-step";
@@ -267,14 +278,31 @@ export function StoryCreatorShell({
     setVisited(new Set(visited).add(step));
   }
 
-  function goToPlans() {
-    startTransition(() => setStep("revisao"));
-    requestAnimationFrame(() =>
-      document
-        .getElementById("planos")
-        ?.scrollIntoView({ behavior: "smooth", block: "start" })
-    );
+  function goToStep(target: CreatorStepId, subStep?: MomentosSubStep) {
+    startTransition(() => {
+      if (subStep) setMomentosSubStep(subStep);
+      setStep(target);
+    });
   }
+
+  // Pedido de rolagem até #planos: incrementado por goToPlans e atendido num
+  // efeito depois que a etapa "revisao" (e a âncora) já foi commitada.
+  const [plansScrollRequest, setPlansScrollRequest] = useState(0);
+  const handledPlansScrollRef = useRef(0);
+  function goToPlans() {
+    startTransition(() => {
+      setStep("revisao");
+      setPlansScrollRequest((n) => n + 1);
+    });
+  }
+  useEffect(() => {
+    if (plansScrollRequest === handledPlansScrollRef.current) return;
+    if (step !== "revisao") return;
+    const anchor = document.getElementById("planos");
+    if (!anchor) return;
+    handledPlansScrollRef.current = plansScrollRequest;
+    anchor.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, [step, plansScrollRequest]);
   const [showAllFields, setShowAllFields] = useState<boolean>(mode === "edit");
   const [magicDraftOpen, setMagicDraftOpen] = useState<boolean>(false);
   const [giftPreviewOpen, setGiftPreviewOpen] = useState<boolean>(false);
@@ -815,6 +843,21 @@ export function StoryCreatorShell({
   const maxPhotos = effectivePlan.maxPhotos;
   const maxMoments = effectivePlan.maxMoments;
   const photosAtLimit = galleryPhotos.length >= maxPhotos;
+
+  // Mesmo cálculo que o servidor faz no checkout (Media PHOTO = fotos de
+  // momentos + galeria; ver plan-choice.ts).
+  const planCheckInput = buildPlanCheckInput({
+    moments,
+    photoCount: countStoryPhotos(moments, galleryPhotos.length),
+    themeId,
+    occasionThemes: occasion.themes,
+    musicUrl,
+  });
+
+  function handleAdjustPlan(_planId: PlanId, excesses: PlanExcess[]) {
+    const target = adjustTargetFor(excesses);
+    goToStep(target.step, target.subStep);
+  }
   const momentsAtLimit = maxMoments !== null && moments.length >= maxMoments;
 
   const cleanRecipientNames = recipientNames
@@ -1154,7 +1197,6 @@ export function StoryCreatorShell({
               moments={moments}
               galleryPhotos={galleryPhotos}
               setStep={setStep}
-              setMomentosSubStep={setMomentosSubStep}
               goToPlans={goToPlans}
               storyId={storyId}
               spellCheckStatus={spellCheckStatus}
@@ -1188,6 +1230,10 @@ export function StoryCreatorShell({
               promoCode={promoCode}
               handlePaymentApproved={handlePaymentApproved}
               setShowAllFields={setShowAllFields}
+              goToStep={goToStep}
+              planCheckInput={planCheckInput}
+              onPlanApplied={setCheckoutTargetPlan}
+              onAdjust={handleAdjustPlan}
             />
           ) : null}
         </div>

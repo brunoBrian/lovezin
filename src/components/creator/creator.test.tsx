@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CheckoutState } from "@/actions/checkout";
+import type { StoryPlanCheckInput } from "@/lib/plans";
 import { casalOccasion } from "@/occasions/casal";
 import { mswServer } from "@/test/msw/server";
 import { CheckoutPanel } from "./checkout-panel";
@@ -61,6 +62,15 @@ vi.mock("@/actions/magic-link", () => ({
     mockResendEditLinkAction(...args),
 }));
 
+const EMPTY_PLAN_CHECK_INPUT: StoryPlanCheckInput = {
+  momentCount: 0,
+  photoCount: 0,
+  themeIndexInOccasion: 0,
+  hasMusic: false,
+  hasAudioOrVideoMoment: false,
+  hasSealedMoment: false,
+};
+
 function hasReactOnSubmitProp(form: HTMLFormElement): boolean {
   const reactPropsKey = Object.keys(form).find((k) =>
     k.startsWith("__reactProps$")
@@ -104,7 +114,13 @@ describe("Creator UI components", () => {
       expect(hasReactOnSubmitProp(momentsForm!)).toBe(false);
 
       const { container: checkoutContainer } = render(
-        <CheckoutPanel storyId="story-1" shortCode="abc12345" />
+        <CheckoutPanel
+          storyId="story-1"
+          shortCode="abc12345"
+          planCheckInput={EMPTY_PLAN_CHECK_INPUT}
+          onPlanApplied={vi.fn()}
+          onAdjust={vi.fn()}
+        />
       );
       const checkoutForm = checkoutContainer.querySelector("form");
       expect(checkoutForm).not.toBeNull();
@@ -708,7 +724,8 @@ describe("Creator UI components", () => {
   describe("CheckoutPanel", () => {
     it("shows structured excess list and resolution actions when server returns excess", async () => {
       const user = userEvent.setup();
-      const onRemoveExcessItems = vi.fn();
+      const onAdjust = vi.fn();
+      const onPlanApplied = vi.fn();
 
       const excessResponse: CheckoutState = {
         status: "excess",
@@ -738,7 +755,9 @@ describe("Creator UI components", () => {
           shortCode="abc12345"
           initialPlanId="essencial"
           initialEmail="lucas@example.com"
-          onRemoveExcessItems={onRemoveExcessItems}
+          planCheckInput={EMPTY_PLAN_CHECK_INPUT}
+          onPlanApplied={onPlanApplied}
+          onAdjust={onAdjust}
         />
       );
 
@@ -748,23 +767,35 @@ describe("Creator UI components", () => {
       expect(within(alert).getByText(/8 momentos/i)).toBeInTheDocument();
       expect(within(alert).getByText(/música/i)).toBeInTheDocument();
 
-      const switchPlanBtn = screen.getByRole("button", {
-        name: /trocar para completo/i,
+      // Rede de segurança do servidor usa o mesmo vocabulário do aviso
+      // provisório: "Usar plano X" / "Voltar e ajustar".
+      expect(
+        within(alert).getByRole("button", { name: /usar plano completo/i })
+      ).toBeInTheDocument();
+      const removeItemsBtn = within(alert).getByRole("button", {
+        name: /voltar e ajustar/i,
       });
-      const removeItemsBtn = screen.getByRole("button", {
-        name: /remover itens/i,
-      });
-      expect(switchPlanBtn).toBeInTheDocument();
       expect(removeItemsBtn).toBeInTheDocument();
 
-      await user.click(switchPlanBtn);
+      await user.click(removeItemsBtn);
+      expect(onAdjust).toHaveBeenCalledTimes(1);
+      expect(onAdjust).toHaveBeenCalledWith(
+        "essencial",
+        excessResponse.excess
+      );
+      // Mexer no plano torna o aviso do servidor obsoleto até o próximo Pix.
+      expect(screen.queryByRole("alert")).toBeNull();
+
+      await user.click(screen.getByRole("button", { name: /gerar pix/i }));
+      const alertAgain = await screen.findByRole("alert");
+      await user.click(
+        within(alertAgain).getByRole("button", { name: /usar plano completo/i })
+      );
+      expect(onPlanApplied).toHaveBeenLastCalledWith("completo");
       const completoRadio = screen.getByRole("radio", {
         name: /completo/i,
       }) as HTMLInputElement;
       expect(completoRadio.checked).toBe(true);
-
-      await user.click(removeItemsBtn);
-      expect(onRemoveExcessItems).toHaveBeenCalledTimes(1);
     });
 
     it("polls checkPaymentStatusAction every 3s until APPROVED and renders link to published story", async () => {
@@ -796,6 +827,9 @@ describe("Creator UI components", () => {
             storyId="story-1"
             shortCode="abc12345"
             initialEmail="lucas@example.com"
+            planCheckInput={EMPTY_PLAN_CHECK_INPUT}
+            onPlanApplied={vi.fn()}
+            onAdjust={vi.fn()}
             onPaymentApproved={onPaymentApproved}
           />
         );
@@ -1082,6 +1116,129 @@ describe("Creator UI components", () => {
       expect(
         screen.getAllByText(/Você está criando no plano Essencial\./).length
       ).toBeGreaterThan(0);
+    });
+
+    it("Revisar e pagar: planos antes das opções de entrega", async () => {
+      const user = userEvent.setup();
+      render(
+        <StoryCreatorShell
+          mode="create"
+          occasion={casalOccasion}
+          initialStory={baseStory}
+        />
+      );
+
+      await user.click(
+        screen.getByRole("button", { name: /4\. revisar e pagar/i })
+      );
+      const plans = screen.getByRole("region", { name: /escolha seu plano/i });
+      const delivery = screen.getByText("Opções de entrega");
+      expect(
+        plans.compareDocumentPosition(delivery) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      expect(within(plans).getByRole("radio", { name: /essencial/i })).toBeInTheDocument();
+      expect(
+        within(plans).queryByRole("button", { name: /alterar plano/i })
+      ).toBeNull();
+      // Opções de entrega recolhidas por padrão quando nada está configurado
+      expect(delivery.closest("details")).not.toHaveAttribute("open");
+    });
+
+    it("Opções de entrega abertas quando já há PIN configurado", async () => {
+      const user = userEvent.setup();
+      render(
+        <StoryCreatorShell
+          mode="create"
+          occasion={casalOccasion}
+          initialStory={{ ...baseStory, hasSurprisePin: true }}
+        />
+      );
+
+      await user.click(
+        screen.getByRole("button", { name: /4\. revisar e pagar/i })
+      );
+      expect(
+        screen.getByText("Opções de entrega").closest("details")
+      ).toHaveAttribute("open");
+    });
+
+    it("Voltar e ajustar leva à linha do tempo de Momentos", async () => {
+      const user = userEvent.setup();
+      const manyMoments = Array.from({ length: 12 }, (_, i) => ({
+        id: `m-${i}`,
+        position: i,
+        title: `Momento ${i + 1}`,
+        text: "Texto.",
+      }));
+      render(
+        <StoryCreatorShell
+          mode="create"
+          occasion={casalOccasion}
+          initialStory={{ ...baseStory, moments: manyMoments }}
+        />
+      );
+
+      await user.click(
+        screen.getByRole("button", { name: /4\. revisar e pagar/i })
+      );
+      await user.click(screen.getByRole("radio", { name: /essencial/i }));
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Sua história tem 12 momentos (o plano Essencial permite até 5)."
+      );
+      await user.click(screen.getByRole("button", { name: "Voltar e ajustar" }));
+
+      expect(
+        screen.getByRole("button", { name: /^2\. momentos/i })
+      ).toHaveAttribute("aria-current", "step");
+    });
+
+    it("modo edição Inesquecível não mostra pagamento", async () => {
+      const user = userEvent.setup();
+      render(
+        <StoryCreatorShell
+          mode="edit"
+          occasion={casalOccasion}
+          initialStory={{
+            ...baseStory,
+            status: "PAID",
+            planId: "inesquecivel",
+            editUntil: null,
+            creatorEmail: "lucas@example.com",
+          }}
+        />
+      );
+
+      await user.click(screen.getByRole("button", { name: /^4\. revisar/i }));
+      expect(
+        screen.queryByRole("region", { name: /escolha seu plano|seu plano/i })
+      ).toBeNull();
+      expect(screen.queryByRole("button", { name: /gerar pix/i })).toBeNull();
+      expect(screen.queryByRole("radio")).toBeNull();
+      expect(screen.getByText(/plano máximo/i)).toBeInTheDocument();
+    });
+
+    it("modo edição Completo mostra o upgrade na seção de planos", async () => {
+      const user = userEvent.setup();
+      render(
+        <StoryCreatorShell
+          mode="edit"
+          occasion={casalOccasion}
+          initialStory={{
+            ...baseStory,
+            status: "PAID",
+            planId: "completo",
+            editUntil: null,
+            creatorEmail: "lucas@example.com",
+          }}
+        />
+      );
+
+      await user.click(screen.getByRole("button", { name: /^4\. revisar/i }));
+      const plans = screen.getByRole("region", { name: /seu plano/i });
+      expect(
+        within(plans).getByText(/faça upgrade do seu plano/i)
+      ).toBeInTheDocument();
     });
   });
 });

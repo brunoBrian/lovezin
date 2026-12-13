@@ -16,15 +16,19 @@ import {
   simulateDevPixApprovalAction,
   type CheckoutState,
 } from "@/actions/checkout";
+import { Button } from "@/components/ui/button";
 import { trackFunnelEvent } from "@/lib/analytics/events";
 import {
   getUpgradePriceCents,
   PLAN_ORDER,
   PLAN_RANK,
   PLANS,
+  validateStoryAgainstPlan,
   type PlanExcess,
   type PlanId,
+  type StoryPlanCheckInput,
 } from "@/lib/plans";
+import { choosePlan, type PlanChoiceResult } from "./plan-choice";
 import { formatReaisCompact } from "./theme-picker";
 
 export interface CheckoutPanelProps {
@@ -34,11 +38,16 @@ export interface CheckoutPanelProps {
   initialPlanId?: PlanId;
   currentPaidPlanId?: PlanId | null;
   promoCode?: string | null;
-  /** When provided on create flow, shows a compact selected-plan summary with a button back to Step 1. */
-  onChangePlan?: () => void;
-  onRemoveExcessItems?: () => void;
+  /** Conteúdo atual da história, para avisar excessos ao escolher um plano. */
+  planCheckInput: StoryPlanCheckInput;
+  /** Plano efetivamente aplicado (escolha que comporta, "Usar plano X" ou "Voltar e ajustar"). */
+  onPlanApplied: (planId: PlanId) => void;
+  /** "Voltar e ajustar": levar a pessoa até o conteúdo que excede `planId`. */
+  onAdjust: (planId: PlanId, excesses: PlanExcess[]) => void;
   onPaymentApproved?: (planId: PlanId) => void;
 }
+
+type PlanWarning = Extract<PlanChoiceResult, { kind: "warn" }>;
 
 const INITIAL_CHECKOUT_STATE: CheckoutState = { status: "idle" };
 
@@ -84,11 +93,13 @@ export function CheckoutPanel({
   initialPlanId = "completo",
   currentPaidPlanId = null,
   promoCode = null,
-  onChangePlan,
-  onRemoveExcessItems,
+  planCheckInput,
+  onPlanApplied,
+  onAdjust,
   onPaymentApproved,
 }: CheckoutPanelProps) {
   const emailInputId = useId();
+  const pixBlockedReasonId = useId();
 
   const defaultPlan: PlanId =
     currentPaidPlanId && PLAN_RANK[initialPlanId] <= PLAN_RANK[currentPaidPlanId]
@@ -109,11 +120,44 @@ export function CheckoutPanel({
   const [copyFailed, setCopyFailed] = useState(false);
   const [paymentApproved, setPaymentApproved] = useState(false);
   const [simulatingDevPayment, setSimulatingDevPayment] = useState(false);
+  // Escolha provisória de um plano menor: não muda `selectedPlan` até a
+  // pessoa decidir ("Usar plano X" ou "Voltar e ajustar").
+  const [planWarning, setPlanWarning] = useState<PlanWarning | null>(null);
+  // O aviso de excesso devolvido pelo servidor fica obsoleto assim que a
+  // pessoa mexe no plano; volta a valer no próximo "Gerar Pix".
+  const [serverExcessDismissed, setServerExcessDismissed] = useState(false);
 
   const [state, dispatch, isPending] = useActionState<CheckoutState, FormData>(
     createCheckoutPixAction,
     INITIAL_CHECKOUT_STATE
   );
+
+  function applyPlan(planId: PlanId) {
+    trackFunnelEvent("plan_selected", { planId });
+    startTransition(() => {
+      setSelectedPlan(planId);
+      setPlanWarning(null);
+      setServerExcessDismissed(true);
+    });
+    onPlanApplied(planId);
+  }
+
+  function handlePlanClick(planId: PlanId) {
+    const result = choosePlan(planCheckInput, planId);
+    if (result.kind === "apply") {
+      applyPlan(result.planId);
+      return;
+    }
+    startTransition(() => {
+      setPlanWarning(result);
+      setServerExcessDismissed(true);
+    });
+  }
+
+  function adjustFor(planId: PlanId, excesses: PlanExcess[]) {
+    applyPlan(planId);
+    onAdjust(planId, excesses);
+  }
 
   useEffect(() => {
     if (state.status === "created") {
@@ -218,10 +262,15 @@ export function CheckoutPanel({
   }
 
   const recommendedPlan =
-    state.status === "excess" ? getRecommendedPlan(state.excess) : null;
+    state.status === "excess" && !serverExcessDismissed
+      ? getRecommendedPlan(state.excess)
+      : null;
 
-  const showCompactPlanSummary = Boolean(onChangePlan) && !currentPaidPlanId;
-  const activePlanDef = PLANS[selectedPlan];
+  const selectedPlanExcess = validateStoryAgainstPlan(
+    planCheckInput,
+    selectedPlan
+  );
+  const pixBlocked = selectedPlanExcess.length > 0;
 
   return (
     <section
@@ -234,9 +283,7 @@ export function CheckoutPanel({
         <h3 className="text-lg font-semibold text-neutral-900">
           {currentPaidPlanId
             ? "Faça upgrade do seu plano"
-            : showCompactPlanSummary
-              ? "Finalize e publique sua história"
-              : "Escolha o plano e publique sua história"}
+            : "Finalize e publique sua história"}
         </h3>
         <p className="mt-1 text-sm text-neutral-600">
           Pagamento único via Pix. Liberação imediata com QR Code para
@@ -249,44 +296,16 @@ export function CheckoutPanel({
         ) : null}
       </div>
 
-      <form action={dispatch} className="flex flex-col gap-4">
+      <form
+        action={(formData) => {
+          setServerExcessDismissed(false);
+          dispatch(formData);
+        }}
+        className="flex flex-col gap-4"
+      >
         <input type="hidden" name="storyId" value={storyId} />
         {promoCode ? <input type="hidden" name="promoCode" value={promoCode} /> : null}
 
-        {showCompactPlanSummary ? (
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
-            <input type="hidden" name="planId" value={selectedPlan} />
-            <div className="flex flex-col gap-1">
-              <p className="text-xs font-medium uppercase tracking-wider text-neutral-500">
-                Plano selecionado
-              </p>
-              <div className="flex items-baseline gap-2">
-                <span className="text-base font-bold text-neutral-900">
-                  {activePlanDef.name}
-                </span>
-                <span className="text-sm font-semibold text-neutral-700">
-                  {formatPriceCents(activePlanDef.priceCents)}
-                </span>
-              </div>
-              <p className="text-xs text-neutral-600">
-                {activePlanDef.maxMoments === null
-                  ? "Momentos ilimitados"
-                  : `Até ${activePlanDef.maxMoments} momentos`}{" "}
-                · Até {activePlanDef.maxPhotos} fotos ·{" "}
-                {activePlanDef.editWindowDays === null
-                  ? "Edição para sempre"
-                  : `Edição por ${activePlanDef.editWindowDays} dias`}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => startTransition(() => onChangePlan?.())}
-              className="rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-xs font-semibold text-neutral-800 transition hover:bg-neutral-100"
-            >
-              Alterar plano
-            </button>
-          </div>
-        ) : (
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-medium text-neutral-800">
             Plano
@@ -324,10 +343,7 @@ export function CheckoutPanel({
                         value={planId}
                         checked={isSelected}
                         disabled={isDisabledPlan}
-                        onChange={() => {
-                          trackFunnelEvent("plan_selected", { planId });
-                          startTransition(() => setSelectedPlan(planId));
-                        }}
+                        onChange={() => handlePlanClick(planId)}
                         className="h-4 w-4 accent-neutral-900"
                       />
                       <span className="text-sm font-semibold text-neutral-900">
@@ -370,7 +386,46 @@ export function CheckoutPanel({
             })}
           </div>
         </fieldset>
-        )}
+
+        {planWarning ? (
+          <div
+            role="alert"
+            className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+          >
+            <div className="flex items-start gap-2">
+              <AlertCircle
+                className="mt-0.5 h-5 w-5 shrink-0 text-amber-700"
+                aria-hidden="true"
+              />
+              <div className="flex flex-col gap-2">
+                <p className="font-semibold">
+                  Sua história não cabe no plano{" "}
+                  {PLANS[planWarning.chosen].name}.
+                </p>
+                <ul className="list-disc space-y-1 pl-5">
+                  {planWarning.excesses.map((item) => (
+                    <li key={item.kind}>
+                      {describeExcess(item, planWarning.chosen)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => applyPlan(planWarning.suggested)}>
+                Usar plano {PLANS[planWarning.suggested].name}
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  adjustFor(planWarning.chosen, planWarning.excesses)
+                }
+              >
+                Voltar e ajustar
+              </Button>
+            </div>
+          </div>
+        ) : null}
 
         <div className="flex flex-col gap-1.5">
           <label
@@ -391,13 +446,22 @@ export function CheckoutPanel({
           />
         </div>
 
-        <button
-          type="submit"
-          disabled={isPending}
-          className="inline-flex items-center justify-center rounded-lg bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-50"
-        >
-          {isPending ? "Gerando Pix..." : "Gerar Pix"}
-        </button>
+        <div className="flex flex-col gap-1.5">
+          <button
+            type="submit"
+            disabled={isPending || pixBlocked}
+            aria-describedby={pixBlocked ? pixBlockedReasonId : undefined}
+            className="inline-flex items-center justify-center rounded-lg bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isPending ? "Gerando Pix..." : "Gerar Pix"}
+          </button>
+          {pixBlocked ? (
+            <p id={pixBlockedReasonId} className="text-sm text-amber-900">
+              Remova os itens fora do plano {PLANS[selectedPlan].name} para
+              gerar o Pix.
+            </p>
+          ) : null}
+        </div>
       </form>
 
       {state.status === "excess" && recommendedPlan ? (
@@ -412,7 +476,7 @@ export function CheckoutPanel({
             />
             <div className="flex flex-col gap-2">
               <p className="font-semibold">{state.message}</p>
-              <ul className="list-disc space-y-1 pl-5 text-xs">
+              <ul className="list-disc space-y-1 pl-5">
                 {state.excess.map((item) => (
                   <li key={item.kind}>
                     {describeExcess(item, state.planId)}
@@ -423,26 +487,15 @@ export function CheckoutPanel({
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                startTransition(() => setSelectedPlan(recommendedPlan))
-              }
-              className="rounded-lg bg-amber-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-800"
+            <Button onClick={() => applyPlan(recommendedPlan)}>
+              Usar plano {PLANS[recommendedPlan].name}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => adjustFor(state.planId, state.excess)}
             >
-              Trocar para {PLANS[recommendedPlan].name}
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                startTransition(() => {
-                  onRemoveExcessItems?.();
-                })
-              }
-              className="rounded-lg border border-amber-800 bg-white px-3.5 py-2 text-xs font-semibold text-amber-950 hover:bg-amber-100"
-            >
-              Remover itens
-            </button>
+              Voltar e ajustar
+            </Button>
           </div>
         </div>
       ) : null}

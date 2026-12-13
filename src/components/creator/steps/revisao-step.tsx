@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   CalendarClock,
   Check,
+  ChevronDown,
   ExternalLink,
   KeyRound,
   Sparkles,
@@ -11,6 +12,7 @@ import {
 } from "lucide-react";
 import {
   startTransition,
+  useId,
   useState,
   type Dispatch,
   type SetStateAction,
@@ -20,7 +22,11 @@ import { deleteStoryAction } from "@/actions/story";
 import type { StoryViewPhoto } from "@/components/story/story-view";
 import { UpgradeNotice } from "@/components/creator/upgrade-notice";
 import { Button } from "@/components/ui/button";
-import type { PlanId } from "@/lib/plans";
+import type {
+  PlanExcess,
+  PlanId,
+  StoryPlanCheckInput,
+} from "@/lib/plans";
 import { CheckoutPanel } from "../checkout-panel";
 import type { CreatorStepId, MomentosSubStep } from "../creator-steps";
 import type { CreatorMoment } from "../moments-editor";
@@ -108,7 +114,6 @@ export interface RevisaoStepProps {
   moments: CreatorMoment[];
   galleryPhotos: StoryViewPhoto[];
   setStep: Dispatch<SetStateAction<CreatorStepId>>;
-  setMomentosSubStep: (subStep: MomentosSubStep) => void;
   goToPlans: () => void;
   storyId: string | null;
   spellCheckStatus: "idle" | "running" | "done" | "error";
@@ -142,6 +147,11 @@ export interface RevisaoStepProps {
   promoCode: string | null | undefined;
   handlePaymentApproved: (newPlanId: PlanId) => void;
   setShowAllFields: Dispatch<SetStateAction<boolean>>;
+  /** Vai para uma etapa (e sub-etapa de Momentos), mesmo helper do shell. */
+  goToStep: (step: CreatorStepId, subStep?: MomentosSubStep) => void;
+  planCheckInput: StoryPlanCheckInput;
+  onPlanApplied: (planId: PlanId) => void;
+  onAdjust: (planId: PlanId, excesses: PlanExcess[]) => void;
 }
 
 export function RevisaoStep({
@@ -149,7 +159,6 @@ export function RevisaoStep({
   moments,
   galleryPhotos,
   setStep,
-  setMomentosSubStep,
   goToPlans,
   storyId,
   spellCheckStatus,
@@ -183,7 +192,18 @@ export function RevisaoStep({
   promoCode,
   handlePaymentApproved,
   setShowAllFields,
+  goToStep,
+  planCheckInput,
+  onPlanApplied,
+  onAdjust,
 }: RevisaoStepProps) {
+  const plansHeadingId = useId();
+  // Aberto por padrão só se já há agendamento ou PIN; depois disso o
+  // controle é da pessoa (não fecha sozinho ao limpar um campo).
+  const [deliveryInitiallyOpen] = useState(
+    () => Boolean(openAtInput) || hasSurprisePin
+  );
+
   return (
     <div className="flex flex-col gap-5">
       {(() => {
@@ -246,14 +266,7 @@ export function RevisaoStep({
                   {!item.done ? (
                     <button
                       type="button"
-                      onClick={() =>
-                        startTransition(() => {
-                          if (item.subStep) {
-                            setMomentosSubStep(item.subStep);
-                          }
-                          setStep(item.step);
-                        })
-                      }
+                      onClick={() => goToStep(item.step, item.subStep)}
                       className="ml-auto text-[11px] font-medium text-amber-800 underline underline-offset-2 hover:text-amber-700"
                     >
                       Completar
@@ -267,56 +280,68 @@ export function RevisaoStep({
         );
       })()}
 
-      {storyId ? (
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            disabled={spellCheckStatus === "running" || isFormDisabled}
-            onClick={() => {
-              setSpellCheckStatus("running");
-              startTransition(async () => {
-                try {
-                  const result = await spellCheckStoryAction(storyId);
-                  if (result.status === "success") {
-                    setDedication(result.dedication);
-                    setIntro(result.intro);
-                    setEpilogue(result.epilogue);
-                    setMoments((prev) =>
-                      prev.map((m) => {
-                        const corrected = result.moments.find(
-                          (c) => c.id === m.id
-                        );
-                        return corrected
-                          ? { ...m, title: corrected.title, text: corrected.text }
-                          : m;
-                      })
-                    );
-                    setSpellCheckStatus("done");
-                  } else {
-                    setSpellCheckStatus("error");
-                  }
-                } catch {
-                  setSpellCheckStatus("error");
-                }
-              });
-            }}
-            className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-semibold text-neutral-800 hover:bg-neutral-100 disabled:opacity-50"
-          >
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            {spellCheckStatus === "running"
-              ? "Corrigindo..."
-              : spellCheckStatus === "done"
-                ? "Ortografia corrigida"
-                : "Corrigir ortografia"}
-          </button>
-          {spellCheckStatus === "done" ? (
-            <span className="text-xs text-emerald-700">Pronto!</span>
-          ) : spellCheckStatus === "error" ? (
-            <span className="text-xs text-red-700">Indisponível</span>
+      {mode === "edit" && paidPlanId === "inesquecivel" ? (
+        <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-sm text-emerald-950">
+          <p className="font-semibold">
+            Sua história está no plano máximo (Inesquecível) com edição
+            eterna.
+          </p>
+          {shortCode ? (
+            <Link
+              href={`/h/${shortCode}`}
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-800 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+            >
+              Ver página publicada
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
           ) : null}
-        </div>
-      ) : null}
+        </section>
+      ) : (
+        <section
+          id="planos"
+          aria-labelledby={plansHeadingId}
+          className="flex scroll-mt-6 flex-col gap-3"
+        >
+          <h2
+            id={plansHeadingId}
+            className="text-xl font-semibold text-ink"
+            style={{ fontFamily: "var(--font-display-classico)" }}
+          >
+            {mode === "edit" ? "Seu plano" : "Escolha seu plano"}
+          </h2>
+          {storyId ? (
+            <CheckoutPanel
+              storyId={storyId}
+              shortCode={shortCode}
+              initialEmail={initialStory?.creatorEmail ?? ""}
+              initialPlanId={checkoutTargetPlan}
+              currentPaidPlanId={mode === "edit" ? paidPlanId : null}
+              promoCode={promoCode}
+              planCheckInput={planCheckInput}
+              onPlanApplied={onPlanApplied}
+              onAdjust={onAdjust}
+              onPaymentApproved={handlePaymentApproved}
+            />
+          ) : (
+            <p role="status" className="text-sm text-ink-soft">
+              Preparando sua história para o pagamento...
+            </p>
+          )}
+        </section>
+      )}
 
+      <details
+        open={deliveryInitiallyOpen}
+        className="group rounded-2xl border border-line bg-white shadow-xs"
+      >
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-2xl px-5 py-3 text-base font-semibold text-ink sm:px-6">
+          <span>Opções de entrega</span>
+          <ChevronDown
+            className="h-4 w-4 shrink-0 text-ink-soft transition group-open:rotate-180"
+            aria-hidden="true"
+          />
+        </summary>
+        <div className="flex flex-col gap-4 px-3 pb-3 sm:px-4 sm:pb-4">
       <section
         aria-label="Entrega agendada"
         className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6"
@@ -480,39 +505,58 @@ export function RevisaoStep({
         )}
       </section>
 
-      {storyId && (mode === "create" || paidPlanId !== "inesquecivel") ? (
-        <div id="planos" className="scroll-mt-6">
-          <CheckoutPanel
-            storyId={storyId}
-            shortCode={shortCode}
-            initialEmail={initialStory?.creatorEmail ?? ""}
-            initialPlanId={checkoutTargetPlan}
-            currentPaidPlanId={mode === "edit" ? paidPlanId : null}
-            promoCode={promoCode}
-            onChangePlan={mode === "create" ? goToPlans : undefined}
-            onRemoveExcessItems={() =>
-              startTransition(() => setStep("momentos"))
-            }
-            onPaymentApproved={handlePaymentApproved}
-          />
         </div>
-      ) : (
-        <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-sm text-emerald-950">
-          <p className="font-semibold">
-            Sua história está no plano máximo (Inesquecível) com edição
-            eterna.
-          </p>
-          {shortCode ? (
-            <Link
-              href={`/h/${shortCode}`}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-800 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
-            >
-              Ver página publicada
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
+      </details>
+
+      {storyId ? (
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            disabled={spellCheckStatus === "running" || isFormDisabled}
+            onClick={() => {
+              setSpellCheckStatus("running");
+              startTransition(async () => {
+                try {
+                  const result = await spellCheckStoryAction(storyId);
+                  if (result.status === "success") {
+                    setDedication(result.dedication);
+                    setIntro(result.intro);
+                    setEpilogue(result.epilogue);
+                    setMoments((prev) =>
+                      prev.map((m) => {
+                        const corrected = result.moments.find(
+                          (c) => c.id === m.id
+                        );
+                        return corrected
+                          ? { ...m, title: corrected.title, text: corrected.text }
+                          : m;
+                      })
+                    );
+                    setSpellCheckStatus("done");
+                  } else {
+                    setSpellCheckStatus("error");
+                  }
+                } catch {
+                  setSpellCheckStatus("error");
+                }
+              });
+            }}
+            className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-semibold text-neutral-800 hover:bg-neutral-100 disabled:opacity-50"
+          >
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            {spellCheckStatus === "running"
+              ? "Corrigindo..."
+              : spellCheckStatus === "done"
+                ? "Ortografia corrigida"
+                : "Corrigir ortografia"}
+          </button>
+          {spellCheckStatus === "done" ? (
+            <span className="text-xs text-emerald-700">Pronto!</span>
+          ) : spellCheckStatus === "error" ? (
+            <span className="text-xs text-red-700">Indisponível</span>
           ) : null}
-        </section>
-      )}
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
@@ -537,7 +581,9 @@ export function RevisaoStep({
       </div>
 
       {storyId ? (
-        <DeleteStorySection storyId={storyId} />
+        <footer className="mt-4 border-t border-line pt-6">
+          <DeleteStorySection storyId={storyId} />
+        </footer>
       ) : null}
     </div>
   );

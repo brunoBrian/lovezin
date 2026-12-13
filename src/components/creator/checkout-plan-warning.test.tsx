@@ -1,0 +1,138 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ComponentProps } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { StoryPlanCheckInput } from "@/lib/plans";
+import { CheckoutPanel } from "./checkout-panel";
+
+const mockTrackFunnelEvent = vi.fn();
+vi.mock("@/lib/analytics/events", () => ({
+  trackFunnelEvent: (...args: unknown[]) => mockTrackFunnelEvent(...args),
+}));
+
+vi.mock("@/actions/checkout", () => ({
+  createCheckoutPixAction: vi.fn(),
+  checkPaymentStatusAction: vi.fn(),
+  simulateDevPixApprovalAction: vi.fn(),
+}));
+
+const TWELVE_MOMENTS: StoryPlanCheckInput = {
+  momentCount: 12,
+  photoCount: 0,
+  themeIndexInOccasion: 0,
+  hasMusic: false,
+  hasAudioOrVideoMoment: false,
+  hasSealedMoment: false,
+};
+
+function renderPanel(
+  overrides: Partial<ComponentProps<typeof CheckoutPanel>> = {}
+) {
+  const onPlanApplied = vi.fn();
+  const onAdjust = vi.fn();
+  const props = {
+    storyId: "story-1",
+    shortCode: "abc12345",
+    initialEmail: "lucas@example.com",
+    initialPlanId: "completo" as const,
+    planCheckInput: TWELVE_MOMENTS,
+    onPlanApplied,
+    onAdjust,
+    ...overrides,
+  };
+  const utils = render(<CheckoutPanel {...props} />);
+  return { ...utils, props, onPlanApplied, onAdjust };
+}
+
+describe("CheckoutPanel — aviso de plano antes do Pix", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("escolher Essencial mostra aviso sem trocar o plano", async () => {
+    const user = userEvent.setup();
+    const { onPlanApplied } = renderPanel();
+
+    await user.click(screen.getByRole("radio", { name: /essencial/i }));
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(
+      "Sua história tem 12 momentos (o plano Essencial permite até 5)."
+    );
+    expect(onPlanApplied).not.toHaveBeenCalled();
+    expect(mockTrackFunnelEvent).not.toHaveBeenCalledWith(
+      "plan_selected",
+      expect.anything()
+    );
+    expect(
+      (screen.getByRole("radio", { name: /completo/i }) as HTMLInputElement)
+        .checked
+    ).toBe(true);
+    expect(
+      (screen.getByRole("radio", { name: /essencial/i }) as HTMLInputElement)
+        .checked
+    ).toBe(false);
+  });
+
+  it("Usar plano Completo mantém Pix habilitado", async () => {
+    const user = userEvent.setup();
+    const { onPlanApplied } = renderPanel();
+
+    await user.click(screen.getByRole("radio", { name: /essencial/i }));
+    await user.click(
+      within(screen.getByRole("alert")).getByRole("button", {
+        name: "Usar plano Completo",
+      })
+    );
+
+    expect(onPlanApplied).toHaveBeenCalledWith("completo");
+    expect(mockTrackFunnelEvent).toHaveBeenCalledWith("plan_selected", {
+      planId: "completo",
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: /gerar pix/i })).toBeEnabled();
+  });
+
+  it("Voltar e ajustar aplica o menor e desabilita Pix", async () => {
+    const user = userEvent.setup();
+    const { onPlanApplied, onAdjust, rerender, props } = renderPanel();
+
+    await user.click(screen.getByRole("radio", { name: /essencial/i }));
+    await user.click(screen.getByRole("button", { name: "Voltar e ajustar" }));
+
+    expect(onPlanApplied).toHaveBeenCalledWith("essencial");
+    expect(mockTrackFunnelEvent).toHaveBeenCalledWith("plan_selected", {
+      planId: "essencial",
+    });
+    expect(onAdjust).toHaveBeenCalledWith("essencial", [
+      expect.objectContaining({ kind: "MOMENTS", current: 12, limit: 5 }),
+    ]);
+
+    rerender(<CheckoutPanel {...props} initialPlanId="essencial" />);
+    expect(screen.getByRole("button", { name: /gerar pix/i })).toBeDisabled();
+    expect(
+      screen.getByText(
+        "Remova os itens fora do plano Essencial para gerar o Pix."
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("plano que comporta aplica direto e dispara plan_selected", async () => {
+    const user = userEvent.setup();
+    const { onPlanApplied } = renderPanel({
+      planCheckInput: { ...TWELVE_MOMENTS, momentCount: 3 },
+    });
+
+    await user.click(screen.getByRole("radio", { name: /essencial/i }));
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(onPlanApplied).toHaveBeenCalledWith("essencial");
+    expect(mockTrackFunnelEvent).toHaveBeenCalledWith("plan_selected", {
+      planId: "essencial",
+    });
+    expect(
+      (screen.getByRole("radio", { name: /essencial/i }) as HTMLInputElement)
+        .checked
+    ).toBe(true);
+  });
+});
