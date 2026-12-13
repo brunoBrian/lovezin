@@ -4,11 +4,12 @@ export type CreatorStepId =
   | "aparencia"
   | "revisao";
 
-export const STEPS: { id: CreatorStepId; label: string }[] = [
-  { id: "para-quem", label: "Para quem" },
-  { id: "momentos", label: "Momentos" },
-  { id: "aparencia", label: "Aparência" },
-  { id: "revisao", label: "Revisão" },
+/** Rótulos visíveis: ver `getStepLabel`. */
+export const STEPS: { id: CreatorStepId }[] = [
+  { id: "para-quem" },
+  { id: "momentos" },
+  { id: "aparencia" },
+  { id: "revisao" },
 ];
 
 export type MomentosSubStep = "linha-do-tempo" | "galeria" | "carta";
@@ -69,12 +70,7 @@ export function getStepStatuses(
   return result;
 }
 
-export function getStepLabel(
-  id: CreatorStepId,
-  mode: "create" | "edit",
-  paid: boolean,
-): string {
-  void mode;
+export function getStepLabel(id: CreatorStepId, paid: boolean): string {
   switch (id) {
     case "para-quem":
       return "Para quem";

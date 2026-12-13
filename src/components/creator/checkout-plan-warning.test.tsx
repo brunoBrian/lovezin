@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { StoryPlanCheckInput } from "@/lib/plans";
+import { createCheckoutPixAction } from "@/actions/checkout";
 import { CheckoutPanel } from "./checkout-panel";
 
 const mockTrackFunnelEvent = vi.fn();
@@ -104,7 +105,8 @@ describe("CheckoutPanel — aviso de plano antes do Pix", () => {
     expect(mockTrackFunnelEvent).toHaveBeenCalledWith("plan_selected", {
       planId: "essencial",
     });
-    expect(onAdjust).toHaveBeenCalledWith("essencial", [
+    // O plano ajustado chega via onPlanApplied("essencial") (acima).
+    expect(onAdjust).toHaveBeenCalledWith([
       expect.objectContaining({ kind: "MOMENTS", current: 12, limit: 5 }),
     ]);
 
@@ -181,5 +183,90 @@ describe("CheckoutPanel — aviso de plano antes do Pix", () => {
       within(alert).queryByRole("button", { name: /usar plano/i })
     ).toBeNull();
     expect(alert).toHaveTextContent("Nenhum plano comporta todo esse conteúdo.");
+  });
+
+  it("excesso do servidor sugere o plano de choosePlan para o conteúdo atual", async () => {
+    const user = userEvent.setup();
+    vi.mocked(createCheckoutPixAction).mockResolvedValue({
+      status: "excess",
+      planId: "completo",
+      // requiredPlan null: a heurística antiga caía em "completo".
+      excess: [{ kind: "THEME", current: 3, limit: 2, requiredPlan: null }],
+      message: "Sua história ultrapassa alguns limites do plano escolhido.",
+    });
+    const { rerender, props } = renderPanel();
+
+    await user.click(screen.getByRole("button", { name: /gerar pix/i }));
+    await screen.findByText(
+      "Sua história ultrapassa alguns limites do plano escolhido."
+    );
+    // Conteúdo atual: 40 fotos não cabem no Completo; o menor que comporta é o Inesquecível.
+    rerender(
+      <CheckoutPanel
+        {...props}
+        planCheckInput={{ ...TWELVE_MOMENTS, photoCount: 40 }}
+      />
+    );
+
+    const alert = screen.getByRole("alert");
+    expect(
+      within(alert).getByRole("button", { name: "Usar plano Inesquecível" })
+    ).toBeInTheDocument();
+    expect(
+      within(alert).queryByRole("button", { name: "Usar plano Completo" })
+    ).toBeNull();
+  });
+
+  it("excesso do servidor sem plano que comporte não oferece Usar plano", async () => {
+    const user = userEvent.setup();
+    vi.mocked(createCheckoutPixAction).mockResolvedValue({
+      status: "excess",
+      planId: "completo",
+      excess: [
+        { kind: "PHOTOS", current: 40, limit: 30, requiredPlan: "inesquecivel" },
+      ],
+      message: "Sua história ultrapassa alguns limites do plano escolhido.",
+    });
+    renderPanel();
+
+    await user.click(screen.getByRole("button", { name: /gerar pix/i }));
+    const alert = await screen.findByRole("alert");
+
+    expect(alert).toHaveTextContent(
+      "Sua história ultrapassa alguns limites do plano escolhido."
+    );
+    expect(
+      within(alert).queryByRole("button", { name: /usar plano/i })
+    ).toBeNull();
+    expect(alert).toHaveTextContent(
+      "Nenhum plano comporta todo esse conteúdo. Remova alguns itens para continuar."
+    );
+    expect(
+      within(alert).getByRole("button", { name: "Voltar e ajustar" })
+    ).toBeInTheDocument();
+  });
+
+  it("Copiar código Pix é um botão grande (min-h-12)", async () => {
+    const user = userEvent.setup();
+    vi.mocked(createCheckoutPixAction).mockResolvedValue({
+      status: "created",
+      paymentId: "pay-1",
+      mpPaymentId: "mp-1",
+      kind: "PURCHASE",
+      planId: "completo",
+      fromPlanId: null,
+      amountCents: 4990,
+      pixQrCode: "",
+      pixCopyPaste: "00020101pix",
+      expiresAt: "2026-12-13T00:00:00.000Z",
+    });
+    renderPanel();
+
+    await user.click(screen.getByRole("button", { name: /gerar pix/i }));
+    const copy = await screen.findByRole("button", {
+      name: /copiar código pix/i,
+    });
+
+    expect(copy).toHaveClass("min-h-12");
   });
 });

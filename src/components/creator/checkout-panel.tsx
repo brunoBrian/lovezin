@@ -46,27 +46,14 @@ export interface CheckoutPanelProps {
   planCheckInput: StoryPlanCheckInput;
   /** Plano efetivamente aplicado (escolha que comporta, "Usar plano X" ou "Voltar e ajustar"). */
   onPlanApplied: (planId: PlanId) => void;
-  /** "Voltar e ajustar": levar a pessoa até o conteúdo que excede `planId`. */
-  onAdjust: (planId: PlanId, excesses: PlanExcess[]) => void;
+  /** "Voltar e ajustar": levar a pessoa até o conteúdo que excede o plano aplicado. */
+  onAdjust: (excesses: PlanExcess[]) => void;
   onPaymentApproved?: (planId: PlanId) => void;
 }
 
 type PlanWarning = Extract<PlanChoiceResult, { kind: "warn" }>;
 
 const INITIAL_CHECKOUT_STATE: CheckoutState = { status: "idle" };
-
-function getRecommendedPlan(excess: PlanExcess[]): PlanId {
-  let highest: PlanId = "completo";
-  for (const item of excess) {
-    if (
-      item.requiredPlan &&
-      PLAN_RANK[item.requiredPlan] > PLAN_RANK[highest]
-    ) {
-      highest = item.requiredPlan;
-    }
-  }
-  return highest;
-}
 
 function formatPriceCents(cents: number): string {
   return `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
@@ -142,7 +129,7 @@ export function CheckoutPanel({
 
   function adjustFor(planId: PlanId, excesses: PlanExcess[]) {
     applyPlan(planId);
-    onAdjust(planId, excesses);
+    onAdjust(excesses);
   }
 
   useEffect(() => {
@@ -247,10 +234,14 @@ export function CheckoutPanel({
     );
   }
 
+  // Excesso apontado pelo servidor: sugere o menor plano que comporta o
+  // conteúdo atual (mesma regra do aviso provisório); `null` = nenhum comporta.
+  const showServerExcess = state.status === "excess" && !serverExcessDismissed;
+  const serverChoice = showServerExcess
+    ? choosePlan(planCheckInput, state.planId)
+    : null;
   const recommendedPlan =
-    state.status === "excess" && !serverExcessDismissed
-      ? getRecommendedPlan(state.excess)
-      : null;
+    serverChoice?.kind === "warn" ? serverChoice.suggested : null;
 
   const selectedPlanExcess = validateStoryAgainstPlan(
     planCheckInput,
@@ -462,7 +453,7 @@ export function CheckoutPanel({
         </div>
       </form>
 
-      {state.status === "excess" && recommendedPlan ? (
+      {state.status === "excess" && showServerExcess ? (
         <div
           role="alert"
           className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
@@ -481,13 +472,21 @@ export function CheckoutPanel({
                   </li>
                 ))}
               </ul>
+              {recommendedPlan === null ? (
+                <p>
+                  Nenhum plano comporta todo esse conteúdo. Remova alguns
+                  itens para continuar.
+                </p>
+              ) : null}
             </div>
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => applyPlan(recommendedPlan)}>
-              Usar plano {PLANS[recommendedPlan].name}
-            </Button>
+            {recommendedPlan !== null ? (
+              <Button onClick={() => applyPlan(recommendedPlan)}>
+                Usar plano {PLANS[recommendedPlan].name}
+              </Button>
+            ) : null}
             <Button
               variant="secondary"
               onClick={() => adjustFor(state.planId, state.excess)}
@@ -552,6 +551,7 @@ export function CheckoutPanel({
               className="w-full rounded-lg border border-line bg-white p-2 font-mono text-sm text-ink"
             />
             <Button variant="primary"
+              size="lg"
               type="button"
               onClick={() => handleCopyPix(state.pixCopyPaste)}
             >

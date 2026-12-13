@@ -1,6 +1,12 @@
 "use client";
 
-import { startTransition, type Dispatch, type SetStateAction } from "react";
+import {
+  startTransition,
+  useEffect,
+  useRef,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import type { NarrativeArcActionState } from "@/actions/ai";
 import type { UpdateStoryPatch } from "@/actions/story";
 import type { StoryViewPhoto } from "@/components/story/story-view";
@@ -16,12 +22,15 @@ import type { GalleryVideoInfo } from "../gallery-video-uploader";
 import type { CreatorMoment } from "../moments-editor";
 import { PlanExcessBanner } from "../plan-excess-banner";
 import type { UploadedPhoto } from "../photo-uploader";
+import { revealStepSection } from "../reveal-step-section";
 import type { NarrationAudioInfo } from "../tell-by-audio-panel";
 import { CartaFinal } from "./momentos/carta-final";
 import { GaleriaVideo } from "./momentos/galeria-video";
 import { LinhaDoTempo } from "./momentos/linha-do-tempo";
 
 export interface MomentosStepProps {
+  /** false enquanto a etapa fica montada mas oculta (outra etapa ativa). */
+  active?: boolean;
   subStep: MomentosSubStep;
   onSubStepChange: (subStep: MomentosSubStep) => void;
   /** true enquanto o rascunho (storyId) ainda está sendo criado. */
@@ -50,6 +59,10 @@ export interface MomentosStepProps {
   arcState: NarrativeArcActionState;
   galleryPhotos: StoryViewPhoto[];
   photosAtLimit: boolean;
+  /** Fotos que contam no plano (momentos + galeria), mesma conta do Pix. */
+  storyPhotoCount: number;
+  /** Quantas dessas fotos estão em momentos. */
+  momentPhotoCount: number;
   maxPhotos: number;
   handleRemoveGalleryPhoto: (mediaId: string) => void;
   handleGalleryUploaded: (photo: UploadedPhoto) => void;
@@ -139,6 +152,7 @@ function PreparingDraft({ failed }: { failed: boolean }) {
 }
 
 export function MomentosStep({
+  active = true,
   subStep,
   onSubStepChange,
   storyId,
@@ -152,8 +166,20 @@ export function MomentosStep({
 
   const nav = getMomentosNavigation(subStep, { onSubStepChange, setStep });
 
+  // Troca de sub-etapa (não a primeira montagem): rola até a etapa e foca o
+  // título. Com a etapa oculta, quem cuida disso é o shell ao reabri-la.
+  const sectionRef = useRef<HTMLElement>(null);
+  const shownSubStepRef = useRef(subStep);
+  useEffect(() => {
+    if (shownSubStepRef.current === subStep) return;
+    shownSubStepRef.current = subStep;
+    if (!active || !sectionRef.current) return;
+    revealStepSection(sectionRef.current);
+  }, [subStep, active]);
+
   return (
     <section
+      ref={sectionRef}
       aria-label="Momentos"
       className="flex flex-col gap-6 rounded-2xl border border-line bg-white p-5 shadow-xs sm:p-6"
     >
@@ -174,7 +200,10 @@ export function MomentosStep({
             style={{ width: `${(position / total) * 100}%` }}
           />
         </div>
-        <h2 className="font-[family-name:var(--font-display-classico)] text-2xl font-semibold text-ink">
+        <h2
+          tabIndex={-1}
+          className="font-[family-name:var(--font-display-classico)] text-2xl font-semibold text-ink focus:outline-none"
+        >
           {SUB_STEP_TITLES[subStep]}
         </h2>
       </div>
@@ -231,6 +260,8 @@ export function MomentosStep({
             handleRequestUpgrade={props.handleRequestUpgrade}
             galleryPhotos={props.galleryPhotos}
             photosAtLimit={props.photosAtLimit}
+            storyPhotoCount={props.storyPhotoCount}
+            momentPhotoCount={props.momentPhotoCount}
             maxPhotos={props.maxPhotos}
             handleRemoveGalleryPhoto={props.handleRemoveGalleryPhoto}
             handleGalleryUploaded={props.handleGalleryUploaded}

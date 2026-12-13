@@ -209,4 +209,71 @@ describe("Conteúdo fora do plano marcado", () => {
     expect(screen.queryByText(/fora do plano/i)).toBeNull();
     expect(screen.queryByText(/^Fora do /)).toBeNull();
   });
+
+  it("contador da galeria usa a mesma contagem do Pix (inclui fotos dos momentos)", async () => {
+    const user = userEvent.setup();
+    const galleryPhotos = Array.from({ length: 12 }, (_, i) => ({
+      id: `p-${i}`,
+      url: `https://cdn.example.com/p-${i}.jpg`,
+    }));
+    // 3 fotos em momentos + 12 na galeria = 15 = limite do Essencial.
+    const moments = SEVEN_MOMENTS.slice(0, 3).map((m, i) => ({
+      ...m,
+      photoUrl: `https://cdn.example.com/m-${i}.jpg`,
+    }));
+    renderShell("essencial", { moments, galleryPhotos });
+
+    await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
+    await user.click(momentosSection().getByRole("button", { name: "Próximo: Galeria" }));
+
+    expect(
+      screen.getByText("15 de 15 fotos (inclui fotos dos momentos)")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Limite de 15 fotos atingido para o plano Essencial.")
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Adicionar fotos à galeria")
+    ).not.toBeInTheDocument();
+  });
+
+  it("contador da galeria sem fotos em momentos não mostra a observação", async () => {
+    const user = userEvent.setup();
+    const galleryPhotos = Array.from({ length: 4 }, (_, i) => ({
+      id: `p-${i}`,
+      url: `https://cdn.example.com/p-${i}.jpg`,
+    }));
+    renderShell("essencial", {
+      moments: SEVEN_MOMENTS.slice(0, 3),
+      galleryPhotos,
+    });
+
+    await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
+    await user.click(momentosSection().getByRole("button", { name: "Próximo: Galeria" }));
+
+    expect(screen.getByText("4 de 15 fotos")).toBeInTheDocument();
+    expect(screen.queryByText(/inclui fotos dos momentos/)).toBeNull();
+  });
+
+  it("modo edição: aviso do PIN usa o plano pago (Essencial), não o Completo", async () => {
+    const user = userEvent.setup();
+    render(
+      <StoryCreatorShell
+        mode="edit"
+        occasion={casalOccasion}
+        initialStory={buildStory({
+          status: "PAID",
+          planId: "essencial",
+          editUntil: "2999-01-01T00:00:00.000Z",
+          moments: SEVEN_MOMENTS.slice(0, 3),
+        })}
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: /4\. revisar/i }));
+    const pin = screen.getByRole("region", { name: "Proteção por PIN" });
+
+    expect(pin).toHaveTextContent("Você está criando no plano Essencial.");
+    expect(pin).not.toHaveTextContent("Você está criando no plano Completo.");
+  });
 });

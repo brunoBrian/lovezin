@@ -172,7 +172,12 @@ describe("Momentos em 3 sub-etapas", () => {
     await user.click(
       momentosSection().getByRole("button", { name: /continuar para aparência/i })
     );
-    expect(screen.queryByText(/momentos · \d de 3/i)).not.toBeInTheDocument();
+    // Momentos fica montada mas oculta (preserva rascunhos): não visível.
+    expect(
+      screen.queryByText(/momentos · \d de 3/i, {
+        ignore: "script, style, [hidden] *",
+      })
+    ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
 
@@ -252,7 +257,12 @@ describe("Momentos em 3 sub-etapas", () => {
     await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
     await user.click(momentosSection().getByRole("button", { name: "Voltar" }));
 
-    expect(screen.queryByText(/momentos · \d de 3/i)).not.toBeInTheDocument();
+    // Momentos fica montada mas oculta (preserva rascunhos): não visível.
+    expect(
+      screen.queryByText(/momentos · \d de 3/i, {
+        ignore: "script, style, [hidden] *",
+      })
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /1\. para quem/i })
     ).toHaveAttribute("aria-current", "step");
@@ -301,6 +311,57 @@ describe("Momentos em 3 sub-etapas", () => {
     expect(
       screen.getByRole("textbox", { name: /título do momento/i })
     ).toHaveValue("Primeiro café");
+  });
+
+  it("mantém o rascunho de novo momento ao sair de Momentos e voltar", async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
+    await user.type(
+      screen.getByRole("textbox", { name: /título do momento/i }),
+      "Primeiro café"
+    );
+    await user.click(screen.getByRole("button", { name: /3\. aparência/i }));
+    expect(
+      screen.queryByRole("textbox", { name: /título do momento/i })
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
+
+    expect(
+      screen.getByRole("textbox", { name: /título do momento/i })
+    ).toHaveValue("Primeiro café");
+  });
+
+  it("trocar de sub-etapa leva o foco ao título da sub-etapa", async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
+    await user.click(
+      momentosSection().getByRole("button", { name: "Próximo: Galeria" })
+    );
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Galeria e vídeo" })
+    ).toHaveFocus();
+  });
+
+  it("trocar de etapa leva o foco ao título da etapa", async () => {
+    const user = userEvent.setup();
+    renderShell();
+    // Primeira montagem não mexe no foco.
+    expect(document.body).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Linha do tempo" })
+    ).toHaveFocus();
+
+    await user.click(screen.getByRole("button", { name: /3\. aparência/i }));
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Tema visual" })
+    ).toHaveFocus();
   });
 
   it("mantém o estado do Conte por áudio ao fechar e reabrir o diálogo", async () => {

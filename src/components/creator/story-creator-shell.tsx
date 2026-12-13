@@ -90,6 +90,7 @@ import {
   ParaQuemStep,
 } from "./steps/para-quem-step";
 import { RevisaoStep } from "./steps/revisao-step";
+import { revealStepSection } from "./reveal-step-section";
 import { Button } from "@/components/ui/button";
 
 export type { CreatorStepId } from "./creator-steps";
@@ -288,6 +289,14 @@ export function StoryCreatorShell({
   if (!visited.has(step)) {
     setVisited(new Set(visited).add(step));
   }
+  // Depois de aberta, Momentos fica montada (oculta com `hidden` nas outras
+  // etapas) para não descartar o rascunho de novo momento nem uploads em
+  // andamento. Não usa `visited`: ele já nasce com "momentos" quando a
+  // história tem momentos, sem que a etapa tenha sido aberta.
+  const [momentosMounted, setMomentosMounted] = useState(false);
+  if (step === "momentos" && !momentosMounted) {
+    setMomentosMounted(true);
+  }
 
   function goToStep(target: CreatorStepId, subStep?: MomentosSubStep) {
     startTransition(() => {
@@ -306,6 +315,23 @@ export function StoryCreatorShell({
       setPlansScrollRequest((n) => n + 1);
     });
   }
+  // Troca de etapa (não a primeira montagem): rola até a etapa ativa e leva
+  // o foco ao título dela, como numa troca de página.
+  const stepsColumnRef = useRef<HTMLDivElement>(null);
+  const focusedStepRef = useRef<CreatorStepId>(step);
+  useEffect(() => {
+    if (focusedStepRef.current === step) return;
+    focusedStepRef.current = step;
+    const container = stepsColumnRef.current?.querySelector<HTMLElement>(
+      `[data-creator-step="${step}"]`
+    );
+    if (!container) return;
+    // Um pedido de rolagem até #planos tem prioridade (efeito abaixo).
+    const plansScrollPending =
+      plansScrollRequest !== handledPlansScrollRef.current;
+    revealStepSection(container, { scroll: !plansScrollPending });
+  }, [step, plansScrollRequest]);
+
   useEffect(() => {
     if (plansScrollRequest === handledPlansScrollRef.current) return;
     if (step !== "revisao") return;
@@ -903,17 +929,20 @@ export function StoryCreatorShell({
   const sealedLocked = !effectivePlan.allowSealedMoments;
   const maxPhotos = effectivePlan.maxPhotos;
   const maxMoments = effectivePlan.maxMoments;
-  const photosAtLimit = galleryPhotos.length >= maxPhotos;
 
   // Mesmo cálculo que o servidor faz no checkout (Media PHOTO = fotos de
   // momentos + galeria; ver plan-choice.ts).
+  const storyPhotoCount = countStoryPhotos(moments, galleryPhotos.length);
+  const momentPhotoCount = storyPhotoCount - galleryPhotos.length;
   const planCheckInput = buildPlanCheckInput({
     moments,
-    photoCount: countStoryPhotos(moments, galleryPhotos.length),
+    photoCount: storyPhotoCount,
     themeId,
     occasionThemes: occasion.themes,
     musicUrl,
   });
+  // Contador, limite e upload da galeria usam a mesma contagem que bloqueia o Pix.
+  const photosAtLimit = planCheckInput.photoCount >= maxPhotos;
 
   // Mesma fonte que o CheckoutPanel usa para bloquear o Pix.
   const planExcesses = validateStoryAgainstPlan(planCheckInput, effectivePlanId);
@@ -924,7 +953,7 @@ export function StoryCreatorShell({
     maxPhotos
   );
 
-  function handleAdjustPlan(_planId: PlanId, excesses: PlanExcess[]) {
+  function handleAdjustPlan(excesses: PlanExcess[]) {
     const target = adjustTargetFor(excesses);
     goToStep(target.step, target.subStep);
   }
@@ -946,7 +975,7 @@ export function StoryCreatorShell({
     paid: isPaid,
   });
   const stepLabels = Object.fromEntries(
-    STEPS.map((s) => [s.id, getStepLabel(s.id, mode, isPaid)])
+    STEPS.map((s) => [s.id, getStepLabel(s.id, isPaid)])
   ) as Record<CreatorStepId, string>;
 
   const previewMoments: StoryViewMoment[] = moments.map((m) => {
@@ -1159,8 +1188,12 @@ export function StoryCreatorShell({
       />
 
       <div className="grid grid-cols-1 gap-8 pb-28 lg:grid-cols-12 lg:pb-0">
-        <div className="flex flex-col gap-6 lg:col-span-7">
+        <div
+          ref={stepsColumnRef}
+          className="flex flex-col gap-6 lg:col-span-7"
+        >
           {step === "para-quem" ? (
+            <div data-creator-step="para-quem">
             <ParaQuemStep
               showAllFields={showAllFields}
               occasion={occasion}
@@ -1193,10 +1226,13 @@ export function StoryCreatorShell({
               intro={intro}
               setIntro={setIntro}
             />
+            </div>
           ) : null}
 
-          {step === "momentos" ? (
+          {momentosMounted ? (
+            <div data-creator-step="momentos" hidden={step !== "momentos"}>
             <MomentosStep
+              active={step === "momentos"}
               subStep={momentosSubStep}
               isPreparingDraft={bootstrapping}
               onSubStepChange={setMomentosSubStep}
@@ -1224,6 +1260,8 @@ export function StoryCreatorShell({
               arcState={arcState}
               galleryPhotos={galleryPhotos}
               photosAtLimit={photosAtLimit}
+              storyPhotoCount={storyPhotoCount}
+              momentPhotoCount={momentPhotoCount}
               maxPhotos={maxPhotos}
               handleRemoveGalleryPhoto={handleRemoveGalleryPhoto}
               handleGalleryUploaded={handleGalleryUploaded}
@@ -1241,9 +1279,11 @@ export function StoryCreatorShell({
               momentsOverLimitFrom={momentsOverLimit}
               galleryOverLimitFrom={galleryOverLimit}
             />
+            </div>
           ) : null}
 
           {step === "aparencia" ? (
+            <div data-creator-step="aparencia">
             <AparenciaStep
               occasion={occasion}
               themeId={themeId}
@@ -1263,9 +1303,11 @@ export function StoryCreatorShell({
               goToPlans={goToPlans}
               planExcesses={planExcesses}
             />
+            </div>
           ) : null}
 
           {step === "revisao" ? (
+            <div data-creator-step="revisao">
             <RevisaoStep
               dedication={dedication}
               moments={moments}
@@ -1311,6 +1353,7 @@ export function StoryCreatorShell({
               effectivePlanId={effectivePlanId}
               planExcesses={planExcesses}
             />
+            </div>
           ) : null}
         </div>
 

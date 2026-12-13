@@ -152,7 +152,7 @@ export interface RevisaoStepProps {
   goToStep: (step: CreatorStepId, subStep?: MomentosSubStep) => void;
   planCheckInput: StoryPlanCheckInput;
   onPlanApplied: (planId: PlanId) => void;
-  onAdjust: (planId: PlanId, excesses: PlanExcess[]) => void;
+  onAdjust: (excesses: PlanExcess[]) => void;
   /** Plano em vigor e o que dele excede (mesma fonte que o bloqueio do Pix). */
   effectivePlanId: PlanId;
   planExcesses: PlanExcess[];
@@ -434,7 +434,7 @@ export function RevisaoStep({
 
         {surpriseLocked ? (
           <UpgradeNotice
-            currentPlanId={checkoutTargetPlan}
+            currentPlanId={effectivePlanId}
             feature="Modo Surpresa e PIN"
             requiredPlanId="completo"
             description="Modo Surpresa e proteção por PIN fazem parte dos planos Completo e Inesquecível."

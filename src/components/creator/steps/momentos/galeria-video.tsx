@@ -22,6 +22,10 @@ export interface GaleriaVideoProps {
   handleRequestUpgrade: (targetPlan: PlanId) => void;
   galleryPhotos: StoryViewPhoto[];
   photosAtLimit: boolean;
+  /** Fotos que contam no plano (momentos + galeria), mesma conta do Pix. */
+  storyPhotoCount: number;
+  /** Quantas dessas fotos estão em momentos. */
+  momentPhotoCount: number;
   maxPhotos: number;
   handleRemoveGalleryPhoto: (mediaId: string) => void;
   handleGalleryUploaded: (photo: UploadedPhoto) => void;
@@ -43,6 +47,8 @@ export function GaleriaVideo({
   handleRequestUpgrade,
   galleryPhotos,
   photosAtLimit,
+  storyPhotoCount,
+  momentPhotoCount,
   maxPhotos,
   handleRemoveGalleryPhoto,
   handleGalleryUploaded,
@@ -63,7 +69,8 @@ export function GaleriaVideo({
           <span
             className={`text-sm font-medium ${photosAtLimit ? "text-amber-700" : "text-ink-soft"}`}
           >
-            {galleryPhotos.length} de {maxPhotos} fotos
+            {`${storyPhotoCount} de ${maxPhotos} fotos`}
+            {momentPhotoCount > 0 ? " (inclui fotos dos momentos)" : null}
           </span>
         </div>
         {galleryPhotos.length > 0 ? (
@@ -112,7 +119,7 @@ export function GaleriaVideo({
             storyId={storyId}
             role="GALLERY"
             multiple
-            maxFiles={maxPhotos - galleryPhotos.length}
+            maxFiles={Math.max(0, maxPhotos - storyPhotoCount)}
             label="Adicionar fotos à galeria"
             onUploaded={handleGalleryUploaded}
           />

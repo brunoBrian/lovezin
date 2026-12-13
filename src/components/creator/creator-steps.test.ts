@@ -77,7 +77,7 @@ describe("getStepStatuses", () => {
 
 describe("getStepLabel", () => {
   it("rótulo da última etapa", () => {
-    expect(getStepLabel("revisao", "create", false)).toBe("Revisar e pagar");
-    expect(getStepLabel("revisao", "edit", true)).toBe("Revisar");
+    expect(getStepLabel("revisao", false)).toBe("Revisar e pagar");
+    expect(getStepLabel("revisao", true)).toBe("Revisar");
   });
 });

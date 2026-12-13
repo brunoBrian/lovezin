@@ -755,19 +755,29 @@ describe("Creator UI components", () => {
 
       mockCreateCheckoutPixAction.mockResolvedValue(excessResponse);
 
-      render(
+      // O servidor viu 8 momentos + música; o cliente estava defasado no
+      // envio. A sugestão usa choosePlan sobre o conteúdo atual do cliente.
+      const SERVER_CONTENT: StoryPlanCheckInput = {
+        ...EMPTY_PLAN_CHECK_INPUT,
+        momentCount: 8,
+        hasMusic: true,
+      };
+      const panel = (input: StoryPlanCheckInput) => (
         <CheckoutPanel
           storyId="story-1"
           shortCode="abc12345"
           initialPlanId="essencial"
           initialEmail="lucas@example.com"
-          planCheckInput={EMPTY_PLAN_CHECK_INPUT}
+          planCheckInput={input}
           onPlanApplied={onPlanApplied}
           onAdjust={onAdjust}
         />
       );
+      const { rerender } = render(panel(EMPTY_PLAN_CHECK_INPUT));
 
       await user.click(screen.getByRole("button", { name: /gerar pix/i }));
+      await screen.findByRole("alert");
+      rerender(panel(SERVER_CONTENT));
 
       const alert = await screen.findByRole("alert");
       expect(within(alert).getByText(/8 momentos/i)).toBeInTheDocument();
@@ -785,14 +795,16 @@ describe("Creator UI components", () => {
 
       await user.click(removeItemsBtn);
       expect(onAdjust).toHaveBeenCalledTimes(1);
-      expect(onAdjust).toHaveBeenCalledWith(
-        "essencial",
-        excessResponse.excess
-      );
+      // O plano ajustado ("essencial") chega via onPlanApplied.
+      expect(onPlanApplied).toHaveBeenLastCalledWith("essencial");
+      expect(onAdjust).toHaveBeenCalledWith(excessResponse.excess);
       // Mexer no plano torna o aviso do servidor obsoleto até o próximo Pix.
       expect(screen.queryByRole("alert")).toBeNull();
 
+      rerender(panel(EMPTY_PLAN_CHECK_INPUT));
       await user.click(screen.getByRole("button", { name: /gerar pix/i }));
+      await screen.findByRole("alert");
+      rerender(panel(SERVER_CONTENT));
       const alertAgain = await screen.findByRole("alert");
       await user.click(
         within(alertAgain).getByRole("button", { name: /usar plano completo/i })
