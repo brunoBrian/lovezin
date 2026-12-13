@@ -329,4 +329,21 @@ describe("HelpDialog", () => {
     await user.keyboard("{Escape}");
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
+
+  it("desabilita o X e mantém aberto enquanto preventDismiss está ativo", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(
+      <HelpDialog open title="Ajuda" preventDismiss onOpenChange={onOpenChange}>
+        <p>Conteúdo</p>
+      </HelpDialog>
+    );
+
+    const close = screen.getByRole("button", { name: /fechar ajuda/i });
+    expect(close).toBeDisabled();
+    expect(screen.getByText("Pare a gravação para fechar")).toBeInTheDocument();
+    await user.click(close);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
 });

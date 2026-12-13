@@ -2,7 +2,7 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import { startTransition, useState, type ReactNode } from "react";
+import { startTransition, useId, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 export interface HelpDialogProps {
@@ -35,6 +35,8 @@ export function HelpDialog({
     typeof document === "undefined" ? null : document.createElement("div")
   );
 
+  const hintId = useId();
+
   function blockIfBusy(event: Event) {
     if (preventDismiss) event.preventDefault();
   }
@@ -58,15 +60,24 @@ export function HelpDialog({
               <Dialog.Title className="text-base font-semibold text-ink">
                 {title}
               </Dialog.Title>
-              <Dialog.Close asChild>
-                <button
-                  type="button"
-                  aria-label={`Fechar ${title}`}
-                  className="flex h-11 w-11 items-center justify-center rounded-full text-ink-soft transition hover:bg-cream hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                >
-                  <X className="h-5 w-5" aria-hidden="true" />
-                </button>
-              </Dialog.Close>
+              <div className="flex items-center gap-2">
+                {preventDismiss ? (
+                  <p id={hintId} className="text-sm text-ink-soft">
+                    Pare a gravação para fechar
+                  </p>
+                ) : null}
+                <Dialog.Close asChild>
+                  <button
+                    type="button"
+                    aria-label={`Fechar ${title}`}
+                    aria-describedby={preventDismiss ? hintId : undefined}
+                    disabled={preventDismiss}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-soft transition hover:bg-cream hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+                  >
+                    <X className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </Dialog.Close>
+              </div>
             </div>
             <div
               className="overflow-y-auto p-5"
