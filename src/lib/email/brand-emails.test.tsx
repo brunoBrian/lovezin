@@ -1,6 +1,6 @@
 import { render } from "@react-email/components";
 import type { ReactElement } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DeliveryEmail } from "./delivery-email";
 import { ExpiredPixEmail } from "./expired-pix-email";
 import { MagicLinkEmail } from "./magic-link-email";
@@ -46,12 +46,17 @@ const EMAILS: Array<[string, ReactElement]> = [
 ];
 
 describe("emails carry the brand", () => {
-  const previousAppUrl = process.env.APP_URL;
   beforeEach(() => {
-    process.env.APP_URL = "https://recordarme.com.br/";
+    vi.stubEnv("APP_URL", "https://recordarme.com.br/");
   });
   afterEach(() => {
-    process.env.APP_URL = previousAppUrl;
+    vi.unstubAllEnvs();
+  });
+
+  it("points the seal at the public site when APP_URL is missing", async () => {
+    vi.stubEnv("APP_URL", "");
+    const html = await render(<ScheduledOpenEmail url="https://recordarme.com.br/h/abc" />);
+    expect(html).toContain('src="https://recordarme.com.br/apple-icon"');
   });
 
   it.each(EMAILS)("%s email uses the seal and the brand colors", async (_name, email) => {

@@ -12,9 +12,12 @@ export const EMAIL_COLORS = {
 
 const SERIF = "Georgia, 'Times New Roman', serif";
 
-/** Mesmo critério de `getAppUrl` das server actions. */
+/**
+ * Endereço público usado pela imagem do selo. Sem APP_URL cai no domínio de
+ * produção (como o layout e o checkout): um e-mail nunca alcança localhost.
+ */
 export function emailAppUrl(): string {
-  const raw = process.env.APP_URL?.trim() || "http://localhost:3000";
+  const raw = process.env.APP_URL?.trim() || "https://recordarme.com.br";
   return raw.replace(/\/+$/, "");
 }
 

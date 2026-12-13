@@ -427,7 +427,7 @@ export async function confirmApprovedPayment(
       to: payment.story.creatorEmail,
       subject: isUpgrade
         ? `Upgrade para o plano ${plan.name} confirmado — Recordarme`
-        : "Sua história no Recordarme está pronta! (com QR Code A6)",
+        : "Carta lacrada! Sua história no Recordarme está no ar (com QR Code A6)",
       react: DeliveryEmail({
         storyUrl: qrAssets.shortUrl,
         editUrl,
