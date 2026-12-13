@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listOccasions } from "@/occasions";
+import { THEME_IDS } from "@/themes";
 import HomePage from "./page";
 
 const { trackFunnelEventMock } = vi.hoisted(() => ({
@@ -22,9 +23,34 @@ describe("HomePage V2 landing page", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: /transforme suas lembranças em uma história emocionante de presente/i,
+        name: /cada história com a cara de quem recebe/i,
       })
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(`Escolha entre ${THEME_IDS.length} temas`, {
+        exact: false,
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /^criar a minha história$/i })
+    ).toHaveAttribute("href", "#ocasioes");
+    expect(
+      screen.getByRole("link", { name: /^ver os temas$/i })
+    ).toHaveAttribute("href", "#ocasioes");
+    expect(screen.getByText("Tema Oceano")).toBeInTheDocument();
+    expect(screen.getByText("Tema Natalino")).toBeInTheDocument();
+    expect(screen.getByText("Tema Clássico")).toBeInTheDocument();
+    expect(screen.getAllByTestId("envelope-seal-monogram")).toHaveLength(3);
+    expect(
+      screen.queryByText(/presente digital personalizado em minutos/i)
+    ).not.toBeInTheDocument();
+
+    const headerLogo = within(screen.getByRole("banner")).getByRole("link", {
+      name: /recordarme/i,
+    });
+    expect(
+      headerLogo.querySelector('[data-testid="brand-seal-disc"]')
+    ).not.toBeNull();
 
     expect(
       screen.getByRole("heading", { name: /como funciona/i })

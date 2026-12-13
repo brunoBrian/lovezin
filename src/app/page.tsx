@@ -1,8 +1,8 @@
-import { HeartHandshake } from "lucide-react";
 import Link from "next/link";
+import { BrandSeal } from "@/components/brand/brand-seal";
 import { AnimatedStepper } from "@/components/landing/animated-stepper";
 import { FaqSection } from "@/components/landing/faq-section";
-import { HeroAnimated } from "@/components/landing/hero-animated";
+import { HeroBrand } from "@/components/landing/hero-brand";
 import { LandingViewTracker } from "@/components/landing/landing-tracker";
 import {
   OccasionsShowcase,
@@ -63,11 +63,10 @@ export default function HomePage() {
             href="/"
             className="inline-flex items-center gap-2 text-lg font-semibold tracking-tight text-[#231B15]"
           >
-            <HeartHandshake
-              className="h-5 w-5 text-[#8B2635]"
-              aria-hidden="true"
-            />
-            <span>Recordarme</span>
+            <BrandSeal color="#8B2635" letterColor="#F3EDE3" size={24} />
+            <span className="font-[family-name:var(--font-brand)]">
+              Recordarme
+            </span>
           </Link>
 
           <nav
@@ -103,7 +102,7 @@ export default function HomePage() {
       </header>
 
       <main className="mx-auto flex max-w-6xl flex-col gap-16 px-4 py-12 sm:gap-20 sm:px-6 sm:py-16 lg:px-8">
-        <HeroAnimated />
+        <HeroBrand />
 
         <section
           id="ocasioes"
