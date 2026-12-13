@@ -50,11 +50,11 @@ export function HeroBrand() {
         {ENVELOPES.map(({ themeId, recipient, tilt }) => (
           <li
             key={themeId}
-            className={`flex min-w-0 flex-col items-center gap-2 ${tilt}`}
+            className="flex min-w-0 flex-col items-center gap-2"
           >
-            <EnvelopeArt themeId={themeId} className="h-auto w-full" />
+            <EnvelopeArt themeId={themeId} className={`h-auto w-full ${tilt}`} />
             <span
-              className={`${BRAND_FONT} text-center text-xs leading-snug text-ink sm:text-sm`}
+              className={`${BRAND_FONT} block min-h-[2.75em] text-center text-xs leading-snug text-ink sm:text-sm`}
             >
               {recipient}
             </span>

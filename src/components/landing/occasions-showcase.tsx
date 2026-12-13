@@ -127,14 +127,14 @@ function EnvelopeOccasionCard({
               className="absolute inset-0"
               style={{
                 background:
-                  "linear-gradient(150deg, transparent 49%, rgba(229,217,200,0.55) 49.5%, rgba(246,240,228,0.95) 51%)",
+                  "linear-gradient(150deg, transparent 49%, color-mix(in srgb, var(--color-line) 55%, transparent) 49.5%, color-mix(in srgb, var(--color-cream) 95%, transparent) 51%)",
               }}
             />
             <div
               className="absolute inset-0"
               style={{
                 background:
-                  "linear-gradient(210deg, transparent 49%, rgba(229,217,200,0.45) 49.5%, rgba(250,246,240,0.9) 51%)",
+                  "linear-gradient(210deg, transparent 49%, color-mix(in srgb, var(--color-line) 45%, transparent) 49.5%, color-mix(in srgb, var(--color-cream) 90%, transparent) 51%)",
               }}
             />
           </div>

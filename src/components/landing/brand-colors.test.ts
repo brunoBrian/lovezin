@@ -19,6 +19,8 @@ const BANNED = [
   "#C4B49E",
 ];
 
+const BANNED_RGBA = ["229,217,200", "250,246,240", "246,240,228"];
+
 function landingFiles(): string[] {
   const components = readdirSync(LANDING_DIR)
     .filter((f) => f.endsWith(".tsx") && !f.endsWith(".test.tsx"))
@@ -31,6 +33,12 @@ describe("cores da marca na landing", () => {
     const found: string[] = [];
     for (const file of landingFiles()) {
       const source = readFileSync(file, "utf8").toLowerCase();
+      const compact = source.replace(/\s+/g, "");
+      for (const triplet of BANNED_RGBA) {
+        if (compact.includes(triplet)) {
+          found.push(`${file.replace(ROOT + "/", "")}: rgba(${triplet})`);
+        }
+      }
       for (const color of BANNED) {
         if (source.includes(color.toLowerCase())) {
           found.push(`${file.replace(ROOT + "/", "")}: ${color}`);
