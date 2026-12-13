@@ -128,7 +128,7 @@ export function ParaQuemStep({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2
           tabIndex={-1}
-          className="font-[family-name:var(--font-display-classico)] text-xl font-semibold text-ink focus:outline-none">
+          className="font-[family-name:var(--font-brand)] text-xl font-semibold text-ink focus:outline-none">
             {occasion.fields.recipientNames.label}
           </h2>
           {mode === "create" ? (

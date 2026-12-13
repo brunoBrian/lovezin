@@ -203,7 +203,7 @@ export function MomentosStep({
         </div>
         <h2
           tabIndex={-1}
-          className="font-[family-name:var(--font-display-classico)] text-2xl font-semibold text-ink focus:outline-none"
+          className="font-[family-name:var(--font-brand)] text-2xl font-semibold text-ink focus:outline-none"
         >
           {SUB_STEP_TITLES[subStep]}
         </h2>

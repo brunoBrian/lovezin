@@ -79,7 +79,7 @@ export function AparenciaStep({
       <div>
         <h2
           tabIndex={-1}
-          className="font-[family-name:var(--font-display-classico)] text-xl font-semibold text-ink focus:outline-none">
+          className="font-[family-name:var(--font-brand)] text-xl font-semibold text-ink focus:outline-none">
           Tema visual
         </h2>
         <p className="mt-1 text-sm text-ink-soft">

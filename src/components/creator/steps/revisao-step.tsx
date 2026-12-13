@@ -311,7 +311,7 @@ export function RevisaoStep({
           <h2
             id={plansHeadingId}
             className="text-xl font-semibold text-ink"
-            style={{ fontFamily: "var(--font-display-classico)" }}
+            style={{ fontFamily: "var(--font-brand)" }}
           >
             {mode === "edit" ? "Seu plano" : "Escolha seu plano"}
           </h2>
@@ -363,7 +363,7 @@ export function RevisaoStep({
             aria-hidden="true"
           />
           <div>
-            <h2 className="font-[family-name:var(--font-display-classico)] text-xl font-semibold text-ink">
+            <h2 className="font-[family-name:var(--font-brand)] text-xl font-semibold text-ink">
               Agendar abertura (opcional)
             </h2>
             <p className="mt-0.5 text-sm text-ink-soft">
@@ -422,7 +422,7 @@ export function RevisaoStep({
             aria-hidden="true"
           />
           <div>
-            <h2 className="font-[family-name:var(--font-display-classico)] text-xl font-semibold text-ink">
+            <h2 className="font-[family-name:var(--font-brand)] text-xl font-semibold text-ink">
               Proteger com PIN (opcional)
             </h2>
             <p className="mt-0.5 text-sm text-ink-soft">

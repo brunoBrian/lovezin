@@ -275,10 +275,10 @@ export function ConversationalInterview({
             type="button"
             disabled={disabled}
             onClick={() => startTransition(() => onOpenMagicDraft())}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-sm font-semibold text-amber-950 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-brand/30 bg-brand/5 px-3.5 py-2 text-sm font-semibold text-brand transition hover:bg-brand/10 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Sparkles
-              className="h-3.5 w-3.5 text-amber-700"
+              className="h-3.5 w-3.5 text-brand"
               aria-hidden="true"
             />
             Prefiro gerar com Rascunho Mágico (60s)

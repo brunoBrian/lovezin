@@ -39,6 +39,7 @@ import {
   type StoryViewMoment,
   type StoryViewPhoto,
 } from "@/components/story/story-view";
+import { BrandSeal } from "@/components/brand/brand-seal";
 import { SurpriseExperience } from "@/components/story/surprise-experience";
 import { trackFunnelEvent } from "@/lib/analytics/events";
 import {
@@ -1009,10 +1010,21 @@ export function StoryCreatorShell({
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
         <div>
+          <Link
+            href="/"
+            className="mb-2 inline-flex items-center gap-2 font-[family-name:var(--font-brand)] text-base font-semibold text-ink"
+          >
+            <BrandSeal
+              color="var(--color-brand)"
+              letterColor="var(--color-cream)"
+              size={20}
+            />
+            Recordarme
+          </Link>
           <p className="text-xs font-semibold uppercase tracking-widest text-ink-soft">
             {mode === "edit" ? "Editor da sua história" : `Criar história · ${occasion.label}`}
           </p>
-          <h1 className="mt-1 text-2xl font-bold text-ink">
+          <h1 className="mt-1 font-[family-name:var(--font-brand)] text-2xl font-semibold text-ink">
             {mode === "edit"
               ? "Editar sua história"
               : occasion.copy.recipientLabel}
@@ -1043,9 +1055,9 @@ export function StoryCreatorShell({
               trackFunnelEvent("preview_opened", { occasionId: occasion.id });
               startTransition(() => setGiftPreviewOpen(true));
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-950 hover:bg-amber-100"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-brand/30 bg-brand/5 px-3 py-1.5 text-sm font-semibold text-brand hover:bg-brand/10"
           >
-            <Gift className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
+            <Gift className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
             Ver como presente
           </button>
 
