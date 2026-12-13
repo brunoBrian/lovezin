@@ -19,6 +19,8 @@ export interface ThemePickerProps {
   mode: "create" | "edit";
   /** Plano vigente (pago no modo edição, escolhido na criação). */
   paidPlanId: PlanId;
+  /** História já paga: o aviso fala do plano da história. */
+  isPaid?: boolean;
   disabled?: boolean;
   onSelectTheme: (themeId: ThemeId) => void;
   onRequestUpgrade?: (targetPlanId: PlanId) => void;
@@ -39,6 +41,7 @@ export function ThemePicker({
   selectedThemeId,
   mode,
   paidPlanId,
+  isPaid = false,
   disabled = false,
   onSelectTheme,
   onRequestUpgrade,
@@ -164,6 +167,7 @@ export function ThemePicker({
         <div role="region" aria-label="Oferta de upgrade de tema">
           <UpgradeNotice
             currentPlanId={paidPlanId}
+            paid={isPaid}
             feature="Temas exclusivos"
             requiredPlanId={upgradeTargetPlan}
             description={`O tema ${getTheme(upgradePromptTheme).name} faz parte do ${PLANS[upgradeTargetPlan].name} (+${formatReaisCompact(upgradeDiffCents)}), que libera todos os temas, música e edição para sempre.`}

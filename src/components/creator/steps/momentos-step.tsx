@@ -44,6 +44,7 @@ export interface MomentosStepProps {
   occasion: OccasionConfig;
   mode: "create" | "edit";
   effectivePlanId: PlanId;
+  isPaid: boolean;
   setMoments: Dispatch<SetStateAction<CreatorMoment[]>>;
   handleRequestUpgrade: (targetPlan: PlanId) => void;
   tellByAudioLocked: boolean;
@@ -228,6 +229,7 @@ export function MomentosStep({
             occasion={props.occasion}
             mode={props.mode}
             effectivePlanId={props.effectivePlanId}
+            isPaid={props.isPaid}
             setMoments={props.setMoments}
             handleRequestUpgrade={props.handleRequestUpgrade}
             tellByAudioLocked={props.tellByAudioLocked}
@@ -256,6 +258,7 @@ export function MomentosStep({
             isFormDisabled={props.isFormDisabled}
             mode={props.mode}
             effectivePlanId={props.effectivePlanId}
+            isPaid={props.isPaid}
             effectivePlan={props.effectivePlan}
             handleRequestUpgrade={props.handleRequestUpgrade}
             galleryPhotos={props.galleryPhotos}

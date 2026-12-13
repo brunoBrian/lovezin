@@ -435,6 +435,7 @@ export function RevisaoStep({
         {surpriseLocked ? (
           <UpgradeNotice
             currentPlanId={effectivePlanId}
+            paid={paidPlanId !== null}
             feature="Modo Surpresa e PIN"
             requiredPlanId="completo"
             description="Modo Surpresa e proteção por PIN fazem parte dos planos Completo e Inesquecível."

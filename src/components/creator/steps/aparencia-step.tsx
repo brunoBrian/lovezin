@@ -18,6 +18,7 @@ export interface AparenciaStepProps {
   themeId: ThemeId;
   mode: "create" | "edit";
   effectivePlanId: PlanId;
+  isPaid: boolean;
   isFormDisabled: boolean;
   handleThemeSelect: (nextTheme: ThemeId) => void;
   handleRequestUpgrade: (targetPlan: PlanId) => void;
@@ -48,6 +49,7 @@ export function AparenciaStep({
   themeId,
   mode,
   effectivePlanId,
+  isPaid,
   isFormDisabled,
   handleThemeSelect,
   handleRequestUpgrade,
@@ -91,6 +93,7 @@ export function AparenciaStep({
         selectedThemeId={themeId}
         mode={mode}
         paidPlanId={effectivePlanId}
+        isPaid={isPaid}
         disabled={isFormDisabled}
         onSelectTheme={handleThemeSelect}
         onRequestUpgrade={handleRequestUpgrade}
@@ -129,6 +132,7 @@ export function AparenciaStep({
         {musicLocked ? (
           <UpgradeNotice
             currentPlanId={effectivePlanId}
+            paid={isPaid}
             feature="Música de fundo"
             requiredPlanId="completo"
             description="Música de fundo faz parte dos planos Completo e Inesquecível."

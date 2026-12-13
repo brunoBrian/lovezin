@@ -22,6 +22,7 @@ import {
 } from "@/lib/plans";
 import { DRAFT_SESSION_COOKIE, verifyDraftToken } from "@/lib/session";
 import { getOccasion } from "@/occasions";
+import { isPlanCountedPhoto } from "@/lib/story-photos";
 
 const DEFAULT_APP_URL = "https://recordarme.com.br";
 
@@ -134,7 +135,7 @@ export async function createCheckoutPixAction(
         select: { kind: true },
       },
       media: {
-        select: { kind: true },
+        select: { kind: true, role: true, momentId: true },
       },
       payments: {
         where: { status: "APPROVED" },
@@ -199,7 +200,7 @@ export async function createCheckoutPixAction(
   const excess = validateStoryAgainstPlan(
     {
       momentCount: story.moments.length,
-      photoCount: story.media.filter((m) => m.kind === "PHOTO").length,
+      photoCount: story.media.filter(isPlanCountedPhoto).length,
       themeIndexInOccasion,
       hasMusic: Boolean(story.musicUrl && story.musicUrl.trim().length > 0),
       hasAudioOrVideoMoment: story.moments.some(

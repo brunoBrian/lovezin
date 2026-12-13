@@ -255,6 +255,31 @@ describe("Conteúdo fora do plano marcado", () => {
     expect(screen.queryByText(/inclui fotos dos momentos/)).toBeNull();
   });
 
+  it("modo edição pago: avisos dizem 'Sua história está no plano'", async () => {
+    const user = userEvent.setup();
+    render(
+      <StoryCreatorShell
+        mode="edit"
+        occasion={casalOccasion}
+        initialStory={buildStory({
+          status: "PAID",
+          planId: "essencial",
+          editUntil: "2999-01-01T00:00:00.000Z",
+          moments: SEVEN_MOMENTS.slice(0, 3),
+        })}
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: /3\. aparência/i }));
+    expect(
+      screen.getAllByText(/^Sua história está no plano Essencial\./).length
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText(/Você está criando no plano/)).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
+    expect(screen.queryByText(/Você está criando no plano/, { ignore: "[hidden] *" })).toBeNull();
+  });
+
   it("modo edição: aviso do PIN usa o plano pago (Essencial), não o Completo", async () => {
     const user = userEvent.setup();
     render(
@@ -273,7 +298,8 @@ describe("Conteúdo fora do plano marcado", () => {
     await user.click(screen.getByRole("button", { name: /4\. revisar/i }));
     const pin = screen.getByRole("region", { name: "Proteção por PIN" });
 
-    expect(pin).toHaveTextContent("Você está criando no plano Essencial.");
-    expect(pin).not.toHaveTextContent("Você está criando no plano Completo.");
+    expect(pin).toHaveTextContent("Sua história está no plano Essencial.");
+    expect(pin).not.toHaveTextContent("Completo.");
+    expect(pin).not.toHaveTextContent("Você está criando");
   });
 });

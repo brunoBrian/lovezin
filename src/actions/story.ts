@@ -30,6 +30,7 @@ import {
 import { getOccasion, ThemeIdSchema } from "@/occasions";
 import { BACKGROUND_ANIMATIONS } from "@/themes";
 import { parseYoutubeVideoId } from "@/lib/youtube";
+import { PLAN_COUNTED_PHOTO_WHERE } from "@/lib/story-photos";
 import {
   authorizeStoryMutation,
   revalidateStoryIfPaid,
@@ -235,7 +236,7 @@ async function validateMediaRoleAndPlan(params: {
 
   if (kind === "PHOTO") {
     const currentPhotos = await prisma.media.count({
-      where: { storyId: story.id, kind: "PHOTO" },
+      where: { storyId: story.id, ...PLAN_COUNTED_PHOTO_WHERE },
     });
     if (currentPhotos >= plan.maxPhotos) {
       return {

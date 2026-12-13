@@ -35,6 +35,23 @@ describe("UpgradeNotice", () => {
     expect(screen.getByText(/^Você está criando no plano Essencial\./)).toBeInTheDocument();
   });
 
+  it("história paga: fala do plano da história, não de criação", () => {
+    render(
+      <UpgradeNotice
+        currentPlanId="essencial"
+        feature="Cartas lacradas"
+        requiredPlanId="inesquecivel"
+        onSeePlans={() => {}}
+        paid
+      />
+    );
+    expect(
+      screen.getByText(
+        "Sua história está no plano Essencial. Cartas lacradas fazem parte do Inesquecível."
+      )
+    ).toBeInTheDocument();
+  });
+
   it("description substitui a segunda frase", () => {
     render(
       <UpgradeNotice

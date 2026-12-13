@@ -18,6 +18,7 @@ export interface GaleriaVideoProps {
   isFormDisabled: boolean;
   mode: "create" | "edit";
   effectivePlanId: PlanId;
+  isPaid: boolean;
   effectivePlan: PlanDefinition;
   handleRequestUpgrade: (targetPlan: PlanId) => void;
   galleryPhotos: StoryViewPhoto[];
@@ -43,6 +44,7 @@ export function GaleriaVideo({
   isFormDisabled,
   mode,
   effectivePlanId,
+  isPaid,
   effectivePlan,
   handleRequestUpgrade,
   galleryPhotos,
@@ -134,6 +136,7 @@ export function GaleriaVideo({
       {audioVideoLocked ? (
         <UpgradeNotice
           currentPlanId={effectivePlanId}
+          paid={isPaid}
           feature="Vídeo"
           requiredPlanId="completo"
           description="Vídeo faz parte dos planos Completo e Inesquecível."

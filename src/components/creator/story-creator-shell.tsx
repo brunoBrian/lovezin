@@ -1245,6 +1245,7 @@ export function StoryCreatorShell({
               occasion={occasion}
               mode={mode}
               effectivePlanId={effectivePlanId}
+              isPaid={isPaid}
               setMoments={setMoments}
               handleRequestUpgrade={handleRequestUpgrade}
               tellByAudioLocked={tellByAudioLocked}
@@ -1289,6 +1290,7 @@ export function StoryCreatorShell({
               themeId={themeId}
               mode={mode}
               effectivePlanId={effectivePlanId}
+              isPaid={isPaid}
               isFormDisabled={isFormDisabled}
               handleThemeSelect={handleThemeSelect}
               handleRequestUpgrade={handleRequestUpgrade}

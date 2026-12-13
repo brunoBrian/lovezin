@@ -242,6 +242,9 @@ export function CheckoutPanel({
     : null;
   const recommendedPlan =
     serverChoice?.kind === "warn" ? serverChoice.suggested : null;
+  // O servidor acusa excesso, mas o que está na tela cabe no plano: há itens
+  // salvos que o criador não mostra. Recarregar traz o estado do servidor.
+  const serverOnlyExcess = serverChoice?.kind === "apply";
 
   const selectedPlanExcess = validateStoryAgainstPlan(
     planCheckInput,
@@ -472,7 +475,13 @@ export function CheckoutPanel({
                   </li>
                 ))}
               </ul>
-              {recommendedPlan === null ? (
+              {serverOnlyExcess ? (
+                <p>
+                  O que aparece aqui cabe no plano {PLANS[state.planId].name},
+                  mas encontramos itens salvos que não estão na tela. Recarregue
+                  a página para atualizar sua história e tente de novo.
+                </p>
+              ) : recommendedPlan === null ? (
                 <p>
                   Nenhum plano comporta todo esse conteúdo. Remova alguns
                   itens para continuar.
@@ -482,17 +491,25 @@ export function CheckoutPanel({
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {recommendedPlan !== null ? (
-              <Button onClick={() => applyPlan(recommendedPlan)}>
-                Usar plano {PLANS[recommendedPlan].name}
+            {serverOnlyExcess ? (
+              <Button onClick={() => window.location.reload()}>
+                Recarregar página
               </Button>
-            ) : null}
-            <Button
-              variant="secondary"
-              onClick={() => adjustFor(state.planId, state.excess)}
-            >
-              Voltar e ajustar
-            </Button>
+            ) : (
+              <>
+                {recommendedPlan !== null ? (
+                  <Button onClick={() => applyPlan(recommendedPlan)}>
+                    Usar plano {PLANS[recommendedPlan].name}
+                  </Button>
+                ) : null}
+                <Button
+                  variant="secondary"
+                  onClick={() => adjustFor(state.planId, state.excess)}
+                >
+                  Voltar e ajustar
+                </Button>
+              </>
+            )}
           </div>
         </div>
       ) : null}

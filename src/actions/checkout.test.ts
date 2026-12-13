@@ -130,6 +130,76 @@ describe("createCheckoutPixAction", () => {
     }
   });
 
+  it("conta só fotos visíveis no limite do plano: ignora foto de momento não salvo e fotos de reação", async () => {
+    mswServer.use(
+      http.post("https://api.mercadopago.com/v1/payments", () =>
+        HttpResponse.json(
+          {
+            id: 555,
+            status: "pending",
+            date_of_expiration: "2026-12-07T19:00:00.000Z",
+            point_of_interaction: {
+              transaction_data: { qr_code: "pix", qr_code_base64: "iVBORw0KGgo=" },
+            },
+          },
+          { status: 201 }
+        )
+      )
+    );
+    prismaMock.payment.create.mockResolvedValue({ id: "pay_vis_1", mpPaymentId: "555" });
+
+    const story = (media: Array<Record<string, unknown>>) => ({
+      id: "story_vis_1",
+      shortCode: "vis12345",
+      occasionId: "casal",
+      themeId: "classico",
+      status: "DRAFT",
+      planId: null,
+      editUntil: null,
+      paidAt: null,
+      musicUrl: null,
+      creatorEmail: "ana@example.com",
+      recipientNames: ["Ana", "Lucas"],
+      moments: [{ kind: "STANDARD" }],
+      media,
+      payments: [],
+    });
+    const gallery = Array.from({ length: 15 }, () => ({
+      kind: "PHOTO",
+      role: "GALLERY",
+      momentId: null,
+    }));
+    const formData = new FormData();
+    formData.set("storyId", "story_vis_1");
+    formData.set("planId", "essencial");
+    formData.set("email", "ana@example.com");
+    cookieStore.map.set(DRAFT_SESSION_COOKIE, signDraftToken("story_vis_1"));
+
+    // 15 na galeria + 1 foto de momento nunca salvo + 2 de reação: cabe no Essencial (15).
+    prismaMock.story.findUnique.mockResolvedValue(
+      story([
+        ...gallery,
+        { kind: "PHOTO", role: "MOMENT", momentId: null },
+        { kind: "PHOTO", role: "REACTION", momentId: null },
+        { kind: "PHOTO", role: "REACTION", momentId: null },
+      ])
+    );
+    const fits = await createCheckoutPixAction(INITIAL_STATE, formData);
+    expect(fits.status).not.toBe("excess");
+
+    // Controle: uma foto a mais em um momento salvo passa do limite.
+    prismaMock.story.findUnique.mockResolvedValue(
+      story([...gallery, { kind: "PHOTO", role: "MOMENT", momentId: "m1" }])
+    );
+    const over = await createCheckoutPixAction(INITIAL_STATE, formData);
+    expect(over.status).toBe("excess");
+    if (over.status === "excess") {
+      expect(over.excess).toEqual([
+        expect.objectContaining({ kind: "PHOTOS", current: 16, limit: 15 }),
+      ]);
+    }
+  });
+
   it("creates initial Completo Pix payment with transaction_amount 34.90 (never 0.01) and persists Payment(PURCHASE, 3490)", async () => {
     const mpBodies: Array<Record<string, unknown>> = [];
     const expiresIso = "2026-12-07T19:00:00.000Z";

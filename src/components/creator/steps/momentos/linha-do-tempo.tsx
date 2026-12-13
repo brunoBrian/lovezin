@@ -30,6 +30,7 @@ export interface LinhaDoTempoProps {
   occasion: OccasionConfig;
   mode: "create" | "edit";
   effectivePlanId: PlanId;
+  isPaid: boolean;
   setMoments: Dispatch<SetStateAction<CreatorMoment[]>>;
   handleRequestUpgrade: (targetPlan: PlanId) => void;
   tellByAudioLocked: boolean;
@@ -60,6 +61,7 @@ export function LinhaDoTempo({
   occasion,
   mode,
   effectivePlanId,
+  isPaid,
   setMoments,
   handleRequestUpgrade,
   tellByAudioLocked,
@@ -140,6 +142,7 @@ export function LinhaDoTempo({
         {tellByAudioLocked ? (
           <UpgradeNotice
             currentPlanId={effectivePlanId}
+            paid={isPaid}
             feature="Conte por Áudio"
             requiredPlanId="completo"
             description="Conte por Áudio faz parte dos planos Completo e Inesquecível."
@@ -172,6 +175,7 @@ export function LinhaDoTempo({
         {arcLocked ? (
           <UpgradeNotice
             currentPlanId={effectivePlanId}
+            paid={isPaid}
             feature="Arco narrativo com IA"
             requiredPlanId="completo"
             description="Arco narrativo com IA faz parte dos planos Completo e Inesquecível."

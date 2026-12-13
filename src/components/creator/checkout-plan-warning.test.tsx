@@ -223,18 +223,25 @@ describe("CheckoutPanel — aviso de plano antes do Pix", () => {
       status: "excess",
       planId: "completo",
       excess: [
-        { kind: "PHOTOS", current: 40, limit: 30, requiredPlan: "inesquecivel" },
+        { kind: "PHOTOS", current: 60, limit: 30, requiredPlan: null },
       ],
       message: "Sua história ultrapassa alguns limites do plano escolhido.",
     });
-    renderPanel();
+    const { rerender, props } = renderPanel();
 
     await user.click(screen.getByRole("button", { name: /gerar pix/i }));
-    const alert = await screen.findByRole("alert");
-
-    expect(alert).toHaveTextContent(
+    await screen.findByText(
       "Sua história ultrapassa alguns limites do plano escolhido."
     );
+    // Conteúdo atual: 60 fotos não cabem em nenhum plano.
+    rerender(
+      <CheckoutPanel
+        {...props}
+        planCheckInput={{ ...TWELVE_MOMENTS, photoCount: 60 }}
+      />
+    );
+    const alert = screen.getByRole("alert");
+
     expect(
       within(alert).queryByRole("button", { name: /usar plano/i })
     ).toBeNull();
@@ -244,6 +251,36 @@ describe("CheckoutPanel — aviso de plano antes do Pix", () => {
     expect(
       within(alert).getByRole("button", { name: "Voltar e ajustar" })
     ).toBeInTheDocument();
+  });
+
+  it("excesso só no servidor (o que aparece cabe no plano): pede para recarregar, sem dizer que nenhum plano comporta", async () => {
+    const user = userEvent.setup();
+    vi.mocked(createCheckoutPixAction).mockResolvedValue({
+      status: "excess",
+      planId: "completo",
+      excess: [
+        { kind: "PHOTOS", current: 40, limit: 30, requiredPlan: "inesquecivel" },
+      ],
+      message: "Sua história ultrapassa alguns limites do plano escolhido.",
+    });
+    renderPanel();
+
+    await user.click(screen.getByRole("button", { name: /gerar pix/i }));
+    const alert = await screen.findByRole("alert");
+
+    expect(alert).not.toHaveTextContent("Nenhum plano comporta");
+    expect(alert).toHaveTextContent(
+      "O que aparece aqui cabe no plano Completo, mas encontramos itens salvos que não estão na tela. Recarregue a página para atualizar sua história e tente de novo."
+    );
+    expect(
+      within(alert).getByRole("button", { name: "Recarregar página" })
+    ).toBeInTheDocument();
+    expect(
+      within(alert).queryByRole("button", { name: /usar plano/i })
+    ).toBeNull();
+    expect(
+      within(alert).queryByRole("button", { name: "Voltar e ajustar" })
+    ).toBeNull();
   });
 
   it("Copiar código Pix é um botão grande (min-h-12)", async () => {
