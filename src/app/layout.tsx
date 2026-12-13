@@ -5,6 +5,7 @@ import {
   CONSENT_COOKIE_NAME,
   parseConsentValue,
 } from "@/lib/analytics/consent";
+import { BRAND_FONT_CLASS } from "@/brand/fonts";
 import { ALL_THEME_FONT_CLASSES } from "@/themes/fonts";
 import "./globals.css";
 
@@ -39,7 +40,7 @@ export default async function RootLayout({
   );
 
   return (
-    <html lang="pt-BR" className={ALL_THEME_FONT_CLASSES}>
+    <html lang="pt-BR" className={`${ALL_THEME_FONT_CLASSES} ${BRAND_FONT_CLASS}`}>
       <body className="antialiased">
         {children}
         <ConsentBanner

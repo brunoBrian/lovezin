@@ -3,10 +3,10 @@
 @theme {
   --color-brand: #8B2635;
   --color-brand-hover: #731E2B;
-  --color-ink: #231B15;
-  --color-ink-soft: #5C4D42;
-  --color-line: #E5D9C8;
-  --color-cream: #FAF6F0;
+  --color-ink: #1F2430;
+  --color-ink-soft: #4A4F5C;
+  --color-line: #DCD2C2;
+  --color-cream: #F3EDE3;
 }
 
 /* Upload buttons are <label>s next to a visually hidden file input:
