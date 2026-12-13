@@ -34,6 +34,15 @@ export interface AparenciaStepProps {
   planExcesses: PlanExcess[];
 }
 
+/** Voltar/avançar de Aparência (botões da etapa e barra mobile). */
+export function getAparenciaNavigation(setStep: (step: CreatorStepId) => void) {
+  return {
+    back: () => startTransition(() => setStep("momentos")),
+    next: () => startTransition(() => setStep("revisao")),
+    nextLabel: "Ir para Revisão",
+  };
+}
+
 export function AparenciaStep({
   occasion,
   themeId,
@@ -53,6 +62,7 @@ export function AparenciaStep({
   goToPlans,
   planExcesses,
 }: AparenciaStepProps) {
+  const nav = getAparenciaNavigation(setStep);
   return (
     <section
       aria-label="Aparência"
@@ -161,20 +171,21 @@ export function AparenciaStep({
         )}
       </div>
 
-      <div className="flex items-center justify-between">
+      {/* No mobile a MobileActionBar assume estes botões. */}
+      <div className="hidden items-center justify-between lg:flex">
         <button
           type="button"
-          onClick={() => startTransition(() => setStep("momentos"))}
+          onClick={nav.back}
           className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-100"
         >
           Voltar
         </button>
         <button
           type="button"
-          onClick={() => startTransition(() => setStep("revisao"))}
+          onClick={nav.next}
           className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800"
         >
-          Ir para Revisão
+          {nav.nextLabel}
         </button>
       </div>
     </section>

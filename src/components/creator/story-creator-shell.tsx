@@ -6,7 +6,6 @@ import {
   Bookmark,
   Check,
   ExternalLink,
-  Eye,
   Gift,
   Lock,
   Sparkles,
@@ -79,9 +78,17 @@ import {
 } from "./plan-choice";
 import { type NarrationAudioInfo } from "./tell-by-audio-panel";
 import { formatReaisCompact } from "./theme-picker";
-import { AparenciaStep } from "./steps/aparencia-step";
-import { MomentosStep } from "./steps/momentos-step";
-import { ParaQuemStep } from "./steps/para-quem-step";
+import {
+  MobileActionBar,
+  type MobileActionBarProps,
+} from "./mobile-action-bar";
+import { AparenciaStep, getAparenciaNavigation } from "./steps/aparencia-step";
+import { getMomentosNavigation, MomentosStep } from "./steps/momentos-step";
+import {
+  CONTINUE_TO_MOMENTOS_LABEL,
+  continueToMomentos,
+  ParaQuemStep,
+} from "./steps/para-quem-step";
 import { RevisaoStep } from "./steps/revisao-step";
 
 export type { CreatorStepId } from "./creator-steps";
@@ -828,6 +835,56 @@ export function StoryCreatorShell({
 
   const counterDateRequired = occasion.counter.kind !== "none";
 
+  // Ações da barra mobile: as mesmas funções dos botões no fim de cada etapa.
+  function getStepActions(): MobileActionBarProps {
+    const onPreview = () => startTransition(() => setMobilePreviewOpen(true));
+    switch (step) {
+      case "para-quem":
+        // Entrevista guiada tem seu próprio "Próxima": sem ação principal.
+        return {
+          onPreview,
+          primary: showAllFields
+            ? {
+                label: CONTINUE_TO_MOMENTOS_LABEL,
+                onClick: () =>
+                  continueToMomentos({
+                    counterDateRequired,
+                    counterStartAt,
+                    setCounterDateError,
+                    setStep,
+                  }),
+              }
+            : undefined,
+        };
+      case "momentos": {
+        const nav = getMomentosNavigation(momentosSubStep, {
+          onSubStepChange: setMomentosSubStep,
+          setStep,
+        });
+        return {
+          onBack: nav.back,
+          onPreview,
+          primary: { label: nav.nextLabel, onClick: nav.next },
+        };
+      }
+      case "aparencia": {
+        const nav = getAparenciaNavigation(setStep);
+        return {
+          onBack: nav.back,
+          onPreview,
+          primary: { label: nav.nextLabel, onClick: nav.next },
+        };
+      }
+      case "revisao":
+        // O Pix tem seu próprio botão.
+        return {
+          onBack: () => startTransition(() => setStep("aparencia")),
+          onPreview,
+        };
+    }
+  }
+  const mobileActions = getStepActions();
+
   // Plan used for feature gating: paid plan in edit mode, selected plan in create mode
   const effectivePlanId: PlanId = paidPlanId ?? checkoutTargetPlan;
   const effectivePlan = PLANS[effectivePlanId];
@@ -1100,7 +1157,7 @@ export function StoryCreatorShell({
         onSelect={setStep}
       />
 
-      <div className="grid grid-cols-1 gap-8 pb-24 lg:grid-cols-12 lg:pb-0">
+      <div className="grid grid-cols-1 gap-8 pb-28 lg:grid-cols-12 lg:pb-0">
         <div className="flex flex-col gap-6 lg:col-span-7">
           {step === "para-quem" ? (
             <ParaQuemStep
@@ -1311,16 +1368,8 @@ export function StoryCreatorShell({
           </div>
         </aside>
 
-        {/* Mobile floating preview button */}
-        <button
-          type="button"
-          aria-label="Ver pré-visualização"
-          onClick={() => startTransition(() => setMobilePreviewOpen(true))}
-          className="fixed bottom-5 right-5 z-40 flex h-12 items-center gap-2 rounded-full bg-neutral-900 px-5 text-sm font-semibold text-white shadow-lg transition hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 active:scale-95 lg:hidden"
-        >
-          <Eye className="h-5 w-5" aria-hidden="true" />
-          <span aria-hidden="true">Prévia</span>
-        </button>
+        {/* Mobile: Voltar, Prévia e ação principal da etapa */}
+        <MobileActionBar {...mobileActions} />
 
         {/* Mobile preview modal */}
         <Dialog.Root

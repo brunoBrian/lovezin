@@ -83,6 +83,43 @@ const NEXT_LABELS: Record<MomentosSubStep, string> = {
   carta: "Continuar para Aparência",
 };
 
+export interface StepNavigation {
+  back: () => void;
+  next: () => void;
+  nextLabel: string;
+}
+
+/**
+ * Voltar/avançar de Momentos conforme a sub-etapa. Fonte única usada pelos
+ * botões no fim da etapa (desktop) e pela barra de ações no mobile.
+ */
+export function getMomentosNavigation(
+  subStep: MomentosSubStep,
+  {
+    onSubStepChange,
+    setStep,
+  }: {
+    onSubStepChange: (subStep: MomentosSubStep) => void;
+    setStep: (step: CreatorStepId) => void;
+  }
+): StepNavigation {
+  const index = MOMENTOS_SUB_STEPS.indexOf(subStep);
+  const last = MOMENTOS_SUB_STEPS.length - 1;
+  return {
+    back: () =>
+      startTransition(() => {
+        if (index === 0) setStep("para-quem");
+        else onSubStepChange(MOMENTOS_SUB_STEPS[index - 1]!);
+      }),
+    next: () =>
+      startTransition(() => {
+        if (index === last) setStep("aparencia");
+        else onSubStepChange(MOMENTOS_SUB_STEPS[index + 1]!);
+      }),
+    nextLabel: NEXT_LABELS[subStep],
+  };
+}
+
 function PreparingDraft({ failed }: { failed: boolean }) {
   return failed ? (
     <p
@@ -113,19 +150,7 @@ export function MomentosStep({
   const position = index + 1;
   const total = MOMENTOS_SUB_STEPS.length;
 
-  function goBack() {
-    startTransition(() => {
-      if (index === 0) setStep("para-quem");
-      else onSubStepChange(MOMENTOS_SUB_STEPS[index - 1]!);
-    });
-  }
-
-  function goNext() {
-    startTransition(() => {
-      if (index === total - 1) setStep("aparencia");
-      else onSubStepChange(MOMENTOS_SUB_STEPS[index + 1]!);
-    });
-  }
+  const nav = getMomentosNavigation(subStep, { onSubStepChange, setStep });
 
   return (
     <section
@@ -230,11 +255,12 @@ export function MomentosStep({
         />
       </div>
 
-      <div className="flex items-center justify-between gap-3">
-        <Button variant="secondary" onClick={goBack}>
+      {/* No mobile a MobileActionBar assume estes botões. */}
+      <div className="hidden items-center justify-between gap-3 lg:flex">
+        <Button variant="secondary" onClick={nav.back}>
           Voltar
         </Button>
-        <Button onClick={goNext}>{NEXT_LABELS[subStep]}</Button>
+        <Button onClick={nav.next}>{nav.nextLabel}</Button>
       </div>
     </section>
   );

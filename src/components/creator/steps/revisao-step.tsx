@@ -570,10 +570,11 @@ export function RevisaoStep({
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* No mobile o Voltar fica na MobileActionBar. */}
         <button
           type="button"
           onClick={() => startTransition(() => setStep("aparencia"))}
-          className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-100"
+          className="hidden rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-100 lg:inline-flex"
         >
           Voltar para Aparência
         </button>

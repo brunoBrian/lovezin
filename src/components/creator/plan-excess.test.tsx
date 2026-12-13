@@ -5,6 +5,12 @@ import type { PlanId } from "@/lib/plans";
 import { casalOccasion } from "@/occasions/casal";
 import { StoryCreatorShell, type CreatorStoryData } from "./story-creator-shell";
 
+/** Botões no fim da etapa (a barra mobile repete os rótulos; ver toolbar). */
+function momentosSection() {
+  return within(screen.getByRole("region", { name: "Momentos" }));
+}
+
+
 vi.mock("@/actions/ai", () => ({
   rewriteMomentWithAiAction: vi.fn(),
   generateMagicDraftAction: vi.fn(),
@@ -184,7 +190,7 @@ describe("Conteúdo fora do plano marcado", () => {
     renderShell("essencial", { moments, galleryPhotos });
 
     await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
-    await user.click(screen.getByRole("button", { name: "Próximo: Galeria" }));
+    await user.click(momentosSection().getByRole("button", { name: "Próximo: Galeria" }));
 
     const gallery = screen.getByRole("list", { name: "Fotos da galeria" });
     const items = within(gallery).getAllByRole("listitem");

@@ -12,6 +12,12 @@ import { PhotoUploader, analyzeImageQuality } from "./photo-uploader";
 import { StoryCreatorShell } from "./story-creator-shell";
 import { ThemePicker } from "./theme-picker";
 
+/** Botões no fim da etapa (a barra mobile repete os rótulos; ver toolbar). */
+function momentosSection() {
+  return within(screen.getByRole("region", { name: "Momentos" }));
+}
+
+
 const mockAddMomentAction = vi.fn();
 const mockUpdateMomentAction = vi.fn();
 const mockDeleteMomentAction = vi.fn();
@@ -483,7 +489,7 @@ describe("Creator UI components", () => {
         screen.getByRole("button", { name: /2\. momentos/i })
       );
       // Galeria fica na sub-etapa 2 de Momentos.
-      await user.click(screen.getByRole("button", { name: "Próximo: Galeria" }));
+      await user.click(momentosSection().getByRole("button", { name: "Próximo: Galeria" }));
 
       const galleryList = screen.getByRole("list", {
         name: /fotos da galeria/i,
@@ -1035,6 +1041,36 @@ describe("Creator UI components", () => {
       expect(
         await screen.findByLabelText(/qual é o nome de vocês dois/i)
       ).toBeInTheDocument();
+    });
+
+    it("entrevista ativa: barra sem Próximo", async () => {
+      render(
+        <StoryCreatorShell
+          mode="create"
+          occasion={casalOccasion}
+          initialStory={{ ...baseStory, counterStartAt: "2020-02-14" }}
+        />
+      );
+
+      const bar = screen.getByRole("toolbar", { name: /ações da etapa/i });
+      expect(
+        within(bar).queryByRole("button", { name: /próxim|continuar/i })
+      ).toBeNull();
+      expect(
+        within(bar).getByRole("button", { name: /prévia/i })
+      ).toBeInTheDocument();
+      // Para quem é a primeira etapa: sem Voltar.
+      expect(within(bar).queryByRole("button", { name: /voltar/i })).toBeNull();
+
+      // Na visão "todos os campos" a ação principal é Continuar para Momentos.
+      const user = userEvent.setup();
+      await user.click(
+        screen.getByRole("button", { name: /ver todos os campos/i })
+      );
+      await user.click(
+        within(bar).getByRole("button", { name: /continuar para momentos/i })
+      );
+      expect(screen.getByText("Momentos · 1 de 3")).toBeInTheDocument();
     });
 
     it("última etapa se chama Revisar e pagar", () => {

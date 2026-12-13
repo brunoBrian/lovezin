@@ -5,6 +5,12 @@ import { casalOccasion } from "@/occasions/casal";
 import { HelpDialog } from "./steps/momentos/help-dialog";
 import { StoryCreatorShell, type CreatorStoryData } from "./story-creator-shell";
 
+/** Botões no fim da etapa (a barra mobile repete os rótulos; ver toolbar). */
+function momentosSection() {
+  return within(screen.getByRole("region", { name: "Momentos" }));
+}
+
+
 vi.mock("@/actions/ai", () => ({
   rewriteMomentWithAiAction: vi.fn(),
   generateMagicDraftAction: vi.fn(),
@@ -118,10 +124,10 @@ describe("Momentos em 3 sub-etapas", () => {
     renderShell();
 
     await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
-    await user.click(screen.getByRole("button", { name: "Próximo: Galeria" }));
+    await user.click(momentosSection().getByRole("button", { name: "Próximo: Galeria" }));
     expect(screen.getByText("Momentos · 2 de 3")).toBeInTheDocument();
     await user.click(
-      screen.getByRole("button", { name: "Próximo: Carta final" })
+      momentosSection().getByRole("button", { name: "Próximo: Carta final" })
     );
     expect(screen.getByText("Momentos · 3 de 3")).toBeInTheDocument();
 
@@ -129,10 +135,10 @@ describe("Momentos em 3 sub-etapas", () => {
       screen.getByRole("textbox", { name: "Carta final" }),
       "Te amo"
     );
-    await user.click(screen.getByRole("button", { name: "Voltar" }));
+    await user.click(momentosSection().getByRole("button", { name: "Voltar" }));
     expect(screen.getByText("Momentos · 2 de 3")).toBeInTheDocument();
     await user.click(
-      screen.getByRole("button", { name: "Próximo: Carta final" })
+      momentosSection().getByRole("button", { name: "Próximo: Carta final" })
     );
 
     expect(screen.getByRole("textbox", { name: "Carta final" })).toHaveValue(
@@ -159,12 +165,12 @@ describe("Momentos em 3 sub-etapas", () => {
     renderShell();
 
     await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
-    await user.click(screen.getByRole("button", { name: "Próximo: Galeria" }));
+    await user.click(momentosSection().getByRole("button", { name: "Próximo: Galeria" }));
     await user.click(
-      screen.getByRole("button", { name: "Próximo: Carta final" })
+      momentosSection().getByRole("button", { name: "Próximo: Carta final" })
     );
     await user.click(
-      screen.getByRole("button", { name: /continuar para aparência/i })
+      momentosSection().getByRole("button", { name: /continuar para aparência/i })
     );
     expect(screen.queryByText(/momentos · \d de 3/i)).not.toBeInTheDocument();
 
@@ -193,7 +199,7 @@ describe("Momentos em 3 sub-etapas", () => {
     renderShell();
 
     await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
-    await user.click(screen.getByRole("button", { name: "Próximo: Galeria" }));
+    await user.click(momentosSection().getByRole("button", { name: "Próximo: Galeria" }));
     await user.click(screen.getByRole("button", { name: /4\. revisar/i }));
     const checklist = screen.getByRole("region", {
       name: /checklist de conteúdo/i,
@@ -207,12 +213,44 @@ describe("Momentos em 3 sub-etapas", () => {
     expect(screen.getByText("Momentos · 1 de 3")).toBeInTheDocument();
   });
 
+  it("barra mobile acompanha a sub-etapa com as mesmas ações", async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
+    const bar = () =>
+      within(screen.getByRole("toolbar", { name: /ações da etapa/i }));
+
+    await user.click(bar().getByRole("button", { name: "Próximo: Galeria" }));
+    expect(screen.getByText("Momentos · 2 de 3")).toBeInTheDocument();
+    await user.click(
+      bar().getByRole("button", { name: "Próximo: Carta final" })
+    );
+    expect(screen.getByText("Momentos · 3 de 3")).toBeInTheDocument();
+    await user.click(bar().getByRole("button", { name: "Voltar" }));
+    expect(screen.getByText("Momentos · 2 de 3")).toBeInTheDocument();
+    await user.click(
+      bar().getByRole("button", { name: "Próximo: Carta final" })
+    );
+    await user.click(
+      bar().getByRole("button", { name: /continuar para aparência/i })
+    );
+    expect(bar().getByRole("button", { name: /ir para revisão/i })).toBeInTheDocument();
+    await user.click(bar().getByRole("button", { name: /ir para revisão/i }));
+    // Revisar e pagar: só Voltar e Prévia (o Pix tem seu próprio botão).
+    expect(bar().getAllByRole("button")).toHaveLength(2);
+    await user.click(bar().getByRole("button", { name: /prévia/i }));
+    expect(
+      await screen.findByRole("dialog", { name: /pré-visualização/i })
+    ).toBeInTheDocument();
+  });
+
   it("Voltar na sub-etapa 1 vai para Para quem", async () => {
     const user = userEvent.setup();
     renderShell();
 
     await user.click(screen.getByRole("button", { name: /2\. momentos/i }));
-    await user.click(screen.getByRole("button", { name: "Voltar" }));
+    await user.click(momentosSection().getByRole("button", { name: "Voltar" }));
 
     expect(screen.queryByText(/momentos · \d de 3/i)).not.toBeInTheDocument();
     expect(
@@ -254,11 +292,11 @@ describe("Momentos em 3 sub-etapas", () => {
       screen.getByRole("textbox", { name: /título do momento/i }),
       "Primeiro café"
     );
-    await user.click(screen.getByRole("button", { name: "Próximo: Galeria" }));
+    await user.click(momentosSection().getByRole("button", { name: "Próximo: Galeria" }));
     expect(
       screen.queryByRole("textbox", { name: /título do momento/i })
     ).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Voltar" }));
+    await user.click(momentosSection().getByRole("button", { name: "Voltar" }));
 
     expect(
       screen.getByRole("textbox", { name: /título do momento/i })

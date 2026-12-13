@@ -39,6 +39,32 @@ export interface ParaQuemStepProps {
   setIntro: Dispatch<SetStateAction<string>>;
 }
 
+export const CONTINUE_TO_MOMENTOS_LABEL = "Continuar para Momentos";
+
+/**
+ * Avança de Para quem (visão "todos os campos") para Momentos, exigindo a
+ * data do contador quando a ocasião pede. Usado pelo botão da etapa e pela
+ * barra de ações no mobile.
+ */
+export function continueToMomentos({
+  counterDateRequired,
+  counterStartAt,
+  setCounterDateError,
+  setStep,
+}: {
+  counterDateRequired: boolean;
+  counterStartAt: string;
+  setCounterDateError: (error: string | null) => void;
+  setStep: (step: CreatorStepId) => void;
+}) {
+  if (counterDateRequired && !counterStartAt) {
+    setCounterDateError("Preencha a data para continuar.");
+    return;
+  }
+  setCounterDateError(null);
+  startTransition(() => setStep("momentos"));
+}
+
 export function ParaQuemStep({
   showAllFields,
   occasion,
@@ -257,21 +283,22 @@ export function ParaQuemStep({
         </div>
       </div>
 
-        <div className="flex items-center justify-between">
+        {/* No mobile a MobileActionBar assume este botão. */}
+        <div className="hidden items-center justify-between lg:flex">
           <span />
           <button
             type="button"
-            onClick={() => {
-              if (counterDateRequired && !counterStartAt) {
-                setCounterDateError("Preencha a data para continuar.");
-                return;
-              }
-              setCounterDateError(null);
-              startTransition(() => setStep("momentos"));
-            }}
+            onClick={() =>
+              continueToMomentos({
+                counterDateRequired,
+                counterStartAt,
+                setCounterDateError,
+                setStep,
+              })
+            }
             className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800"
           >
-            Continuar para Momentos
+            {CONTINUE_TO_MOMENTOS_LABEL}
           </button>
         </div>
       </section>
