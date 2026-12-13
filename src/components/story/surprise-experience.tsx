@@ -1,6 +1,7 @@
 "use client";
 
-import { Gift, RotateCcw } from "lucide-react";
+import { BrandSignature } from "@/components/brand/brand-signature";
+import { RotateCcw } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { ExpandableImage } from "@/components/ui/expandable-image";
 import { formatDatePtBr } from "@/lib/format-date";
@@ -350,7 +351,7 @@ export function SurpriseExperience({
                 isOpening={isOpening}
                 onEnvelopeClick={handleOpenEnvelope}
                 onOpenComplete={handleEnvelopeOpenComplete}
-                ariaLabel={`Abrir carta para ${titleText}`}
+                ariaLabel={`Romper o lacre da carta para ${titleText}`}
                 size="hero"
               />
 
@@ -398,8 +399,7 @@ export function SurpriseExperience({
                 disabled={isOpening}
                 className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-7 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 motion-reduce:transition-none disabled:opacity-60"
               >
-                <Gift className="h-4 w-4" aria-hidden="true" />
-                {isOpening ? "Abrindo carta..." : "Abrir presente"}
+                {isOpening ? "Rompendo o lacre…" : "Romper o lacre"}
               </button>
             </section>
           ) : null}
@@ -761,17 +761,7 @@ export function SurpriseExperience({
                   : "Rever do início"}
               </motion.button>
 
-              <footer className="w-full border-t border-[var(--border)] pt-6 text-center text-xs text-[var(--fg-muted)]">
-                Feito com{" "}
-                <a
-                  href="https://recordarme.com.br"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium underline underline-offset-2 transition-colors hover:text-[var(--accent)]"
-                >
-                  Recordarme
-                </a>
-              </footer>
+              <BrandSignature className="w-full" />
             </section>
           ) : null}
             </motion.div>

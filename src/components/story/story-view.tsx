@@ -1,3 +1,4 @@
+import { BrandSignature } from "@/components/brand/brand-signature";
 import { ScrollReveal } from "@/components/landing/scroll-reveal";
 import { ExpandableImage } from "@/components/ui/expandable-image";
 import { formatDatePtBr } from "@/lib/format-date";
@@ -332,17 +333,7 @@ export function StoryView({
           </section>
         ) : null}
 
-        <footer className="border-t border-[var(--border)] pt-6 text-center text-xs text-[var(--fg-muted)]">
-          Feito com{" "}
-          <a
-            href="https://recordarme.com.br"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium underline underline-offset-2 transition-colors hover:text-[var(--accent)]"
-          >
-            Recordarme
-          </a>
-        </footer>
+        <BrandSignature />
       </div>
     </ThemeWrapper>
   );

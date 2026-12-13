@@ -807,7 +807,7 @@ describe("/h/[code] public story page", () => {
     const { unmount } = render(completoEl);
 
     expect(
-      await screen.findByRole("button", { name: /Abrir presente/i })
+      await screen.findByRole("button", { name: /^Romper o lacre$/i })
     ).toBeInTheDocument();
     expect(screen.queryByText("Momento da surpresa")).not.toBeInTheDocument();
     unmount();
@@ -827,7 +827,7 @@ describe("/h/[code] public story page", () => {
 
     expect(screen.getByText("Momento da surpresa")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /Abrir presente/i })
+      screen.queryByRole("button", { name: /^Romper o lacre$/i })
     ).not.toBeInTheDocument();
   });
 

@@ -128,6 +128,10 @@ function buildSurpriseProps() {
 }
 
 describe("SurpriseExperience 4-act flow", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("starts on Act 1 (Envelope) with envelopeCopy and hides moments and climax until opened", () => {
     render(<SurpriseExperience {...buildSurpriseProps()} />);
 
@@ -136,7 +140,7 @@ describe("SurpriseExperience 4-act flow", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Ana & Lucas")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Abrir presente/i })
+      screen.getByRole("button", { name: /^Romper o lacre$/i })
     ).toBeInTheDocument();
 
     // Moments, dedication, and climax must not be visible before opening
@@ -156,7 +160,7 @@ describe("SurpriseExperience 4-act flow", () => {
     );
 
     // Act 1 -> Act 2 (Dedicatória)
-    await user.click(screen.getByRole("button", { name: /Abrir presente/i }));
+    await user.click(screen.getByRole("button", { name: /^Romper o lacre$/i }));
     expect(
       screen.getByText("Você é a melhor parte dos meus dias.")
     ).toBeInTheDocument();
@@ -200,6 +204,54 @@ describe("SurpriseExperience 4-act flow", () => {
     expect(screen.getByText("Primeiro café")).toBeInTheDocument();
   });
 
+  it("botão do envelope não tem ícone de presente e volta ao texto após rever", async () => {
+    // jsdom has no matchMedia/IntersectionObserver; the climax act needs both.
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+      }
+    );
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }))
+    );
+    const user = userEvent.setup();
+    render(<SurpriseExperience {...buildSurpriseProps()} />);
+
+    const sealButton = screen.getByRole("button", { name: "Romper o lacre" });
+    expect(sealButton.querySelector("svg")).toBeNull();
+
+    await user.click(sealButton);
+    // The opening choreography completes on a timer in jsdom.
+    await screen.findByTestId("story-act-1", {}, { timeout: 4000 });
+    await user.keyboard("{ArrowRight}");
+    await user.keyboard("{ArrowRight}");
+    await user.click(
+      await screen.findByRole(
+        "button",
+        { name: /Rever do início|Abrir de novo como surpresa/i },
+        { timeout: 4000 }
+      )
+    );
+
+    expect(
+      await screen.findByRole(
+        "button",
+        { name: "Romper o lacre" },
+        { timeout: 4000 }
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryAllByText(/Feito com/).length).toBeLessThanOrEqual(1);
+  });
+
   it("keeps YoutubeMusicFacade and its iframe mounted across Acts 2–4 without unmounting on act transitions", async () => {
     const user = userEvent.setup();
     const { container } = render(
@@ -213,7 +265,7 @@ describe("SurpriseExperience 4-act flow", () => {
     expect(container.querySelector("iframe")).toBeNull();
 
     // Act 1 -> Act 2 (Dedicatória): music facade mounts, iframe mounts only on click
-    await user.click(screen.getByRole("button", { name: /Abrir presente/i }));
+    await user.click(screen.getByRole("button", { name: /^Romper o lacre$/i }));
     const playBtn = screen.getByRole("button", {
       name: /Tocar nossa música/i,
     });
@@ -287,12 +339,12 @@ describe('StoryCreatorShell "Ver como presente" simulator', () => {
       within(dialog).getByText(casalOccasion.surprise.envelopeCopy)
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByRole("button", { name: /Abrir presente/i })
+      within(dialog).getByRole("button", { name: /^Romper o lacre$/i })
     ).toBeInTheDocument();
 
     // Opening the envelope inside the simulator reveals the dedication
     await user.click(
-      within(dialog).getByRole("button", { name: /Abrir presente/i })
+      within(dialog).getByRole("button", { name: /^Romper o lacre$/i })
     );
     expect(
       within(dialog).getByText("Dedicatória do rascunho")

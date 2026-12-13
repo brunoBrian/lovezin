@@ -38,9 +38,9 @@ describe("ExemploPage (/exemplo/[occasion])", () => {
       });
       expect(homeLink).toHaveAttribute("href", "/");
 
-      // SurpriseExperience renders Act 1 (Envelope) with "Abrir presente" button
+      // SurpriseExperience renders Act 1 (Envelope) with "Romper o lacre" button
       expect(
-        screen.getByRole("button", { name: /abrir presente/i })
+        screen.getByRole("button", { name: /^romper o lacre$/i })
       ).toBeInTheDocument();
     }
   );
