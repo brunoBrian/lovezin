@@ -87,11 +87,11 @@ export function PricingSection() {
         <div className="flex flex-col gap-2 text-center">
           <h2
             id="pricing-heading"
-            className="text-2xl font-bold tracking-tight text-[#231B15] sm:text-3xl"
+            className="text-2xl font-bold tracking-tight text-ink sm:text-3xl"
           >
             Planos transparentes, pagamento único via Pix
           </h2>
-          <p className="mx-auto max-w-2xl text-sm text-[#5C4D42] sm:text-base">
+          <p className="mx-auto max-w-2xl text-sm text-ink-soft sm:text-base">
             Crie gratuitamente, visualize como vai ficar e pague apenas uma vez
             quando estiver pronto para presentear.
           </p>
@@ -105,8 +105,8 @@ export function PricingSection() {
 
           const cardClasses = `relative flex flex-col justify-between rounded-2xl border p-6 shadow-xs transition ${
             plan.highlighted
-              ? "border-[#8B2635] bg-white ring-2 ring-[#8B2635]/15"
-              : "border-[#E5D9C8] bg-white"
+              ? "border-brand bg-white ring-2 ring-brand/15"
+              : "border-line bg-white"
           }`;
 
           const cardContent = (
@@ -116,11 +116,11 @@ export function PricingSection() {
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xl font-semibold text-[#231B15]">
+                  <h3 className="text-xl font-semibold text-ink">
                     {plan.name}
                   </h3>
                   {plan.highlighted && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#8B2635] px-2.5 py-0.5 text-xs font-semibold text-white">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-brand px-2.5 py-0.5 text-xs font-semibold text-white">
                       <Sparkles className="h-3 w-3" aria-hidden="true" />
                       Mais escolhido
                     </span>
@@ -128,19 +128,19 @@ export function PricingSection() {
                 </div>
 
                 <div className="mt-4 flex items-baseline gap-1.5">
-                  <span className="text-3xl font-bold tracking-tight text-[#231B15]">
+                  <span className="text-3xl font-bold tracking-tight text-ink">
                     {formatPriceCents(plan.priceCents)}
                   </span>
-                  <span className="text-xs font-medium text-[#5C4D42]">
+                  <span className="text-xs font-medium text-ink-soft">
                     pagamento único
                   </span>
                 </div>
 
-                <ul className="mt-6 flex flex-col gap-2.5 text-sm text-[#5C4D42]">
+                <ul className="mt-6 flex flex-col gap-2.5 text-sm text-ink-soft">
                   {features.map((feature) => (
                     <li key={feature} className="flex items-start gap-2">
                       <Check
-                        className="mt-0.5 h-4 w-4 shrink-0 text-[#8B2635]"
+                        className="mt-0.5 h-4 w-4 shrink-0 text-brand"
                         aria-hidden="true"
                       />
                       <span>{feature}</span>

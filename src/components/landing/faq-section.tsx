@@ -68,11 +68,11 @@ export function FaqSection() {
         <div className="flex flex-col gap-2 text-center">
           <h2
             id="faq-heading"
-            className="text-2xl font-bold tracking-tight text-[#231B15] sm:text-3xl"
+            className="text-2xl font-bold tracking-tight text-ink sm:text-3xl"
           >
             Dúvidas frequentes
           </h2>
-          <p className="mx-auto max-w-2xl text-sm text-[#5C4D42] sm:text-base">
+          <p className="mx-auto max-w-2xl text-sm text-ink-soft sm:text-base">
             Tudo o que você precisa saber antes de criar seu presente digital.
           </p>
         </div>
@@ -82,23 +82,23 @@ export function FaqSection() {
         {FAQ_ITEMS.map((item, index) => (
           <ScrollReveal key={item.id} delay={index * 0.05}>
             <details
-              className="group rounded-2xl border border-[#E5D9C8] bg-white px-5 py-4 shadow-xs open:border-[#8B2635]/40"
+              className="group rounded-2xl border border-line bg-white px-5 py-4 shadow-xs open:border-brand/40"
             >
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left text-base font-semibold text-[#231B15] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left text-base font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
                 <span>{item.question}</span>
                 <ChevronDown
-                  className="h-4 w-4 shrink-0 text-[#8B2635] transition-transform group-open:rotate-180"
+                  className="h-4 w-4 shrink-0 text-brand transition-transform group-open:rotate-180"
                   aria-hidden="true"
                 />
               </summary>
-              <p className="mt-3 text-sm leading-relaxed text-[#5C4D42]">
+              <p className="mt-3 text-sm leading-relaxed text-ink-soft">
                 {item.answer}
                 {item.hasTermsLink && (
                   <>
                     {" "}
                     <Link
                       href="/termos"
-                      className="font-medium text-[#8B2635] underline underline-offset-2 hover:text-[#731E2B]"
+                      className="font-medium text-brand underline underline-offset-2 hover:text-brand-hover"
                     >
                       Ver termos e garantia
                     </Link>

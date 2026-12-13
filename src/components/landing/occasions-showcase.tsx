@@ -80,7 +80,7 @@ function EnvelopeOccasionCard({
         onHoverEnd={() => setHovered(false)}
         whileHover={{ y: -5 }}
         transition={{ type: "spring", stiffness: 320, damping: 24 }}
-        className="group relative flex w-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E5D9C8] bg-white p-6 shadow-xs transition-shadow duration-300 hover:border-[#8B2635]/35 hover:shadow-lg"
+        className="group relative flex w-full flex-col justify-between overflow-hidden rounded-2xl border border-line bg-white p-6 shadow-xs transition-shadow duration-300 hover:border-brand/35 hover:shadow-lg"
       >
         {/* Subtle top accent glow on hover */}
         <motion.div
@@ -104,7 +104,7 @@ function EnvelopeOccasionCard({
               opacity: hovered ? 1 : 0.7,
             }}
             transition={{ type: "spring", stiffness: 280, damping: 22 }}
-            className="absolute bottom-3 z-10 flex h-20 w-36 flex-col items-center justify-center rounded-lg border border-[#E5D9C8] px-3 py-2 text-center shadow-sm"
+            className="absolute bottom-3 z-10 flex h-20 w-36 flex-col items-center justify-center rounded-lg border border-line px-3 py-2 text-center shadow-sm"
             style={{ backgroundColor: item.bgColor }}
           >
             <span
@@ -113,14 +113,14 @@ function EnvelopeOccasionCard({
             >
               {item.themeName}
             </span>
-            <div className="mt-1.5 h-1 w-16 rounded-full bg-[#231B15]/15" />
-            <div className="mt-1 h-1 w-12 rounded-full bg-[#231B15]/10" />
+            <div className="mt-1.5 h-1 w-16 rounded-full bg-ink/15" />
+            <div className="mt-1 h-1 w-12 rounded-full bg-ink/10" />
           </motion.div>
 
           {/* Envelope pocket body */}
           <div
             aria-hidden="true"
-            className="relative z-20 h-24 w-40 overflow-hidden rounded-xl border border-[#E5D9C8] bg-[#FAF6F0] shadow-sm"
+            className="relative z-20 h-24 w-40 overflow-hidden rounded-xl border border-line bg-cream shadow-sm"
           >
             {/* Bottom triangular fold */}
             <div
@@ -156,8 +156,8 @@ function EnvelopeOccasionCard({
             <svg viewBox="0 0 160 52" className="h-full w-full drop-shadow-xs">
               <path
                 d="M4 2 L156 2 L80 48 Z"
-                fill="#F5EEE2"
-                stroke="#E5D9C8"
+                fill="var(--color-cream)"
+                stroke="var(--color-line)"
                 strokeWidth="2"
                 strokeLinejoin="round"
               />
@@ -182,29 +182,29 @@ function EnvelopeOccasionCard({
 
         {/* Text content */}
         <div className="relative z-10">
-          <h3 className="text-xl font-semibold text-[#231B15]">
+          <h3 className="text-xl font-semibold text-ink">
             <OccasionCardLink
               href={`/criar/${item.id}`}
               occasionId={item.id}
-              className="transition hover:text-[#8B2635] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]"
+              className="transition hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               {item.label}
             </OccasionCardLink>
           </h3>
-          <p className="mt-2 text-sm font-medium leading-snug text-[#231B15]/90">
+          <p className="mt-2 text-sm font-medium leading-snug text-ink/90">
             {item.heroTitle}
           </p>
-          <p className="mt-2 text-sm leading-relaxed text-[#5C4D42]">
+          <p className="mt-2 text-sm leading-relaxed text-ink-soft">
             {item.heroSubtitle}
           </p>
         </div>
 
         {/* Footer links */}
-        <div className="relative z-10 mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#F0E8DC] pt-4">
+        <div className="relative z-10 mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-cream pt-4">
           <OccasionCardLink
             href={`/criar/${item.id}`}
             occasionId={item.id}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#8B2635] transition-all hover:gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand transition-all hover:gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             <span>{item.ctaLabel}</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -213,7 +213,7 @@ function EnvelopeOccasionCard({
           <Link
             href={`/exemplo/${item.id}`}
             aria-label={`Ver exemplo de ${item.label}`}
-            className="rounded-lg border border-[#E5D9C8] bg-[#FAF6F0] px-3 py-1.5 text-xs font-medium text-[#5C4D42] transition hover:border-[#8B2635]/40 hover:text-[#231B15] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]"
+            className="rounded-lg border border-line bg-cream px-3 py-1.5 text-xs font-medium text-ink-soft transition hover:border-brand/40 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             Ver exemplo
           </Link>
@@ -240,11 +240,11 @@ export function OccasionsShowcase({
         >
           <h2
             id="occasions-heading"
-            className="text-2xl font-bold tracking-tight text-[#231B15] sm:text-3xl"
+            className="text-2xl font-bold tracking-tight text-ink sm:text-3xl"
           >
             Para qual ocasião você quer criar hoje?
           </h2>
-          <p className="text-sm text-[#5C4D42] sm:text-base">
+          <p className="text-sm text-ink-soft sm:text-base">
             Escolha o formato ideal ou veja um exemplo real antes de começar.
           </p>
         </motion.div>

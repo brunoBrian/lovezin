@@ -54,16 +54,16 @@ export default function HomePage() {
   });
 
   return (
-    <div className="min-h-screen bg-[#FAF6F0] text-[#231B15]">
+    <div className="min-h-screen bg-cream text-ink">
       <LandingViewTracker />
 
-      <header className="sticky top-0 z-30 border-b border-[#E5D9C8]/80 bg-[#FAF6F0]/85 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-line/80 bg-cream/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-lg font-semibold tracking-tight text-[#231B15]"
+            className="inline-flex items-center gap-2 text-lg font-semibold tracking-tight text-ink"
           >
-            <BrandSeal color="#8B2635" letterColor="#F3EDE3" size={24} />
+            <BrandSeal color="var(--color-brand)" letterColor="var(--color-cream)" size={24} />
             <span className="font-[family-name:var(--font-brand)]">
               Recordarme
             </span>
@@ -75,25 +75,25 @@ export default function HomePage() {
           >
             <a
               href="#como-funciona"
-              className="hidden text-xs font-medium text-[#5C4D42] transition hover:text-[#231B15] sm:inline"
+              className="hidden text-xs font-medium text-ink-soft transition hover:text-ink sm:inline"
             >
               Como funciona
             </a>
             <a
               href="#planos"
-              className="hidden text-xs font-medium text-[#5C4D42] transition hover:text-[#231B15] sm:inline"
+              className="hidden text-xs font-medium text-ink-soft transition hover:text-ink sm:inline"
             >
               Planos
             </a>
             <a
               href="#faq"
-              className="hidden text-xs font-medium text-[#5C4D42] transition hover:text-[#231B15] sm:inline"
+              className="hidden text-xs font-medium text-ink-soft transition hover:text-ink sm:inline"
             >
               Dúvidas
             </a>
             <Link
               href="/editar"
-              className="rounded-lg border border-[#E5D9C8] bg-white px-3.5 py-2 text-xs font-medium text-[#5C4D42] transition hover:border-[#8B2635]/40 hover:text-[#231B15] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]"
+              className="rounded-lg border border-line bg-white px-3.5 py-2 text-xs font-medium text-ink-soft transition hover:border-brand/40 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               Já criou um presente? Editar minha história
             </Link>
@@ -121,11 +121,11 @@ export default function HomePage() {
             <div className="flex flex-col gap-2 text-center">
               <h2
                 id="how-it-works-heading"
-                className="text-2xl font-bold tracking-tight text-[#231B15] sm:text-3xl"
+                className="text-2xl font-bold tracking-tight text-ink sm:text-3xl"
               >
                 Como funciona
               </h2>
-              <p className="mx-auto max-w-2xl text-sm text-[#5C4D42] sm:text-base">
+              <p className="mx-auto max-w-2xl text-sm text-ink-soft sm:text-base">
                 Do rascunho à entrega emocionante em três passos simples.
               </p>
             </div>
@@ -136,7 +136,7 @@ export default function HomePage() {
           <div className="hidden gap-6 md:grid md:grid-cols-3">
             {HOW_IT_WORKS_STEPS.map((item, i) => (
               <ScrollReveal key={item.step} delay={i * 0.1}>
-                <p className="text-center text-sm leading-relaxed text-[#5C4D42]">
+                <p className="text-center text-sm leading-relaxed text-ink-soft">
                   {item.description}
                 </p>
               </ScrollReveal>
@@ -149,25 +149,25 @@ export default function HomePage() {
         <FaqSection />
       </main>
 
-      <footer className="border-t border-[#E5D9C8] bg-white/80">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-xs text-[#5C4D42] sm:flex-row sm:px-6 lg:px-8">
+      <footer className="border-t border-line bg-white/80">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-xs text-ink-soft sm:flex-row sm:px-6 lg:px-8">
           <p>© {new Date().getFullYear()} Recordarme. Todos os direitos reservados.</p>
           <div className="flex flex-wrap items-center gap-5">
             <Link
               href="/editar"
-              className="font-medium hover:text-[#231B15] hover:underline"
+              className="font-medium hover:text-ink hover:underline"
             >
               Editar minha história
             </Link>
             <Link
               href="/termos"
-              className="font-medium hover:text-[#231B15] hover:underline"
+              className="font-medium hover:text-ink hover:underline"
             >
               Termos de Uso
             </Link>
             <Link
               href="/privacidade"
-              className="font-medium hover:text-[#231B15] hover:underline"
+              className="font-medium hover:text-ink hover:underline"
             >
               Política de Privacidade
             </Link>

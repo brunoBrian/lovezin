@@ -27,7 +27,7 @@ interface AnimatedStepperProps {
   steps: readonly Step[];
 }
 
-const STEP_COLORS = ["#8B2635", "#C4A265", "#5C4D42"] as const;
+const STEP_COLORS = ["var(--color-brand)", "#C4A265", "var(--color-ink-soft)"] as const;
 const STEP_THRESHOLDS = [0.33, 0.66, 1.0] as const;
 
 export function AnimatedStepper({ steps }: AnimatedStepperProps) {
@@ -60,7 +60,7 @@ export function AnimatedStepper({ steps }: AnimatedStepperProps) {
               >
                 <div
                   className="flex h-12 w-12 items-center justify-center rounded-full border-2"
-                  style={{ borderColor: color, backgroundColor: "#FAF6F0" }}
+                  style={{ borderColor: color, backgroundColor: "var(--color-cream)" }}
                 >
                   <Icon className="h-5 w-5" style={{ color }} aria-hidden="true" />
                 </div>
@@ -70,7 +70,7 @@ export function AnimatedStepper({ steps }: AnimatedStepperProps) {
                 >
                   Passo {s.step}
                 </span>
-                <span className="text-sm font-semibold text-[#231B15] text-center max-w-[10rem]">
+                <span className="text-sm font-semibold text-ink text-center max-w-[10rem]">
                   {s.title}
                 </span>
               </div>
@@ -90,7 +90,7 @@ export function AnimatedStepper({ steps }: AnimatedStepperProps) {
               <div key={s.step} className="relative flex items-start gap-4">
                 <div
                   className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2"
-                  style={{ borderColor: color, backgroundColor: "#FAF6F0" }}
+                  style={{ borderColor: color, backgroundColor: "var(--color-cream)" }}
                 >
                   <Icon className="h-5 w-5" style={{ color }} aria-hidden="true" />
                 </div>
@@ -101,10 +101,10 @@ export function AnimatedStepper({ steps }: AnimatedStepperProps) {
                   >
                     Passo {s.step}
                   </span>
-                  <span className="text-sm font-semibold text-[#231B15]">
+                  <span className="text-sm font-semibold text-ink">
                     {s.title}
                   </span>
-                  <p className="text-sm leading-relaxed text-[#5C4D42]">
+                  <p className="text-sm leading-relaxed text-ink-soft">
                     {s.description}
                   </p>
                 </div>
@@ -121,7 +121,7 @@ export function AnimatedStepper({ steps }: AnimatedStepperProps) {
       {/* Desktop — animated horizontal */}
       <div className="hidden md:flex items-center justify-between relative">
         {/* Background track */}
-        <div className="absolute top-6 left-6 right-6 h-0.5 bg-[#E5D9C8]" />
+        <div className="absolute top-6 left-6 right-6 h-0.5 bg-line" />
         {/* Animated fill */}
         <motion.div
           className="absolute top-6 left-6 h-0.5 origin-left bg-[#C4A265]"
@@ -141,7 +141,7 @@ export function AnimatedStepper({ steps }: AnimatedStepperProps) {
       {/* Mobile — animated vertical */}
       <div className="md:hidden flex flex-col gap-6 relative pl-8">
         {/* Background track */}
-        <div className="absolute left-[1.4375rem] top-6 bottom-6 w-0.5 bg-[#E5D9C8]" />
+        <div className="absolute left-[1.4375rem] top-6 bottom-6 w-0.5 bg-line" />
         {/* Animated fill */}
         <motion.div
           className="absolute left-[1.4375rem] top-6 w-0.5 origin-top bg-[#C4A265]"
@@ -176,10 +176,10 @@ function DesktopStep({ step, index, scrollProgress }: StepItemProps) {
 
   const isActive = useTransform(scrollProgress, (v) => v >= threshold);
   const borderColor = useTransform(isActive, (active) =>
-    active ? color : "#E5D9C8",
+    active ? color : "var(--color-line)",
   );
   const iconColor = useTransform(isActive, (active) =>
-    active ? color : "#C4B9A8",
+    active ? color : "var(--color-line)",
   );
   const textOpacity = useTransform(isActive, (active) => (active ? 1 : 0.35));
 
@@ -192,7 +192,7 @@ function DesktopStep({ step, index, scrollProgress }: StepItemProps) {
         className="flex h-12 w-12 items-center justify-center rounded-full border-2"
         style={{
           borderColor,
-          backgroundColor: "#FAF6F0",
+          backgroundColor: "var(--color-cream)",
         }}
       >
         <motion.span style={{ color: iconColor }}>
@@ -202,7 +202,7 @@ function DesktopStep({ step, index, scrollProgress }: StepItemProps) {
       <span className="text-xs font-semibold tracking-wide" style={{ color }}>
         Passo {step.step}
       </span>
-      <span className="text-sm font-semibold text-[#231B15] text-center max-w-[10rem]">
+      <span className="text-sm font-semibold text-ink text-center max-w-[10rem]">
         {step.title}
       </span>
     </motion.div>
@@ -216,10 +216,10 @@ function MobileStep({ step, index, scrollProgress }: StepItemProps) {
 
   const isActive = useTransform(scrollProgress, (v) => v >= threshold);
   const borderColor = useTransform(isActive, (active) =>
-    active ? color : "#E5D9C8",
+    active ? color : "var(--color-line)",
   );
   const iconColor = useTransform(isActive, (active) =>
-    active ? color : "#C4B9A8",
+    active ? color : "var(--color-line)",
   );
   const textOpacity = useTransform(isActive, (active) => (active ? 1 : 0.35));
 
@@ -232,7 +232,7 @@ function MobileStep({ step, index, scrollProgress }: StepItemProps) {
         className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2"
         style={{
           borderColor,
-          backgroundColor: "#FAF6F0",
+          backgroundColor: "var(--color-cream)",
         }}
       >
         <motion.span style={{ color: iconColor }}>
@@ -243,10 +243,10 @@ function MobileStep({ step, index, scrollProgress }: StepItemProps) {
         <span className="text-xs font-semibold tracking-wide" style={{ color }}>
           Passo {step.step}
         </span>
-        <span className="text-sm font-semibold text-[#231B15]">
+        <span className="text-sm font-semibold text-ink">
           {step.title}
         </span>
-        <p className="text-sm leading-relaxed text-[#5C4D42]">
+        <p className="text-sm leading-relaxed text-ink-soft">
           {step.description}
         </p>
       </div>
