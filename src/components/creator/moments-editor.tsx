@@ -29,6 +29,7 @@ import { MomentSuggestions } from "./moment-suggestions";
 import { OverLimitBadge } from "./plan-excess-banner";
 import { PhotoUploader, type UploadedPhoto } from "./photo-uploader";
 import { formatReaisCompact } from "./theme-picker";
+import { Button } from "@/components/ui/button";
 
 export interface CreatorMoment {
   id: string;
@@ -118,7 +119,7 @@ function MomentPhotoField({
     <div className="flex flex-col gap-3">
       {photoUrl ? (
         <div className="flex flex-wrap items-start gap-3">
-          <div className="relative aspect-[4/3] w-40 overflow-hidden rounded-lg border border-neutral-200">
+          <div className="relative aspect-[4/3] w-40 overflow-hidden rounded-lg border border-line">
             <ExpandableImage
               src={photoUrl}
               alt={momentTitle}
@@ -133,7 +134,7 @@ function MomentPhotoField({
               type="button"
               aria-label={`Remover foto do momento ${momentTitle}`}
               onClick={onRemove}
-              className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+              className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-white px-2.5 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               Remover foto
@@ -534,20 +535,20 @@ export function MomentsEditor({
       {actionError ? (
         <p
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700"
+          className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700"
         >
           {actionError}
         </p>
       ) : null}
 
       {saveStatus === "saving" ? (
-        <p role="status" className="text-xs font-medium text-neutral-500">
+        <p role="status" className="text-sm font-medium text-ink-soft">
           Salvando alterações...
         </p>
       ) : saveStatus === "saved" ? (
         <p
           role="status"
-          className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700"
+          className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700"
         >
           <Check className="h-3.5 w-3.5" aria-hidden="true" />
           Alterações salvas
@@ -563,12 +564,12 @@ export function MomentsEditor({
               onDragStart={() => setDraggedId(moment.id)}
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => handleDropOn(moment.id)}
-              className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-xs"
+              className="flex flex-col gap-3 rounded-xl border border-line bg-white p-4 shadow-xs"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-semibold text-neutral-500">
+                <div className="flex items-center gap-2 text-sm font-semibold text-ink-soft">
                   <GripVertical
-                    className="h-4 w-4 cursor-grab text-neutral-400"
+                    className="h-4 w-4 cursor-grab text-ink-soft"
                     aria-hidden="true"
                   />
                   <span>Momento {index + 1}</span>
@@ -583,7 +584,7 @@ export function MomentsEditor({
                     disabled={disabled || index === 0}
                     aria-label={`Mover momento ${moment.title} para cima`}
                     onClick={() => handleMove(index, -1)}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 disabled:opacity-40"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-line bg-white text-ink-soft hover:bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 disabled:opacity-40"
                   >
                     <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                     <span className="sr-only">Mover para cima</span>
@@ -593,7 +594,7 @@ export function MomentsEditor({
                     disabled={disabled || index === sortedMoments.length - 1}
                     aria-label={`Mover momento ${moment.title} para baixo`}
                     onClick={() => handleMove(index, 1)}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 disabled:opacity-40"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-line bg-white text-ink-soft hover:bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 disabled:opacity-40"
                   >
                     <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                     <span className="sr-only">Mover para baixo</span>
@@ -603,7 +604,7 @@ export function MomentsEditor({
                     disabled={disabled}
                     aria-label={`Remover momento ${moment.title}`}
                     onClick={() => handleRemove(moment.id)}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-red-200 bg-white text-red-700 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 disabled:opacity-40"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-red-200 bg-white text-red-700 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 disabled:opacity-40"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span className="sr-only">Remover</span>
@@ -615,7 +616,7 @@ export function MomentsEditor({
                 <div className="flex flex-col gap-1 sm:col-span-2">
                   <label
                     htmlFor={`moment-title-${moment.id}`}
-                    className="text-xs font-medium text-neutral-700"
+                    className="text-sm font-medium text-ink-soft"
                   >
                     Título
                   </label>
@@ -630,13 +631,13 @@ export function MomentsEditor({
                     onBlur={(e) =>
                       handleMomentFieldBlur(moment.id, "title", e.target.value)
                     }
-                    className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
+                    className="rounded-lg border border-line px-3 py-1.5 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
                   />
                 </div>
                 <div className="flex flex-col gap-1">
                   <label
                     htmlFor={`moment-date-${moment.id}`}
-                    className="text-xs font-medium text-neutral-700"
+                    className="text-sm font-medium text-ink-soft"
                   >
                     Data (opcional)
                   </label>
@@ -651,7 +652,7 @@ export function MomentsEditor({
                     onBlur={(e) =>
                       handleMomentFieldBlur(moment.id, "date", e.target.value)
                     }
-                    className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
+                    className="rounded-lg border border-line px-3 py-1.5 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
                   />
                 </div>
               </div>
@@ -659,7 +660,7 @@ export function MomentsEditor({
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor={`moment-text-${moment.id}`}
-                  className="text-xs font-medium text-neutral-700"
+                  className="text-sm font-medium text-ink-soft"
                 >
                   Texto
                 </label>
@@ -674,7 +675,7 @@ export function MomentsEditor({
                   onBlur={(e) =>
                     handleMomentFieldBlur(moment.id, "text", e.target.value)
                   }
-                  className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
+                  className="rounded-lg border border-line px-3 py-1.5 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
                 />
               </div>
 
@@ -682,7 +683,7 @@ export function MomentsEditor({
                 <div className="flex flex-col gap-1">
                   <label
                     htmlFor={`moment-transition-${moment.id}`}
-                    className="text-xs font-medium text-neutral-700"
+                    className="text-sm font-medium text-ink-soft"
                   >
                     Frase de transição
                   </label>
@@ -705,14 +706,14 @@ export function MomentsEditor({
                         e.target.value
                       )
                     }
-                    className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs italic text-neutral-700 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
+                    className="rounded-lg border border-line px-3 py-1.5 text-sm italic text-ink-soft focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
                   />
                 </div>
               ) : null}
 
-              <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3">
+              <div className="rounded-lg border border-line bg-cream p-3">
                 {sealedLocked && upgradeToInesquecivelCents !== null ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-amber-950">
                     <span className="inline-flex items-center gap-1.5">
                       <Lock className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
                       Carta lacrada disponível no Inesquecível (+
@@ -730,7 +731,7 @@ export function MomentsEditor({
                   </div>
                 ) : (
                   <div className="flex flex-col gap-2">
-                    <label className="inline-flex items-center gap-2 text-xs font-medium text-neutral-800">
+                    <label className="inline-flex items-center gap-2 text-sm font-medium text-ink">
                       <input
                         type="checkbox"
                         disabled={disabled}
@@ -738,16 +739,16 @@ export function MomentsEditor({
                         onChange={(e) =>
                           handleToggleMomentSealed(moment, e.target.checked)
                         }
-                        className="h-4 w-4 rounded border-neutral-300 text-neutral-900"
+                        className="h-4 w-4 rounded border-line text-ink"
                       />
-                      <Lock className="h-3.5 w-3.5 text-neutral-500" aria-hidden="true" />
+                      <Lock className="h-3.5 w-3.5 text-ink-soft" aria-hidden="true" />
                       Carta lacrada (abrir em data futura)
                     </label>
                     {moment.kind === "SEALED" ? (
                       <div className="flex flex-col gap-1">
                         <label
                           htmlFor={`moment-unlock-${moment.id}`}
-                          className="text-xs font-medium text-neutral-700"
+                          className="text-sm font-medium text-ink-soft"
                         >
                           Data e hora de abertura da carta
                         </label>
@@ -766,7 +767,7 @@ export function MomentsEditor({
                           onBlur={(e) =>
                             handleMomentUnlockAtBlur(moment, e.target.value)
                           }
-                          className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
+                          className="rounded-lg border border-line bg-white px-3 py-1.5 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
                         />
                       </div>
                     ) : null}
@@ -812,7 +813,7 @@ export function MomentsEditor({
           ))}
         </ol>
       ) : (
-        <p className="rounded-xl border border-dashed border-neutral-300 p-5 text-center text-sm text-neutral-500">
+        <p className="rounded-xl border border-dashed border-line p-5 text-center text-sm text-ink-soft">
           Nenhum momento adicionado ainda. Comece contando uma lembrança especial
           abaixo.
         </p>
@@ -820,16 +821,16 @@ export function MomentsEditor({
 
       {momentsAtLimit ? (
         <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-center">
-          <p className="text-xs font-medium text-amber-700">
+          <p className="text-sm font-medium text-amber-700">
             Limite de {maxMoments} momentos atingido para o seu plano.
           </p>
         </div>
       ) : (
       <form
         action={addDispatch}
-        className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4"
+        className="flex flex-col gap-3 rounded-xl border border-line bg-cream p-4"
       >
-        <h3 className="text-sm font-semibold text-neutral-900">
+        <h3 className="text-sm font-semibold text-ink">
           Novo momento
         </h3>
 
@@ -845,7 +846,7 @@ export function MomentsEditor({
           <div className="flex flex-col gap-1 sm:col-span-2">
             <label
               htmlFor={titleId}
-              className="text-xs font-medium text-neutral-700"
+              className="text-sm font-medium text-ink-soft"
             >
               Título do momento
             </label>
@@ -858,13 +859,13 @@ export function MomentsEditor({
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               placeholder="Ex.: O primeiro encontro"
-              className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15"
+              className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20"
             />
           </div>
           <div className="flex flex-col gap-1">
             <label
               htmlFor={dateId}
-              className="text-xs font-medium text-neutral-700"
+              className="text-sm font-medium text-ink-soft"
             >
               Data (opcional)
             </label>
@@ -875,7 +876,7 @@ export function MomentsEditor({
               disabled={disabled || isAdding}
               value={newDate}
               onChange={(e) => setNewDate(e.target.value)}
-              className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15"
+              className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20"
             />
           </div>
         </div>
@@ -883,7 +884,7 @@ export function MomentsEditor({
         <div className="flex flex-col gap-1">
           <label
             htmlFor={textId}
-            className="text-xs font-medium text-neutral-700"
+            className="text-sm font-medium text-ink-soft"
           >
             Conte esse momento
           </label>
@@ -895,14 +896,14 @@ export function MomentsEditor({
             value={newText}
             onChange={(e) => setNewText(e.target.value)}
             placeholder="Descreva uma cena curta, um detalhe ou como vocês se sentiram..."
-            className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15"
+            className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20"
           />
         </div>
 
         <div className="flex flex-col gap-1">
           <label
             htmlFor={transitionId}
-            className="text-xs font-medium text-neutral-700"
+            className="text-sm font-medium text-ink-soft"
           >
             Frase de transição (opcional)
           </label>
@@ -914,7 +915,7 @@ export function MomentsEditor({
             value={newTransition}
             onChange={(e) => setNewTransition(e.target.value)}
             placeholder="Ex.: E mal sabíamos o que ainda estava por vir..."
-            className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15"
+            className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20"
           />
         </div>
 
@@ -941,9 +942,9 @@ export function MomentsEditor({
           }
         />
 
-        <div className="rounded-lg border border-neutral-200 bg-white p-3">
+        <div className="rounded-lg border border-line bg-white p-3">
           {sealedLocked && upgradeToInesquecivelCents !== null ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-amber-950">
               <span className="inline-flex items-center gap-1.5">
                 <Lock className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
                 Carta lacrada disponível no Inesquecível (+
@@ -963,7 +964,7 @@ export function MomentsEditor({
             <div className="flex flex-col gap-2">
               <label
                 htmlFor={newSealedId}
-                className="inline-flex items-center gap-2 text-xs font-medium text-neutral-800"
+                className="inline-flex items-center gap-2 text-sm font-medium text-ink"
               >
                 <input
                   id={newSealedId}
@@ -982,16 +983,16 @@ export function MomentsEditor({
                       }
                     });
                   }}
-                  className="h-4 w-4 rounded border-neutral-300 text-neutral-900"
+                  className="h-4 w-4 rounded border-line text-ink"
                 />
-                <Lock className="h-3.5 w-3.5 text-neutral-500" aria-hidden="true" />
+                <Lock className="h-3.5 w-3.5 text-ink-soft" aria-hidden="true" />
                 Carta lacrada (abrir em data futura)
               </label>
               {newIsSealed ? (
                 <div className="flex flex-col gap-1">
                   <label
                     htmlFor={newUnlockAtId}
-                    className="text-xs font-medium text-neutral-700"
+                    className="text-sm font-medium text-ink-soft"
                   >
                     Data e hora de abertura da carta
                   </label>
@@ -1003,7 +1004,7 @@ export function MomentsEditor({
                     disabled={disabled || isAdding}
                     value={newUnlockAt}
                     onChange={(e) => setNewUnlockAt(e.target.value)}
-                    className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
+                    className="rounded-lg border border-line bg-white px-3 py-1.5 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
                   />
                 </div>
               ) : null}
@@ -1012,20 +1013,20 @@ export function MomentsEditor({
         </div>
 
         {addState.status === "error" ? (
-          <p role="alert" className="text-xs font-medium text-red-700">
+          <p role="alert" className="text-sm font-medium text-red-700">
             {addState.message}
           </p>
         ) : null}
 
         <div className="flex justify-end">
-          <button
+          <Button variant="primary"
             type="submit"
             disabled={disabled || isAdding}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-50"
+
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             {isAdding ? "Adicionando..." : "Adicionar momento"}
-          </button>
+          </Button>
         </div>
       </form>
       )}

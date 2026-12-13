@@ -31,7 +31,7 @@ export function UpgradeNotice({
         <p>{`Você está criando no plano ${PLANS[currentPlanId].name}. ${second}`}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" size="md" onClick={onSeePlans}>
+        <Button type="button" size="md" variant="secondary" onClick={onSeePlans}>
           Ver planos
         </Button>
         {action}

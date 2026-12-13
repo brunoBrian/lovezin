@@ -42,7 +42,7 @@ export function CartaFinal({
         onChange={(e) => setEpilogue(e.target.value)}
         onBlur={() => persistPatch({ epilogue: epilogue.trim() || null })}
         placeholder="Escreva sua carta final aqui..."
-        className="rounded-lg border border-line px-3 py-2 text-base text-ink focus:border-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-neutral-100"
+        className="rounded-lg border border-line px-3 py-2 text-base text-ink focus:border-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
       />
     </div>
   );

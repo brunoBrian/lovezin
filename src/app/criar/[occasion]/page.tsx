@@ -188,7 +188,7 @@ export default async function CreateStoryPage({
   }
 
   return (
-    <main className="min-h-screen bg-neutral-50">
+    <main className="min-h-screen bg-cream">
       <StoryCreatorShell
         mode="create"
         occasion={occasion}

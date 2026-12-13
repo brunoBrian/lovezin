@@ -5,6 +5,7 @@ import type { UpdateStoryPatch } from "@/actions/story";
 import type { OccasionConfig } from "@/occasions";
 import type { CreatorStepId } from "../creator-steps";
 import { ConversationalInterview } from "../conversational-interview";
+import { Button } from "@/components/ui/button";
 
 export interface ParaQuemStepProps {
   showAllFields: boolean;
@@ -122,17 +123,17 @@ export function ParaQuemStep({
     ) : (
       <section
         aria-label="Para quem"
-        className="flex flex-col gap-5 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6"
+        className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-5 shadow-xs sm:p-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-neutral-900">
+          <h2 className="font-[family-name:var(--font-display-classico)] text-xl font-semibold text-ink">
             {occasion.fields.recipientNames.label}
           </h2>
           {mode === "create" ? (
             <button
               type="button"
               onClick={() => handleToggleAllFields(false)}
-              className="rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100"
+              className="rounded-lg border border-line bg-cream px-2.5 py-1 text-sm font-medium text-ink-soft transition hover:bg-cream"
             >
               Voltar para perguntas guiadas
             </button>
@@ -151,7 +152,7 @@ export function ParaQuemStep({
               <div key={idx} className="flex flex-col gap-1">
                 <label
                   htmlFor={`recipient-name-${idx}`}
-                  className="text-xs font-medium text-neutral-700"
+                  className="text-sm font-medium text-ink-soft"
                 >
                   {maxRecipientNames === 1
                     ? occasion.fields.recipientNames.label
@@ -175,7 +176,7 @@ export function ParaQuemStep({
                         ? "Ex.: Ana"
                         : "Ex.: Lucas"
                   }
-                  className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
+                  className="rounded-lg border border-line px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
                 />
               </div>
             ))}
@@ -186,7 +187,7 @@ export function ParaQuemStep({
         <div className="flex flex-col gap-1">
           <label
             htmlFor={creatorNameId}
-            className="text-xs font-medium text-neutral-700"
+            className="text-sm font-medium text-ink-soft"
           >
             {occasion.copy.creatorLabel}
           </label>
@@ -202,7 +203,7 @@ export function ParaQuemStep({
               })
             }
             placeholder="Seu nome"
-            className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
+            className="rounded-lg border border-line px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
           />
         </div>
       ) : null}
@@ -211,7 +212,7 @@ export function ParaQuemStep({
         <div className="flex flex-col gap-1">
           <label
             htmlFor={counterDateId}
-            className="text-xs font-medium text-neutral-700"
+            className="text-sm font-medium text-ink-soft"
           >
             {occasion.fields.counterDateLabel ?? occasion.counter.label}
           </label>
@@ -232,10 +233,10 @@ export function ParaQuemStep({
                   : null,
               });
             }}
-            className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
+            className="rounded-lg border border-line px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
           />
           {counterDateError ? (
-            <p role="alert" className="text-xs font-medium text-red-700">
+            <p role="alert" className="text-sm font-medium text-red-700">
               {counterDateError}
             </p>
           ) : null}
@@ -245,7 +246,7 @@ export function ParaQuemStep({
       <div className="flex flex-col gap-1">
         <label
           htmlFor={dedicationId}
-          className="text-xs font-medium text-neutral-700"
+          className="text-sm font-medium text-ink-soft"
         >
           Dedicatória
         </label>
@@ -257,7 +258,7 @@ export function ParaQuemStep({
           onChange={(e) => setDedication(e.target.value)}
           onBlur={() => persistPatch({ dedication })}
           placeholder={occasion.copy.dedicationPlaceholder}
-          className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
+          className="rounded-lg border border-line px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
         />
       </div>
 
@@ -265,7 +266,7 @@ export function ParaQuemStep({
         <div className="flex flex-col gap-1">
           <label
             htmlFor={introId}
-            className="text-xs font-medium text-neutral-700"
+            className="text-sm font-medium text-ink-soft"
           >
             Introdução (opcional)
           </label>
@@ -278,7 +279,7 @@ export function ParaQuemStep({
             onBlur={() =>
               persistPatch({ intro: intro.trim() || null })
             }
-            className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
+            className="rounded-lg border border-line px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
           />
         </div>
       </div>
@@ -286,7 +287,7 @@ export function ParaQuemStep({
         {/* No mobile a MobileActionBar assume este botão. */}
         <div className="hidden items-center justify-between lg:flex">
           <span />
-          <button
+          <Button variant="primary"
             type="button"
             onClick={() =>
               continueToMomentos({
@@ -296,10 +297,9 @@ export function ParaQuemStep({
                 setStep,
               })
             }
-            className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800"
           >
             {CONTINUE_TO_MOMENTOS_LABEL}
-          </button>
+          </Button>
         </div>
       </section>
     )

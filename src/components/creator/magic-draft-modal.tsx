@@ -14,6 +14,7 @@ import {
   type GeneratedDraftMoment,
 } from "@/actions/ai";
 import type { Question, Tone } from "@/occasions";
+import { Button } from "@/components/ui/button";
 
 export interface MagicDraftResultPayload {
   intro: string;
@@ -327,7 +328,7 @@ export function MagicDraftModal({
           <button
             type="button"
             disabled={disabled}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-950 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-sm font-semibold text-amber-950 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Sparkles className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
             Rascunho mágico em 60s
@@ -337,13 +338,13 @@ export function MagicDraftModal({
 
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-neutral-950/50 backdrop-blur-[1px]" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[85vh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-6 shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15">
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[85vh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-line bg-white p-6 shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <Dialog.Title className="text-lg font-bold text-neutral-900">
+              <Dialog.Title className="text-lg font-bold text-ink">
                 Rascunho mágico em 60 segundos
               </Dialog.Title>
-              <Dialog.Description className="mt-1 text-xs text-neutral-600">
+              <Dialog.Description className="mt-1 text-sm text-ink-soft">
                 {skippedCount > 0
                   ? `Já aproveitamos o que você respondeu em "Para quem". Responda só mais ${effectiveQuestions.length} perguntas rápidas para a IA criar seus momentos.`
                   : `Responda às ${effectiveQuestions.length} perguntas abaixo com suas palavras e a IA monta uma primeira versão totalmente editável da sua história.`}
@@ -354,7 +355,7 @@ export function MagicDraftModal({
                 type="button"
                 disabled={isPending}
                 aria-label="Fechar rascunho mágico"
-                className="rounded-md p-1.5 text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900 disabled:opacity-40"
+                className="rounded-md p-1.5 text-ink-soft transition hover:bg-cream hover:text-ink disabled:opacity-40"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -366,7 +367,7 @@ export function MagicDraftModal({
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor={toneSelectId}
-                  className="text-xs font-medium text-neutral-700"
+                  className="text-sm font-medium text-ink-soft"
                 >
                   Tom da narrativa
                 </label>
@@ -376,7 +377,7 @@ export function MagicDraftModal({
                   disabled={disabled || isPending}
                   value={selectedToneId}
                   onChange={(e) => setSelectedToneId(e.target.value)}
-                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
+                  className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
                 >
                   {tones.map((tone) => (
                     <option key={tone.id} value={tone.id}>
@@ -388,7 +389,7 @@ export function MagicDraftModal({
             ) : null}
 
             {skippedCount > 0 ? (
-              <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+              <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
                 Suas respostas da etapa anterior já foram incluídas automaticamente
                 como contexto para a IA.
               </p>
@@ -400,7 +401,7 @@ export function MagicDraftModal({
                 <div key={question.id} className="flex flex-col gap-1">
                   <label
                     htmlFor={fieldId}
-                    className="text-xs font-medium text-neutral-800"
+                    className="text-sm font-medium text-ink"
                   >
                     {question.prompt}
                   </label>
@@ -414,12 +415,12 @@ export function MagicDraftModal({
                     aria-describedby={
                       question.helperText ? `${fieldId}-helper` : undefined
                     }
-                    className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
+                    className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
                   />
                   {question.helperText ? (
                     <p
                       id={`${fieldId}-helper`}
-                      className="text-[11px] text-neutral-500"
+                      className="text-[11px] text-ink-soft"
                     >
                       {question.helperText}
                     </p>
@@ -434,7 +435,7 @@ export function MagicDraftModal({
               {status.step === "unavailable" ? (
                 <p
                   role="status"
-                  className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"
+                  className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
                 >
                   {status.message}
                 </p>
@@ -443,27 +444,27 @@ export function MagicDraftModal({
               {status.step === "quota_exceeded" || status.step === "error" ? (
                 <p
                   role="alert"
-                  className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-800"
+                  className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-800"
                 >
                   {status.message}
                 </p>
               ) : null}
             </div>
 
-            <div className="flex items-center justify-end gap-2 border-t border-neutral-200 pt-4">
+            <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
               <Dialog.Close asChild>
                 <button
                   type="button"
                   disabled={isPending}
-                  className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
+                  className="rounded-lg border border-line bg-white px-4 py-2 text-sm font-medium text-ink-soft hover:bg-cream disabled:opacity-50"
                 >
                   Cancelar
                 </button>
               </Dialog.Close>
-              <button
+              <Button variant="primary"
                 type="submit"
                 disabled={disabled || isPending}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
+
               >
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 {status.step === "generating"
@@ -471,7 +472,7 @@ export function MagicDraftModal({
                   : status.step === "persisting"
                     ? "Salvando..."
                     : "Gerar rascunho mágico"}
-              </button>
+              </Button>
             </div>
           </form>
         </Dialog.Content>

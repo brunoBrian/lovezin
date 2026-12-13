@@ -29,13 +29,13 @@ function isPlanId(value: string | null | undefined): value is PlanId {
 
 function ExpiredOrUnauthorizedView() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-neutral-50 px-4 py-12">
-      <div className="flex w-full max-w-md flex-col gap-5 rounded-2xl border border-neutral-200 bg-white p-6 shadow-xs">
+    <main className="flex min-h-screen items-center justify-center bg-cream px-4 py-12">
+      <div className="flex w-full max-w-md flex-col gap-5 rounded-2xl border border-line bg-white p-6 shadow-xs">
         <div>
-          <h1 className="text-xl font-bold text-neutral-900">
+          <h1 className="text-xl font-bold text-ink">
             Link expirado ou inválido
           </h1>
-          <p className="mt-2 text-sm text-neutral-600">
+          <p className="mt-2 text-sm text-ink-soft">
             Não foi possível validar sua sessão para editar esta história. Você
             pode solicitar um novo link de edição abaixo.
           </p>
@@ -43,10 +43,10 @@ function ExpiredOrUnauthorizedView() {
 
         <ResendEditLinkForm />
 
-        <div className="border-t border-neutral-200 pt-4 text-center">
+        <div className="border-t border-line pt-4 text-center">
           <Link
             href="/"
-            className="text-xs font-medium text-neutral-700 underline hover:text-neutral-900"
+            className="text-sm font-medium text-ink-soft underline hover:text-ink"
           >
             Voltar para a página inicial
           </Link>
@@ -223,7 +223,7 @@ export default async function EditStoryPage({
   };
 
   return (
-    <main className="min-h-screen bg-neutral-50">
+    <main className="min-h-screen bg-cream">
       <StoryCreatorShell
         mode={story.status === "PAID" ? "edit" : "create"}
         occasion={occasion}

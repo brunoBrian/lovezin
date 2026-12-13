@@ -95,10 +95,10 @@ export function AnimationPicker({
             disabled={disabled}
             aria-pressed={isSelected}
             onClick={() => handleSelect(option.id)}
-            className={`group flex flex-col overflow-hidden rounded-xl border text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 ${
+            className={`group flex flex-col overflow-hidden rounded-xl border text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
               isSelected
-                ? "border-neutral-900 bg-neutral-50 ring-2 ring-neutral-900"
-                : "border-neutral-200 bg-white hover:border-neutral-400"
+                ? "border-brand bg-cream ring-2 ring-brand"
+                : "border-line bg-white hover:border-ink-soft"
             } ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
           >
             {/* Live mini animated preview using the active theme's palette */}
@@ -115,13 +115,13 @@ export function AnimationPicker({
             >
               <div className="relative z-10 flex h-full items-center justify-between px-3">
                 <span
-                  className="flex h-6 w-6 items-center justify-center rounded-full border border-black/10 bg-white/80 text-neutral-800 shadow-2xs"
+                  className="flex h-6 w-6 items-center justify-center rounded-full border border-black/10 bg-white/80 text-ink shadow-2xs"
                   style={{ color: theme.cssVars["--accent"] }}
                 >
                   <AnimationOptionIcon id={option.id} className="h-3.5 w-3.5" />
                 </span>
                 {isSelected ? (
-                  <span className="inline-flex items-center gap-0.5 rounded-full bg-neutral-900 px-2 py-0.5 text-[10px] font-medium text-white shadow-xs">
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-brand px-2 py-0.5 text-[10px] font-medium text-white shadow-xs">
                     <Check className="h-2.5 w-2.5" aria-hidden="true" />
                     Ativo
                   </span>
@@ -130,10 +130,10 @@ export function AnimationPicker({
             </div>
 
             <div className="flex flex-col gap-0.5 p-3">
-              <span className="text-xs font-semibold text-neutral-900">
+              <span className="text-sm font-semibold text-ink">
                 {option.label}
               </span>
-              <span className="text-[11px] leading-snug text-neutral-600">
+              <span className="text-[11px] leading-snug text-ink-soft">
                 {option.description}
               </span>
             </div>

@@ -90,6 +90,7 @@ import {
   ParaQuemStep,
 } from "./steps/para-quem-step";
 import { RevisaoStep } from "./steps/revisao-step";
+import { Button } from "@/components/ui/button";
 
 export type { CreatorStepId } from "./creator-steps";
 
@@ -977,12 +978,12 @@ export function StoryCreatorShell({
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 pb-4">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-neutral-500">
+          <p className="text-xs font-semibold uppercase tracking-widest text-ink-soft">
             {mode === "edit" ? "Editor da sua história" : `Criar história · ${occasion.label}`}
           </p>
-          <h1 className="mt-1 text-2xl font-bold text-neutral-900">
+          <h1 className="mt-1 text-2xl font-bold text-ink">
             {mode === "edit"
               ? "Editar sua história"
               : occasion.copy.recipientLabel}
@@ -993,14 +994,14 @@ export function StoryCreatorShell({
           {saveStatus === "saving" ? (
             <span
               role="status"
-              className="text-xs font-medium text-neutral-500"
+              className="text-sm font-medium text-ink-soft"
             >
               Salvando...
             </span>
           ) : saveStatus === "saved" ? (
             <span
               role="status"
-              className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700"
+              className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700"
             >
               <Check className="h-3.5 w-3.5" aria-hidden="true" />
               Salvo
@@ -1013,7 +1014,7 @@ export function StoryCreatorShell({
               trackFunnelEvent("preview_opened", { occasionId: occasion.id });
               startTransition(() => setGiftPreviewOpen(true));
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-950 hover:bg-amber-100"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-950 hover:bg-amber-100"
           >
             <Gift className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
             Ver como presente
@@ -1025,7 +1026,7 @@ export function StoryCreatorShell({
               onClick={() =>
                 startTransition(() => setShowResumeForm((v) => !v))
               }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-100"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-semibold text-ink hover:bg-cream"
             >
               <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
               Salvar e continuar depois
@@ -1033,7 +1034,7 @@ export function StoryCreatorShell({
           ) : shortCode ? (
             <Link
               href={`/h/${shortCode}`}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-100"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-semibold text-ink hover:bg-cream"
             >
               Ver página publicada
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1046,7 +1047,7 @@ export function StoryCreatorShell({
         <section
           aria-label="Salvar e continuar depois"
           hidden={!showResumeForm}
-          className="rounded-xl border border-neutral-200 bg-neutral-50 p-4"
+          className="rounded-xl border border-line bg-cream p-4"
         >
           <form
             action={resumeDispatch}
@@ -1056,7 +1057,7 @@ export function StoryCreatorShell({
             <div className="flex flex-1 flex-col gap-1">
               <label
                 htmlFor={resumeEmailId}
-                className="text-xs font-medium text-neutral-700"
+                className="text-sm font-medium text-ink-soft"
               >
                 Envie o link deste rascunho para o seu e-mail
               </label>
@@ -1067,21 +1068,21 @@ export function StoryCreatorShell({
                 required
                 defaultValue={initialStory?.creatorEmail ?? ""}
                 placeholder="voce@exemplo.com"
-                className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15"
+                className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20"
               />
             </div>
-            <button
+            <Button variant="primary"
               type="submit"
               disabled={isSendingResume || !storyId}
-              className="rounded-lg bg-neutral-900 px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-50"
+
             >
               {isSendingResume ? "Enviando..." : "Enviar link por e-mail"}
-            </button>
+            </Button>
           </form>
           {resumeState.status !== "idle" ? (
             <p
               role={resumeState.status === "error" ? "alert" : "status"}
-              className={`mt-2 text-xs font-medium ${
+              className={`mt-2 text-sm font-medium ${
                 resumeState.status === "error"
                   ? "text-red-700"
                   : "text-emerald-700"
@@ -1107,7 +1108,7 @@ export function StoryCreatorShell({
               <p className="font-semibold">
                 O prazo de edição de 30 dias do plano Essencial encerrou.
               </p>
-              <p className="text-xs text-amber-900">
+              <p className="text-sm text-amber-900">
                 Sua história continua no ar normalmente. Faça upgrade para o
                 Completo
                 {upgradeDiffCents !== null
@@ -1120,7 +1121,7 @@ export function StoryCreatorShell({
           <button
             type="button"
             onClick={() => handleRequestUpgrade("completo")}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-amber-900 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-800"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-amber-900 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-800"
           >
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             Desbloquear edição eterna
@@ -1144,7 +1145,7 @@ export function StoryCreatorShell({
       {saveError ? (
         <p
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700"
+          className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700"
         >
           {saveError}
         </p>
@@ -1337,7 +1338,7 @@ export function StoryCreatorShell({
           className="hidden lg:col-span-5 lg:block"
         >
           <div className="sticky top-6 flex flex-col items-center gap-2">
-            <p className="text-xs font-semibold uppercase tracking-widest text-neutral-500">
+            <p className="text-xs font-semibold uppercase tracking-widest text-ink-soft">
               Pré-visualização no celular
             </p>
             <div className="w-full max-w-[390px] overflow-hidden rounded-[2.25rem] border-[8px] border-neutral-900 bg-neutral-900 shadow-xl">
@@ -1381,15 +1382,15 @@ export function StoryCreatorShell({
           <Dialog.Portal>
             <Dialog.Overlay className="fixed inset-0 z-50 bg-neutral-950/60 backdrop-blur-[2px] lg:hidden" />
             <Dialog.Content className="fixed inset-0 z-50 flex flex-col bg-white lg:hidden">
-              <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
-                <Dialog.Title className="text-sm font-semibold text-neutral-900">
+              <div className="flex items-center justify-between border-b border-line px-4 py-3">
+                <Dialog.Title className="text-sm font-semibold text-ink">
                   Pré-visualização
                 </Dialog.Title>
                 <Dialog.Close asChild>
                   <button
                     type="button"
                     aria-label="Fechar pré-visualização"
-                    className="flex h-11 w-11 items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
+                    className="flex h-11 w-11 items-center justify-center rounded-full text-ink-soft hover:bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -1430,13 +1431,13 @@ export function StoryCreatorShell({
       >
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-neutral-950/60 backdrop-blur-[2px]" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15">
-            <div className="flex items-center justify-between gap-3 border-b border-neutral-200 px-5 py-3">
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20">
+            <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
               <div>
-                <Dialog.Title className="text-sm font-semibold text-neutral-900">
+                <Dialog.Title className="text-sm font-semibold text-ink">
                   Simulação do Modo Surpresa
                 </Dialog.Title>
-                <Dialog.Description className="text-xs text-neutral-600">
+                <Dialog.Description className="text-sm text-ink-soft">
                   Veja exatamente como quem receber vai abrir o presente em 4
                   atos.
                 </Dialog.Description>
@@ -1445,7 +1446,7 @@ export function StoryCreatorShell({
                 <button
                   type="button"
                   aria-label="Fechar pré-visualização como presente"
-                  className="rounded-md p-1.5 text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-900"
+                  className="rounded-md p-1.5 text-ink-soft transition hover:bg-cream hover:text-ink"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>

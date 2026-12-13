@@ -3,6 +3,7 @@
 import { ArrowLeft, ArrowRight, Eye, ListChecks, Sparkles } from "lucide-react";
 import { startTransition, useEffect, useId, useRef, useState } from "react";
 import type { InterviewField, Question } from "@/occasions";
+import { Button } from "@/components/ui/button";
 
 const FIELD_WRITING_GUIDE: Partial<
   Record<
@@ -119,12 +120,12 @@ export function ConversationalInterview({
   return (
     <section
       aria-label="Entrevista guiada"
-      className="flex flex-col gap-5 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6"
+      className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-5 shadow-xs sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p
           aria-live="polite"
-          className="text-xs font-semibold uppercase tracking-wider text-neutral-600"
+          className="text-xs font-semibold uppercase tracking-wider text-ink-soft"
         >
           Pergunta {safeIndex + 1} de {total}
         </p>
@@ -133,7 +134,7 @@ export function ConversationalInterview({
           <button
             type="button"
             onClick={() => startTransition(() => onShowAllFields())}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-cream px-2.5 py-1 text-sm font-medium text-ink-soft transition hover:bg-cream"
           >
             <ListChecks className="h-3.5 w-3.5" aria-hidden="true" />
             Ver todos os campos
@@ -147,10 +148,10 @@ export function ConversationalInterview({
         aria-valuemin={1}
         aria-valuemax={total}
         aria-valuenow={safeIndex + 1}
-        className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-100"
+        className="h-1.5 w-full overflow-hidden rounded-full bg-cream"
       >
         <div
-          className="h-full rounded-full bg-neutral-900 transition-all duration-200"
+          className="h-full rounded-full bg-brand transition-all duration-200"
           style={{ width: `${progressPercent}%` }}
         />
       </div>
@@ -168,13 +169,13 @@ export function ConversationalInterview({
 
         <label
           htmlFor={inputId}
-          className="text-lg font-semibold leading-snug text-neutral-900"
+          className="text-lg font-semibold leading-snug text-ink"
         >
           {currentQuestion.prompt}
         </label>
 
         {writingGuide ? (
-          <p className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs leading-relaxed text-neutral-700">
+          <p className="rounded-lg border border-line bg-cream px-3 py-2 text-sm leading-relaxed text-ink-soft">
             {writingGuide.tip}
           </p>
         ) : null}
@@ -203,7 +204,7 @@ export function ConversationalInterview({
                 handleNextOrComplete();
               }
             }}
-            className="rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
+            className="rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
           />
         ) : (
           <textarea
@@ -225,39 +226,39 @@ export function ConversationalInterview({
                 handleNextOrComplete();
               }
             }}
-            className="rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
+            className="rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
           />
         )}
 
         {currentQuestion.helperText ? (
-          <p id={helperId} className="text-xs text-neutral-600">
+          <p id={helperId} className="text-sm text-ink-soft">
             {currentQuestion.helperText}
           </p>
         ) : null}
 
-        <p id={shortcutHintId} className="text-[11px] text-neutral-500">
+        <p id={shortcutHintId} className="text-[11px] text-ink-soft">
           {isSingleLine
             ? "Dica: pressione Enter para avançar."
             : "Dica: pressione Ctrl+Enter (ou Cmd+Enter) para avançar."}
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
         <button
           type="button"
           disabled={disabled || isFirst}
           onClick={handlePrevious}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 transition hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-4 py-2 text-sm font-medium text-ink transition hover:bg-cream disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Anterior
         </button>
 
-        <button
+        <Button variant="primary"
           type="button"
           disabled={disabled}
           onClick={handleNextOrComplete}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
+
         >
           {isLast
             ? onComplete
@@ -265,16 +266,16 @@ export function ConversationalInterview({
               : "Concluir"
             : "Próxima"}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </button>
+        </Button>
       </div>
 
       {onOpenMagicDraft ? (
-        <div className="flex items-center justify-center border-t border-dashed border-neutral-200 pt-3">
+        <div className="flex items-center justify-center border-t border-dashed border-line pt-3">
           <button
             type="button"
             disabled={disabled}
             onClick={() => startTransition(() => onOpenMagicDraft())}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-950 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-sm font-semibold text-amber-950 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Sparkles
               className="h-3.5 w-3.5 text-amber-700"

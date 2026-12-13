@@ -74,7 +74,7 @@ export function GaleriaVideo({
             {galleryPhotos.map((photo, idx) => (
               <li
                 key={photo.id}
-                className="relative aspect-[4/3] overflow-hidden rounded-lg border border-line bg-neutral-100"
+                className="relative aspect-[4/3] overflow-hidden rounded-lg border border-line bg-cream"
               >
                 <ExpandableImage
                   src={photo.url}

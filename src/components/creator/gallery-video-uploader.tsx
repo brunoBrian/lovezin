@@ -209,7 +209,7 @@ export function GalleryVideoUploader({
   if (currentVideo) {
     return (
       <div className="flex flex-col gap-2.5">
-        <div className="overflow-hidden rounded-lg border border-neutral-200 bg-black/90">
+        <div className="overflow-hidden rounded-lg border border-line bg-black/90">
           <video
             controls
             playsInline
@@ -223,7 +223,7 @@ export function GalleryVideoUploader({
           <button
             type="button"
             onClick={() => onRemoved?.(currentVideo.mediaId)}
-            className="inline-flex items-center gap-1.5 self-start rounded-md border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-700 shadow-xs transition hover:bg-red-50"
+            className="inline-flex items-center gap-1.5 self-start rounded-md border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-700 shadow-xs transition hover:bg-red-50"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             Remover vídeo
@@ -237,7 +237,7 @@ export function GalleryVideoUploader({
     <div className="flex flex-col gap-2.5">
       <label
         htmlFor={inputId}
-        className="inline-flex cursor-pointer items-center gap-1.5 self-start rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 shadow-xs transition hover:bg-neutral-100"
+        className="inline-flex cursor-pointer items-center gap-1.5 self-start rounded-md border border-line bg-white px-3 py-1.5 text-sm font-medium text-ink shadow-xs transition hover:bg-cream"
       >
         <Video className="h-3.5 w-3.5" aria-hidden="true" />
         <span>
@@ -257,7 +257,7 @@ export function GalleryVideoUploader({
       {successMessage ? (
         <span
           role="status"
-          className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700"
+          className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700"
         >
           <Check className="h-3.5 w-3.5" aria-hidden="true" />
           {successMessage}
@@ -265,7 +265,7 @@ export function GalleryVideoUploader({
       ) : null}
 
       {error ? (
-        <p role="alert" className="text-xs font-medium text-red-700">
+        <p role="alert" className="text-sm font-medium text-red-700">
           {error}
         </p>
       ) : null}

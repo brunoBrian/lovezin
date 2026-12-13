@@ -66,7 +66,7 @@ export function AparenciaStep({
   return (
     <section
       aria-label="Aparência"
-      className="flex flex-col gap-6 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6"
+      className="flex flex-col gap-6 rounded-2xl border border-line bg-white p-5 shadow-xs sm:p-6"
     >
       <PlanExcessBanner
         planId={effectivePlanId}
@@ -75,10 +75,10 @@ export function AparenciaStep({
       />
 
       <div>
-        <h2 className="text-base font-semibold text-neutral-900">
+        <h2 className="font-[family-name:var(--font-display-classico)] text-xl font-semibold text-ink">
           Tema visual
         </h2>
-        <p className="mt-1 text-xs text-neutral-600">
+        <p className="mt-1 text-sm text-ink-soft">
           Veja o resultado instantaneamente na pré-visualização ao lado.
         </p>
       </div>
@@ -95,12 +95,12 @@ export function AparenciaStep({
         onSeePlans={goToPlans}
       />
 
-      <div className="flex flex-col gap-3 border-t border-neutral-200 pt-5">
+      <div className="flex flex-col gap-3 border-t border-line pt-5">
         <div>
-          <h3 className="text-sm font-semibold text-neutral-900">
+          <h3 className="text-sm font-semibold text-ink">
             Animação de fundo
           </h3>
-          <p className="mt-0.5 text-xs text-neutral-600">
+          <p className="mt-0.5 text-sm text-ink-soft">
             Escolha o efeito que vai dar movimento ao fundo da sua
             história.
           </p>
@@ -117,10 +117,10 @@ export function AparenciaStep({
         />
       </div>
 
-      <div className="flex flex-col gap-1.5 border-t border-neutral-200 pt-4">
+      <div className="flex flex-col gap-1.5 border-t border-line pt-4">
         <label
           htmlFor={musicUrlId}
-          className="text-xs font-medium text-neutral-700"
+          className="text-sm font-medium text-ink-soft"
         >
           Música de fundo (link do YouTube, opcional)
         </label>
@@ -152,18 +152,18 @@ export function AparenciaStep({
                 persistPatch({ musicUrl: musicUrl.trim() || null })
               }
               placeholder="https://www.youtube.com/watch?v=..."
-              className={`rounded-lg border px-3 py-2 text-sm text-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100 ${
+              className={`rounded-lg border px-3 py-2 text-sm text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream ${
                 musicUrl.trim() && !parseYoutubeVideoId(musicUrl)
                   ? "border-red-400 focus:border-red-500"
-                  : "border-neutral-300 focus:border-neutral-900"
+                  : "border-line focus:border-brand"
               }`}
             />
             {musicUrl.trim() && !parseYoutubeVideoId(musicUrl) ? (
-              <p className="text-xs text-red-600">
+              <p className="text-sm text-red-600">
                 Link inválido. Cole um link do YouTube (ex: youtube.com/watch?v=... ou youtu.be/...).
               </p>
             ) : musicUrl.trim() && parseYoutubeVideoId(musicUrl) ? (
-              <p className="text-xs text-emerald-700">
+              <p className="text-sm text-emerald-700">
                 Link do YouTube válido.
               </p>
             ) : null}
@@ -176,17 +176,17 @@ export function AparenciaStep({
         <button
           type="button"
           onClick={nav.back}
-          className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-100"
+          className="rounded-lg border border-line bg-white px-4 py-2 text-sm font-medium text-ink hover:bg-cream"
         >
           Voltar
         </button>
-        <button
+        <Button variant="primary"
           type="button"
           onClick={nav.next}
-          className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800"
+
         >
           {nav.nextLabel}
-        </button>
+        </Button>
       </div>
     </section>
   );

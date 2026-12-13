@@ -33,6 +33,7 @@ import {
 import { getUpgradePriceCents, PLANS, type PlanId } from "@/lib/plans";
 import type { Tone } from "@/occasions";
 import { formatReaisCompact } from "./theme-picker";
+import { Button } from "@/components/ui/button";
 
 export interface NarrationAudioInfo {
   mediaId: string;
@@ -171,7 +172,7 @@ export function TellByAudioPanel({
               <h3 className="text-sm font-semibold text-amber-950">
                 Conte por Áudio (Inesquecível)
               </h3>
-              <p className="mt-0.5 text-xs text-amber-900">
+              <p className="mt-0.5 text-sm text-amber-900">
                 Grave 1 a 2 minutos contando sua história, transcreva e lapide
                 com IA mantendo sua voz original tocável. Disponível no plano
                 Inesquecível (+{formatReaisCompact(upgradeDiffCents)}).
@@ -182,7 +183,7 @@ export function TellByAudioPanel({
             <button
               type="button"
               onClick={() => onRequestUpgrade("inesquecivel")}
-              className="shrink-0 rounded-lg bg-amber-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-amber-800"
+              className="shrink-0 rounded-lg bg-amber-900 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-amber-800"
             >
               Fazer upgrade
             </button>
@@ -404,13 +405,13 @@ export function TellByAudioPanel({
   return (
     <section
       aria-label="Conte por áudio"
-      className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-neutral-50/90 p-4"
+      className="flex flex-col gap-4 rounded-xl border border-line bg-cream/90 p-4"
     >
       <div>
-        <h3 className="text-sm font-semibold text-neutral-900">
+        <h3 className="text-sm font-semibold text-ink">
           Conte por áudio (1–2 min)
         </h3>
-        <p className="mt-0.5 text-xs text-neutral-600">
+        <p className="mt-0.5 text-sm text-ink-soft">
           Fale com suas próprias palavras, transcreva e lapide com IA. Sua voz
           original fica salva e tocável na história.
         </p>
@@ -423,28 +424,28 @@ export function TellByAudioPanel({
             <button
               type="button"
               onClick={handleStopRecording}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-red-700"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
             >
               <Square className="h-3.5 w-3.5" aria-hidden="true" />
               Parar gravação ({formatSeconds(recordingSeconds)} / 02:00)
             </button>
           ) : (
-            <button
+            <Button variant="primary"
               type="button"
               disabled={disabled || isUploading || isPending}
               onClick={handleStartRecording}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
+
             >
               <Mic className="h-3.5 w-3.5" aria-hidden="true" />
               Gravar áudio (até 2 min)
-            </button>
+            </Button>
           )
         ) : null}
 
         <div className="flex items-center gap-2">
           <label
             htmlFor={fileInputId}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-medium text-neutral-800 transition hover:bg-neutral-100"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2 text-sm font-medium text-ink transition hover:bg-cream"
           >
             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
             {isUploading ? "Enviando áudio..." : "Enviar arquivo de áudio"}
@@ -463,7 +464,7 @@ export function TellByAudioPanel({
       {uploadError ? (
         <p
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-800"
+          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800"
         >
           {uploadError}
         </p>
@@ -471,16 +472,16 @@ export function TellByAudioPanel({
 
       {/* Playable saved narration audio (zero autoplay) */}
       {savedAudio ? (
-        <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 bg-white p-3">
+        <div className="flex flex-col gap-2 rounded-lg border border-line bg-white p-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-neutral-700">
+            <span className="text-sm font-medium text-ink-soft">
               Áudio original salvo na história
             </span>
             <button
               type="button"
               disabled={disabled || isPending}
               onClick={handleRemoveAudio}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               Remover áudio
@@ -515,7 +516,7 @@ export function TellByAudioPanel({
             <div className="flex flex-col gap-1">
               <label
                 htmlFor={toneSelectId}
-                className="text-xs font-medium text-neutral-700"
+                className="text-sm font-medium text-ink-soft"
               >
                 Tom da narrativa
               </label>
@@ -525,7 +526,7 @@ export function TellByAudioPanel({
                 disabled={disabled || isPending}
                 value={selectedToneId}
                 onChange={(e) => setSelectedToneId(e.target.value)}
-                className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
+                className="rounded-lg border border-line bg-white px-3 py-1.5 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
               >
                 {tones.map((tone) => (
                   <option key={tone.id} value={tone.id}>
@@ -536,16 +537,16 @@ export function TellByAudioPanel({
             </div>
           ) : null}
 
-          <button
+          <Button variant="primary"
             type="submit"
             disabled={!canSubmit}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
+
           >
             <Sparkles className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
             {isPending
               ? "Transcrevendo e lapidando..."
               : "Transcrever e lapidar com IA"}
-          </button>
+          </Button>
         </div>
 
         <div className="flex items-start gap-2">
@@ -556,11 +557,11 @@ export function TellByAudioPanel({
             disabled={disabled || isPending}
             checked={lgpdConsent}
             onChange={(e) => setLgpdConsent(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900"
+            className="mt-0.5 h-4 w-4 rounded border-line text-ink focus:ring-brand"
           />
           <label
             htmlFor={consentId}
-            className="text-xs leading-relaxed text-neutral-600"
+            className="text-sm leading-relaxed text-ink-soft"
           >
             Autorizo o processamento e a transcrição do meu áudio pela IA para
             gerar sugestões de texto nesta história (LGPD).
@@ -573,11 +574,11 @@ export function TellByAudioPanel({
         {state.status === "unavailable" ? (
           <div
             role="status"
-            className="flex flex-col gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"
+            className="flex flex-col gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
           >
             <p>{state.message}</p>
             {state.transcript ? (
-              <p className="rounded-md bg-white/80 p-2 text-neutral-800">
+              <p className="rounded-md bg-white/80 p-2 text-ink">
                 <strong>Transcrição:</strong> {state.transcript}
               </p>
             ) : null}
@@ -587,7 +588,7 @@ export function TellByAudioPanel({
         {state.status === "quota_exceeded" || state.status === "error" ? (
           <p
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-800"
+            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800"
           >
             {state.message}
           </p>
@@ -595,8 +596,8 @@ export function TellByAudioPanel({
 
         {state.status === "success" ? (
           <div className="flex flex-col gap-3">
-            <div className="rounded-lg border border-neutral-200 bg-white p-3 text-xs text-neutral-700">
-              <p className="font-semibold text-neutral-900">
+            <div className="rounded-lg border border-line bg-white p-3 text-sm text-ink-soft">
+              <p className="font-semibold text-ink">
                 Transcrição original
               </p>
               <p className="mt-1 whitespace-pre-line leading-relaxed">
@@ -610,15 +611,15 @@ export function TellByAudioPanel({
                 return (
                   <div
                     key={`audio-version-${idx}`}
-                    className={`flex flex-col justify-between gap-2 rounded-lg border p-3 text-xs ${
+                    className={`flex flex-col justify-between gap-2 rounded-lg border p-3 text-sm ${
                       isAdded
                         ? "border-emerald-400 bg-emerald-50/70"
-                        : "border-neutral-200 bg-white"
+                        : "border-line bg-white"
                     }`}
                   >
                     <label
                       htmlFor={`audio-version-text-${idx}`}
-                      className="text-[11px] font-semibold text-neutral-600"
+                      className="text-[11px] font-semibold text-ink-soft"
                     >
                       Versão {idx + 1}
                     </label>
@@ -632,14 +633,13 @@ export function TellByAudioPanel({
                           prev.map((item, i) => (i === idx ? nextVal : item))
                         );
                       }}
-                      className="w-full rounded-md border border-neutral-200 bg-neutral-50/50 p-2 text-xs leading-relaxed text-neutral-800 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15"
+                      className="w-full rounded-md border border-line bg-cream/50 p-2 text-sm leading-relaxed text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20"
                     />
                     {onAddMomentFromText ? (
-                      <button
+                      <Button variant="primary"
                         type="button"
                         disabled={disabled || !version.trim()}
                         onClick={() => handleAddVersionAsMoment(idx)}
-                        className="inline-flex items-center justify-center gap-1 rounded-md bg-neutral-900 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-neutral-800 disabled:opacity-50"
                       >
                         {isAdded ? (
                           <>
@@ -649,7 +649,7 @@ export function TellByAudioPanel({
                         ) : (
                           "Adicionar como momento"
                         )}
-                      </button>
+                      </Button>
                     ) : null}
                   </div>
                 );

@@ -8,6 +8,7 @@ import {
   requestUploadUrlAction,
   type MediaRole,
 } from "@/actions/story";
+import { Button } from "@/components/ui/button";
 
 export const MIN_RECOMMENDED_WIDTH = 800;
 export const LOW_LUMINANCE_THRESHOLD = 55;
@@ -595,11 +596,11 @@ export function PhotoUploader({
   ).length;
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-neutral-50/70 p-4">
+    <div className="flex flex-col gap-3 rounded-lg border border-line bg-cream/70 p-4">
       <div className="flex items-center justify-between gap-2">
         <label
           htmlFor={inputId}
-          className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-800 shadow-xs transition hover:bg-neutral-100"
+          className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-line bg-white px-3 py-2 text-sm font-medium text-ink shadow-xs transition hover:bg-cream"
         >
           <Upload className="h-4 w-4" aria-hidden="true" />
           <span>{label}</span>
@@ -617,7 +618,7 @@ export function PhotoUploader({
         {successMessage ? (
           <span
             role="status"
-            className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700"
+            className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700"
           >
             <Check className="h-3.5 w-3.5" aria-hidden="true" />
             {successMessage}
@@ -627,7 +628,7 @@ export function PhotoUploader({
 
       {previewUrl ? (
         <div className="flex flex-col gap-3">
-          <div className="relative mx-auto aspect-[4/3] w-full max-w-sm overflow-hidden rounded-md border border-neutral-200 bg-neutral-900/5">
+          <div className="relative mx-auto aspect-[4/3] w-full max-w-sm overflow-hidden rounded-md border border-line bg-brand/5">
             <Image
               src={previewUrl}
               alt="Pré-visualização da foto selecionada"
@@ -643,7 +644,7 @@ export function PhotoUploader({
             <div
               role="status"
               aria-live="polite"
-              className="flex flex-col gap-1 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"
+              className="flex flex-col gap-1 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
             >
               {warnings.map((warning) => (
                 <p key={warning} className="flex items-start gap-2">
@@ -665,10 +666,10 @@ export function PhotoUploader({
                   type="button"
                   onClick={() => startTransition(() => setAspect(opt.value))}
                   aria-pressed={aspect === opt.value}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                  className={`rounded-md px-2.5 py-1 text-sm font-medium transition ${
                     aspect === opt.value
-                      ? "bg-neutral-900 text-white"
-                      : "border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100"
+                      ? "bg-brand text-white"
+                      : "border border-line bg-white text-ink-soft hover:bg-cream"
                   }`}
                 >
                   {opt.label}
@@ -680,7 +681,7 @@ export function PhotoUploader({
               type="button"
               onClick={handleRotate}
               aria-label="Girar 90 graus"
-              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-100"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line bg-white px-2.5 py-1 text-sm font-medium text-ink-soft hover:bg-cream"
             >
               <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
               Girar 90°
@@ -692,19 +693,19 @@ export function PhotoUploader({
               type="button"
               onClick={handleCancel}
               disabled={uploading}
-              className="inline-flex items-center gap-1 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md border border-line bg-white px-3 py-1.5 text-sm font-medium text-ink-soft hover:bg-cream disabled:opacity-50"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
               Cancelar
             </button>
-            <button
+            <Button variant="primary"
               type="button"
               onClick={handleUpload}
               disabled={uploading || disabled}
-              className="inline-flex items-center gap-1.5 rounded-md bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
+
             >
               {uploading ? "Enviando..." : "Enviar foto"}
-            </button>
+            </Button>
           </div>
         </div>
       ) : null}
@@ -718,9 +719,9 @@ export function PhotoUploader({
             {batchItems.map((item) => (
               <li
                 key={item.id}
-                className="relative flex flex-col gap-1.5 rounded-md border border-neutral-200 bg-white p-2"
+                className="relative flex flex-col gap-1.5 rounded-md border border-line bg-white p-2"
               >
-                <div className="relative aspect-[4/3] w-full overflow-hidden rounded bg-neutral-900/5">
+                <div className="relative aspect-[4/3] w-full overflow-hidden rounded bg-brand/5">
                   <Image
                     src={item.previewUrl}
                     alt={item.file.name}
@@ -734,17 +735,17 @@ export function PhotoUploader({
                       type="button"
                       aria-label={`Remover ${item.file.name} da fila`}
                       onClick={() => handleRemoveBatchItem(item.id)}
-                      className="absolute right-1 top-1 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-neutral-700 shadow-xs hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1"
+                      className="absolute right-1 top-1 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-ink-soft shadow-xs hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   ) : null}
                 </div>
-                <span className="truncate text-[11px] font-medium text-neutral-700">
+                <span className="truncate text-[11px] font-medium text-ink-soft">
                   {item.file.name}
                 </span>
                 {item.status === "uploading" ? (
-                  <span className="text-[11px] text-neutral-500">
+                  <span className="text-[11px] text-ink-soft">
                     Enviando...
                   </span>
                 ) : item.status === "done" ? (
@@ -771,27 +772,27 @@ export function PhotoUploader({
               type="button"
               onClick={handleCancel}
               disabled={uploading}
-              className="inline-flex items-center gap-1 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md border border-line bg-white px-3 py-1.5 text-sm font-medium text-ink-soft hover:bg-cream disabled:opacity-50"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
               Cancelar
             </button>
-            <button
+            <Button variant="primary"
               type="button"
               onClick={handleBatchUpload}
               disabled={uploading || disabled || remainingBatchCount === 0}
-              className="inline-flex items-center gap-1.5 rounded-md bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
+
             >
               {uploading
                 ? "Enviando..."
                 : `Enviar ${remainingBatchCount} ${remainingBatchCount === 1 ? "foto" : "fotos"}`}
-            </button>
+            </Button>
           </div>
         </div>
       ) : null}
 
       {error ? (
-        <p role="alert" className="text-xs font-medium text-red-700">
+        <p role="alert" className="text-sm font-medium text-red-700">
           {error}
         </p>
       ) : null}

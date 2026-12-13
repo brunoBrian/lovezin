@@ -4,6 +4,7 @@ import { Sparkles } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 import type { NarrativeArcActionState } from "@/actions/ai";
 import type { OccasionConfig } from "@/occasions";
+import { Button } from "@/components/ui/button";
 
 export interface NarrativeArcPanelProps {
   storyId: string;
@@ -56,7 +57,7 @@ export function NarrativeArcPanel({
               disabled={isFormDisabled || isGeneratingArc}
               value={arcTone}
               onChange={(e) => setArcTone(e.target.value)}
-              className="min-h-11 rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-neutral-100"
+              className="min-h-11 rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
             >
               {occasion.ai.tones.map((tone) => (
                 <option key={tone.id} value={tone.id}>
@@ -67,16 +68,16 @@ export function NarrativeArcPanel({
           </div>
         ) : null}
 
-        <button
+        <Button variant="primary"
           type="submit"
           disabled={isFormDisabled || isGeneratingArc || momentCount < 2}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
+
         >
           <Sparkles className="h-4 w-4" aria-hidden="true" />
           {isGeneratingArc
             ? "Gerando arco narrativo..."
             : "Gerar abertura, transições e fecho"}
-        </button>
+        </Button>
       </form>
 
       {momentCount < 2 ? (

@@ -263,15 +263,15 @@ export function CheckoutPanel({
       aria-label={
         currentPaidPlanId ? "Upgrade de plano via Pix" : "Finalizar via Pix"
       }
-      className="flex flex-col gap-5 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6"
+      className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-5 shadow-xs sm:p-6"
     >
       <div>
-        <h3 className="text-lg font-semibold text-neutral-900">
+        <h3 className="text-lg font-semibold text-ink">
           {currentPaidPlanId
             ? "Faça upgrade do seu plano"
             : "Finalize e publique sua história"}
         </h3>
-        <p className="mt-1 text-sm text-neutral-600">
+        <p className="mt-1 text-sm text-ink-soft">
           Pagamento único via Pix. Liberação imediata com QR Code para
           presentear.
         </p>
@@ -293,7 +293,7 @@ export function CheckoutPanel({
         {promoCode ? <input type="hidden" name="promoCode" value={promoCode} /> : null}
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium text-neutral-800">
+          <legend className="mb-1 text-sm font-medium text-ink">
             Plano
           </legend>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -313,8 +313,8 @@ export function CheckoutPanel({
                   key={planId}
                   className={`flex flex-col justify-between gap-2 rounded-xl border p-4 transition ${
                     isSelected
-                      ? "border-neutral-900 bg-neutral-50 ring-2 ring-neutral-900"
-                      : "border-neutral-200 bg-white hover:border-neutral-400"
+                      ? "border-brand bg-cream ring-2 ring-brand"
+                      : "border-line bg-white hover:border-ink-soft"
                   } ${
                     isDisabledPlan
                       ? "cursor-not-allowed opacity-50"
@@ -330,26 +330,26 @@ export function CheckoutPanel({
                         checked={isSelected}
                         disabled={isDisabledPlan}
                         onChange={() => handlePlanClick(planId)}
-                        className="h-4 w-4 accent-neutral-900"
+                        className="h-4 w-4 accent-brand"
                       />
-                      <span className="text-sm font-semibold text-neutral-900">
+                      <span className="text-sm font-semibold text-ink">
                         {plan.name}
                       </span>
                     </div>
                     {plan.highlighted ? (
-                      <span className="rounded-full bg-neutral-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                      <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
                         Mais escolhido
                       </span>
                     ) : null}
                   </div>
 
-                  <p className="text-lg font-bold text-neutral-900">
+                  <p className="text-lg font-bold text-ink">
                     {currentPaidPlanId && !isDisabledPlan
                       ? `+${formatReaisCompact(priceCents)}`
                       : formatPriceCents(priceCents)}
                   </p>
 
-                  <ul className="flex flex-col gap-1 text-xs text-neutral-600">
+                  <ul className="flex flex-col gap-1 text-sm text-ink-soft">
                     <li>
                       {plan.maxMoments === null
                         ? "Momentos ilimitados"
@@ -428,7 +428,7 @@ export function CheckoutPanel({
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor={emailInputId}
-            className="text-sm font-medium text-neutral-800"
+            className="text-sm font-medium text-ink"
           >
             Seu e-mail para receber o QR Code e link de edição
           </label>
@@ -440,19 +440,19 @@ export function CheckoutPanel({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="voce@exemplo.com"
-            className="rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15"
+            className="rounded-lg border border-line px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20"
           />
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <button
+          <Button variant="primary"
             type="submit"
             disabled={isPending || pixBlocked}
             aria-describedby={pixBlocked ? pixBlockedReasonId : undefined}
-            className="inline-flex items-center justify-center rounded-lg bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="justify-center"
           >
             {isPending ? "Gerando Pix..." : "Gerar Pix"}
-          </button>
+          </Button>
           {pixBlocked ? (
             <p id={pixBlockedReasonId} className="text-sm text-amber-900">
               Remova os itens fora do plano {PLANS[selectedPlan].name} para
@@ -510,12 +510,12 @@ export function CheckoutPanel({
       {state.status === "created" ? (
         <div
           aria-live="polite"
-          className="flex flex-col items-center gap-4 rounded-xl border border-neutral-200 bg-neutral-50 p-5 text-center"
+          className="flex flex-col items-center gap-4 rounded-xl border border-line bg-cream p-5 text-center"
         >
-          <p className="text-sm font-semibold text-neutral-900">
+          <p className="text-sm font-semibold text-ink">
             Escaneie o QR Code ou copie o código Pix ({formatPriceCents(state.amountCents)})
           </p>
-          <p className="-mt-2 text-xs text-neutral-600 sm:hidden">
+          <p className="-mt-2 text-sm text-ink-soft sm:hidden">
             Pagando pelo celular? Copie o código e cole na área Pix do app do
             seu banco.
           </p>
@@ -527,7 +527,7 @@ export function CheckoutPanel({
               width={200}
               height={200}
               unoptimized
-              className="order-2 h-40 w-40 rounded-lg border border-neutral-200 bg-white p-2 sm:order-none sm:h-[200px] sm:w-[200px]"
+              className="order-2 h-40 w-40 rounded-lg border border-line bg-white p-2 sm:order-none sm:h-[200px] sm:w-[200px]"
             />
           ) : state.pixQrCode ? (
             <Image
@@ -536,7 +536,7 @@ export function CheckoutPanel({
               width={200}
               height={200}
               unoptimized
-              className="order-2 h-40 w-40 rounded-lg border border-neutral-200 bg-white p-2 sm:order-none sm:h-[200px] sm:w-[200px]"
+              className="order-2 h-40 w-40 rounded-lg border border-line bg-white p-2 sm:order-none sm:h-[200px] sm:w-[200px]"
             />
           ) : null}
 
@@ -549,25 +549,24 @@ export function CheckoutPanel({
               readOnly
               rows={2}
               value={state.pixCopyPaste}
-              className="w-full rounded-lg border border-neutral-300 bg-white p-2 font-mono text-xs text-neutral-800"
+              className="w-full rounded-lg border border-line bg-white p-2 font-mono text-sm text-ink"
             />
-            <button
+            <Button variant="primary"
               type="button"
               onClick={() => handleCopyPix(state.pixCopyPaste)}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2"
             >
               <Copy className="h-4 w-4" aria-hidden="true" />
               {copied ? "Código copiado!" : "Copiar código Pix"}
-            </button>
+            </Button>
             {copyFailed ? (
-              <p role="alert" className="text-xs text-red-700">
+              <p role="alert" className="text-sm text-red-700">
                 Não foi possível copiar automaticamente. O código está
                 selecionado acima: copie manualmente.
               </p>
             ) : null}
           </div>
 
-          <p className="text-xs text-neutral-600">
+          <p className="text-sm text-ink-soft">
             Aguardando confirmação do pagamento... Verificamos automaticamente a
             cada 3 segundos.
           </p>
@@ -592,7 +591,7 @@ export function CheckoutPanel({
                   }
                 });
               }}
-              className="rounded-lg border border-dashed border-emerald-600 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-60"
+              className="rounded-lg border border-dashed border-emerald-600 bg-emerald-50 px-3.5 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-60"
             >
               {simulatingDevPayment
                 ? "Simulando aprovação..."

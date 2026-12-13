@@ -5,6 +5,7 @@ import {
   resendEditLinkAction,
   type MagicLinkFormState,
 } from "@/actions/magic-link";
+import { Button } from "@/components/ui/button";
 
 const INITIAL_STATE: MagicLinkFormState = { status: "idle", message: "" };
 
@@ -20,7 +21,7 @@ export function ResendEditLinkForm() {
       <div className="flex flex-col gap-1">
         <label
           htmlFor={emailId}
-          className="text-xs font-medium text-neutral-700"
+          className="text-sm font-medium text-ink-soft"
         >
           Informe o e-mail usado na compra para receber um novo link
         </label>
@@ -30,20 +31,20 @@ export function ResendEditLinkForm() {
           name="email"
           required
           placeholder="voce@exemplo.com"
-          className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15"
+          className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20"
         />
       </div>
-      <button
+      <Button variant="primary"
         type="submit"
         disabled={isPending}
-        className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800 disabled:opacity-50"
+
       >
         {isPending ? "Enviando..." : "Reenviar link de edição"}
-      </button>
+      </Button>
       {state.status !== "idle" ? (
         <p
           role={state.status === "error" ? "alert" : "status"}
-          className={`text-xs font-medium ${
+          className={`text-sm font-medium ${
             state.status === "error" ? "text-red-700" : "text-emerald-700"
           }`}
         >

@@ -403,7 +403,7 @@ export function MediaMomentUploader({
       : "Enviar vídeo curto (até 30 s / 50 MB)";
 
   return (
-    <div className="flex flex-col gap-2.5 rounded-lg border border-neutral-200 bg-neutral-50/70 p-3">
+    <div className="flex flex-col gap-2.5 rounded-lg border border-line bg-cream/70 p-3">
       <div className="flex flex-wrap items-center gap-2">
         {kind === "AUDIO" ? (
           isRecording ? (
@@ -411,7 +411,7 @@ export function MediaMomentUploader({
               type="button"
               onClick={stopRecording}
               disabled={disabled || uploading}
-              className="inline-flex items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
             >
               <Square className="h-3.5 w-3.5" aria-hidden="true" />
               Parar gravação ({formatSeconds(recordingSeconds)} / 02:00)
@@ -421,7 +421,7 @@ export function MediaMomentUploader({
               type="button"
               onClick={() => void startRecording()}
               disabled={disabled || uploading}
-              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-100 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line bg-white px-3 py-1.5 text-sm font-medium text-ink hover:bg-cream disabled:opacity-50"
             >
               <Mic className="h-3.5 w-3.5" aria-hidden="true" />
               Gravar áudio (até 2 min)
@@ -431,7 +431,7 @@ export function MediaMomentUploader({
 
         <label
           htmlFor={inputId}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 shadow-xs transition hover:bg-neutral-100"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-line bg-white px-3 py-1.5 text-sm font-medium text-ink shadow-xs transition hover:bg-cream"
         >
           {kind === "VIDEO" ? (
             <Video className="h-3.5 w-3.5" aria-hidden="true" />
@@ -457,7 +457,7 @@ export function MediaMomentUploader({
         {successMessage ? (
           <span
             role="status"
-            className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700"
+            className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700"
           >
             <Check className="h-3.5 w-3.5" aria-hidden="true" />
             {successMessage}
@@ -466,7 +466,7 @@ export function MediaMomentUploader({
       </div>
 
       {error ? (
-        <p role="alert" className="text-xs font-medium text-red-700">
+        <p role="alert" className="text-sm font-medium text-red-700">
           {error}
         </p>
       ) : null}

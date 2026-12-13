@@ -50,7 +50,7 @@ export function AiRewritePanel({
   return (
     <div
       data-moment-ai={momentId}
-      className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-neutral-50/80 p-3"
+      className="flex flex-col gap-3 rounded-lg border border-line bg-cream/80 p-3"
     >
       <form
         action={dispatch}
@@ -65,7 +65,7 @@ export function AiRewritePanel({
           <div className="flex flex-col gap-1">
             <label
               htmlFor={toneSelectId}
-              className="text-[11px] font-medium text-neutral-600"
+              className="text-[11px] font-medium text-ink-soft"
             >
               Tom da reescrita
             </label>
@@ -75,7 +75,7 @@ export function AiRewritePanel({
               disabled={disabled || isPending}
               value={selectedToneId}
               onChange={(e) => setSelectedToneId(e.target.value)}
-              className="rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-xs text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
+              className="rounded-md border border-line bg-white px-2.5 py-1.5 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
             >
               {tones.map((tone) => (
                 <option key={tone.id} value={tone.id}>
@@ -89,7 +89,7 @@ export function AiRewritePanel({
         <button
           type="submit"
           disabled={!canSubmit}
-          className="inline-flex items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-900 transition hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md border border-line bg-white px-3 py-1.5 text-sm font-semibold text-ink transition hover:bg-cream disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Sparkles className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
           {isPending ? "Gerando sugestões..." : "Melhorar com IA"}
@@ -100,7 +100,7 @@ export function AiRewritePanel({
         {state.status === "unavailable" ? (
           <p
             role="status"
-            className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+            className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
           >
             {state.message}
           </p>
@@ -109,7 +109,7 @@ export function AiRewritePanel({
         {state.status === "quota_exceeded" || state.status === "error" ? (
           <p
             role="alert"
-            className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-800"
+            className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800"
           >
             {state.message}
           </p>
@@ -120,7 +120,7 @@ export function AiRewritePanel({
             aria-label="Sugestões da IA"
             className="flex flex-col gap-2"
           >
-            <div className="flex items-center justify-between text-[11px] text-neutral-500">
+            <div className="flex items-center justify-between text-[11px] text-ink-soft">
               <span>
                 Escolha uma sugestão para aplicar no campo de texto acima:
               </span>
@@ -137,13 +137,13 @@ export function AiRewritePanel({
                 return (
                   <div
                     key={`${momentId}-v-${idx}`}
-                    className={`flex flex-col justify-between gap-2 rounded-lg border p-2.5 text-xs ${
+                    className={`flex flex-col justify-between gap-2 rounded-lg border p-2.5 text-sm ${
                       isApplied
                         ? "border-emerald-400 bg-emerald-50/70"
-                        : "border-neutral-200 bg-white"
+                        : "border-line bg-white"
                     }`}
                   >
-                    <p className="whitespace-pre-line leading-relaxed text-neutral-800">
+                    <p className="whitespace-pre-line leading-relaxed text-ink">
                       {version}
                     </p>
                     <button
@@ -155,7 +155,7 @@ export function AiRewritePanel({
                           onApplyVersion(version);
                         });
                       }}
-                      className="inline-flex items-center justify-center gap-1 rounded-md border border-neutral-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-900 transition hover:bg-neutral-100 disabled:opacity-50"
+                      className="inline-flex items-center justify-center gap-1 rounded-md border border-line bg-white px-2.5 py-1 text-[11px] font-semibold text-ink transition hover:bg-cream disabled:opacity-50"
                     >
                       {isApplied ? (
                         <>

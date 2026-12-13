@@ -94,8 +94,8 @@ export function ThemePicker({
               onClick={() => handleThemeClick(themeId, isLocked)}
               className={`flex flex-col overflow-hidden rounded-xl border text-left transition ${
                 isSelected
-                  ? "border-neutral-900 bg-neutral-50 ring-2 ring-neutral-900"
-                  : "border-neutral-200 bg-white hover:border-neutral-400"
+                  ? "border-brand bg-cream ring-2 ring-brand"
+                  : "border-line bg-white hover:border-ink-soft"
               } ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
             >
               <div
@@ -130,20 +130,20 @@ export function ThemePicker({
                       style={{ backgroundColor: theme.cssVars["--accent"] }}
                       aria-hidden="true"
                     />
-                    <span className="text-sm font-semibold text-neutral-900">
+                    <span className="text-sm font-semibold text-ink">
                       {theme.name}
                     </span>
                   </div>
 
                   {isSelected ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-neutral-900 px-2 py-0.5 text-[11px] font-medium text-white">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-[11px] font-medium text-white">
                       <Check className="h-3 w-3" aria-hidden="true" />
                       Ativo
                     </span>
                   ) : null}
                 </div>
 
-                <p className="text-xs leading-relaxed text-neutral-600">
+                <p className="text-sm leading-relaxed text-ink-soft">
                   {theme.description}
                 </p>
 

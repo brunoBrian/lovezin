@@ -61,7 +61,7 @@ function DeleteStorySection({ storyId }: { storyId: string }) {
           <h2 className="text-sm font-semibold text-red-900">
             Apagar minha história (LGPD)
           </h2>
-          <p className="mt-0.5 text-xs text-red-800">
+          <p className="mt-0.5 text-sm text-red-800">
             Remove permanentemente todos os dados: textos, fotos, áudios,
             pagamentos e o link publicado. Esta ação não pode ser desfeita.
           </p>
@@ -72,13 +72,13 @@ function DeleteStorySection({ storyId }: { storyId: string }) {
         <button
           type="button"
           onClick={() => setConfirmOpen(true)}
-          className="mt-3 rounded-lg border border-red-300 bg-white px-3.5 py-2 text-xs font-medium text-red-700 hover:bg-red-50"
+          className="mt-3 rounded-lg border border-red-300 bg-white px-3.5 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
         >
           Quero apagar minha história
         </button>
       ) : (
         <div className="mt-3 flex flex-col gap-2">
-          <p className="text-xs font-semibold text-red-900">
+          <p className="text-sm font-semibold text-red-900">
             Tem certeza? Todos os dados serão apagados permanentemente.
           </p>
           <div className="flex items-center gap-2">
@@ -86,7 +86,7 @@ function DeleteStorySection({ storyId }: { storyId: string }) {
               type="button"
               disabled={deleting}
               onClick={handleDelete}
-              className="rounded-lg bg-red-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+              className="rounded-lg bg-red-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50"
             >
               {deleting ? "Apagando..." : "Confirmar exclusão"}
             </button>
@@ -94,13 +94,13 @@ function DeleteStorySection({ storyId }: { storyId: string }) {
               type="button"
               disabled={deleting}
               onClick={() => setConfirmOpen(false)}
-              className="rounded-lg border border-red-300 bg-white px-3.5 py-2 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+              className="rounded-lg border border-red-300 bg-white px-3.5 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
             >
               Cancelar
             </button>
           </div>
           {error ? (
-            <p role="alert" className="text-xs font-medium text-red-700">
+            <p role="alert" className="text-sm font-medium text-red-700">
               {error}
             </p>
           ) : null}
@@ -259,21 +259,21 @@ export function RevisaoStep({
               {checks.map((item) => (
                 <li
                   key={item.label}
-                  className="flex items-center gap-2 text-xs"
+                  className="flex items-center gap-2 text-sm"
                 >
                   {item.done ? (
                     <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
                   ) : (
                     <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full border border-amber-400 text-[10px] text-amber-600">!</span>
                   )}
-                  <span className={item.done ? "text-neutral-500 line-through" : "text-amber-900 font-medium"}>
+                  <span className={item.done ? "text-ink-soft line-through" : "text-amber-900 font-medium"}>
                     {item.label}
                   </span>
                   {!item.done ? (
                     <button
                       type="button"
                       onClick={() => goToStep(item.step, item.subStep)}
-                      className="ml-auto text-[11px] font-medium text-amber-800 underline underline-offset-2 hover:text-amber-700"
+                      className="ml-auto text-sm font-medium text-amber-800 underline underline-offset-2 hover:text-amber-700"
                     >
                       Completar
                       <span className="sr-only">: {item.label}</span>
@@ -295,7 +295,7 @@ export function RevisaoStep({
           {shortCode ? (
             <Link
               href={`/h/${shortCode}`}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-800 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
             >
               Ver página publicada
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -355,7 +355,7 @@ export function RevisaoStep({
         <div className="flex flex-col gap-4 px-3 pb-3 sm:px-4 sm:pb-4">
       <section
         aria-label="Entrega agendada"
-        className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6"
+        className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5 shadow-xs sm:p-6"
       >
         <div className="flex items-start gap-2.5">
           <CalendarClock
@@ -363,10 +363,10 @@ export function RevisaoStep({
             aria-hidden="true"
           />
           <div>
-            <h2 className="text-base font-semibold text-neutral-900">
+            <h2 className="font-[family-name:var(--font-display-classico)] text-xl font-semibold text-ink">
               Agendar abertura (opcional)
             </h2>
-            <p className="mt-0.5 text-xs text-neutral-600">
+            <p className="mt-0.5 text-sm text-ink-soft">
               Escolha uma data e hora futura para liberar a história.
               Até lá, quem abrir o link verá uma contagem regressiva — e
               enviaremos um lembrete por e-mail para você na hora da
@@ -379,7 +379,7 @@ export function RevisaoStep({
           <div className="flex flex-1 flex-col gap-1">
             <label
               htmlFor={openAtId}
-              className="text-xs font-medium text-neutral-700"
+              className="text-sm font-medium text-ink-soft"
             >
               Data e hora de abertura
             </label>
@@ -390,7 +390,7 @@ export function RevisaoStep({
               value={openAtInput}
               onChange={(e) => handleOpenAtChange(e.target.value)}
               aria-invalid={openAtError ? true : undefined}
-              className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
+              className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
             />
           </div>
           {openAtInput ? (
@@ -398,7 +398,7 @@ export function RevisaoStep({
               type="button"
               disabled={isFormDisabled}
               onClick={handleClearOpenAt}
-              className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
+              className="rounded-lg border border-line bg-white px-3 py-2 text-sm font-medium text-ink-soft hover:bg-cream disabled:opacity-50"
             >
               Remover agendamento
             </button>
@@ -406,7 +406,7 @@ export function RevisaoStep({
         </div>
 
         {openAtError ? (
-          <p role="alert" className="text-xs font-medium text-red-700">
+          <p role="alert" className="text-sm font-medium text-red-700">
             {openAtError}
           </p>
         ) : null}
@@ -414,7 +414,7 @@ export function RevisaoStep({
 
       <section
         aria-label="Proteção por PIN"
-        className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6"
+        className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5 shadow-xs sm:p-6"
       >
         <div className="flex items-start gap-2.5">
           <KeyRound
@@ -422,10 +422,10 @@ export function RevisaoStep({
             aria-hidden="true"
           />
           <div>
-            <h2 className="text-base font-semibold text-neutral-900">
+            <h2 className="font-[family-name:var(--font-display-classico)] text-xl font-semibold text-ink">
               Proteger com PIN (opcional)
             </h2>
-            <p className="mt-0.5 text-xs text-neutral-600">
+            <p className="mt-0.5 text-sm text-ink-soft">
               Defina um código numérico de 4 a 6 dígitos para abrir o
               presente. Apenas quem tiver o PIN poderá ver a história.
             </p>
@@ -451,7 +451,7 @@ export function RevisaoStep({
         ) : (
           <div className="flex flex-col gap-2">
             {hasSurprisePin ? (
-              <p className="text-xs font-medium text-emerald-700">
+              <p className="text-sm font-medium text-emerald-700">
                 Esta história está protegida por PIN. Digite um novo
                 código abaixo para alterar ou remova o PIN atual.
               </p>
@@ -460,7 +460,7 @@ export function RevisaoStep({
               <div className="flex flex-1 flex-col gap-1">
                 <label
                   htmlFor={surprisePinId}
-                  className="text-xs font-medium text-neutral-700"
+                  className="text-sm font-medium text-ink-soft"
                 >
                   PIN numérico (4 a 6 dígitos)
                 </label>
@@ -480,35 +480,35 @@ export function RevisaoStep({
                   }}
                   placeholder="Ex.: 1406"
                   aria-invalid={pinError ? true : undefined}
-                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/15 disabled:bg-neutral-100"
+                  className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
                 />
               </div>
-              <button
+              <Button variant="primary"
                 type="button"
                 disabled={isFormDisabled || !pinInput.trim()}
                 onClick={handleSavePin}
-                className="rounded-lg bg-neutral-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-50"
+
               >
                 Salvar PIN
-              </button>
+              </Button>
               {hasSurprisePin ? (
                 <button
                   type="button"
                   disabled={isFormDisabled}
                   onClick={handleClearPin}
-                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
+                  className="rounded-lg border border-line bg-white px-3 py-2 text-sm font-medium text-ink-soft hover:bg-cream disabled:opacity-50"
                 >
                   Remover PIN
                 </button>
               ) : null}
             </div>
             {pinError ? (
-              <p role="alert" className="text-xs font-medium text-red-700">
+              <p role="alert" className="text-sm font-medium text-red-700">
                 {pinError}
               </p>
             ) : null}
             {pinStatus ? (
-              <p role="status" className="text-xs font-medium text-emerald-700">
+              <p role="status" className="text-sm font-medium text-emerald-700">
                 {pinStatus}
               </p>
             ) : null}
@@ -552,7 +552,7 @@ export function RevisaoStep({
                 }
               });
             }}
-            className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-semibold text-neutral-800 hover:bg-neutral-100 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-cream disabled:opacity-50"
           >
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             {spellCheckStatus === "running"
@@ -562,9 +562,9 @@ export function RevisaoStep({
                 : "Corrigir ortografia"}
           </button>
           {spellCheckStatus === "done" ? (
-            <span className="text-xs text-emerald-700">Pronto!</span>
+            <span className="text-sm text-emerald-700">Pronto!</span>
           ) : spellCheckStatus === "error" ? (
-            <span className="text-xs text-red-700">Indisponível</span>
+            <span className="text-sm text-red-700">Indisponível</span>
           ) : null}
         </div>
       ) : null}
@@ -574,7 +574,7 @@ export function RevisaoStep({
         <button
           type="button"
           onClick={() => startTransition(() => setStep("aparencia"))}
-          className="hidden rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-100 lg:inline-flex"
+          className="hidden rounded-lg border border-line bg-white px-4 py-2 text-sm font-medium text-ink hover:bg-cream lg:inline-flex"
         >
           Voltar para Aparência
         </button>
@@ -586,7 +586,7 @@ export function RevisaoStep({
               setStep("para-quem");
             });
           }}
-          className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-100"
+          className="rounded-lg border border-line bg-white px-4 py-2 text-sm font-medium text-ink hover:bg-cream"
         >
           Editar todos os campos
         </button>
