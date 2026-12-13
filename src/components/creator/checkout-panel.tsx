@@ -412,9 +412,11 @@ export function CheckoutPanel({
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => applyPlan(planWarning.suggested)}>
-                Usar plano {PLANS[planWarning.suggested].name}
-              </Button>
+              {planWarning.suggested !== planWarning.chosen ? (
+                <Button onClick={() => applyPlan(planWarning.suggested)}>
+                  Usar plano {PLANS[planWarning.suggested].name}
+                </Button>
+              ) : null}
               <Button
                 variant="secondary"
                 onClick={() =>
