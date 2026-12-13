@@ -10,6 +10,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import * as THREE from "three";
+import { monogramToSvgPath } from "@/brand/monogram";
 import type { ThemeId } from "@/themes";
 import {
   applyEnvelopeAnimationState,
@@ -119,8 +120,11 @@ function EnvelopeSvgFallback({
           strokeWidth="2.5"
         />
         <path
-          d="M160 124 C159 122 151 117 151 112 C151 108 156 107 160 111 C164 107 169 108 169 112 C169 117 161 122 160 124 Z"
+          data-testid="envelope-seal-monogram"
+          d={monogramToSvgPath()}
+          fillRule="evenodd"
           fill={palette.waxHighlight}
+          transform="translate(146.25 102.25) scale(0.275)"
         />
       </g>
     </svg>

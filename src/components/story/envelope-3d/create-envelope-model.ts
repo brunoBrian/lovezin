@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { monogramToShape } from "@/brand/monogram-shape";
 import type { ThemeId } from "@/themes";
 
 export interface EnvelopePalette {
@@ -292,47 +293,6 @@ function createWaxMedallionShape(baseRadius: number, seed: number): THREE.Shape 
   }
   shape.closePath();
   return shape;
-}
-
-/**
- * Minimalist embossed heart shape centered on the wax seal medallion.
- */
-function createHeartShape(scale: number): THREE.Shape {
-  const s = new THREE.Shape();
-  s.moveTo(0, -0.58 * scale);
-  s.bezierCurveTo(
-    0.06 * scale,
-    -0.52 * scale,
-    0.72 * scale,
-    -0.1 * scale,
-    0.68 * scale,
-    0.34 * scale
-  );
-  s.bezierCurveTo(
-    0.66 * scale,
-    0.68 * scale,
-    0.22 * scale,
-    0.74 * scale,
-    0,
-    0.38 * scale
-  );
-  s.bezierCurveTo(
-    -0.22 * scale,
-    0.74 * scale,
-    -0.66 * scale,
-    0.68 * scale,
-    -0.68 * scale,
-    0.34 * scale
-  );
-  s.bezierCurveTo(
-    -0.72 * scale,
-    -0.1 * scale,
-    -0.06 * scale,
-    -0.52 * scale,
-    0,
-    -0.58 * scale
-  );
-  return s;
 }
 
 function createCottonPaperBumpTexture(seed: number): THREE.CanvasTexture | null {
@@ -704,7 +664,7 @@ export function createEnvelopeModel(
   topFlapMesh.receiveShadow = true;
   topFlap.add(topFlapMesh);
 
-  // 7. Glossy wax seal medallion + raised collar + embossed heart (centered over flap apex)
+  // 7. Glossy wax seal medallion + raised collar + embossed monogram (centered over flap apex)
   const waxSeal = new THREE.Group();
   waxSeal.name = "wax_seal_pivot";
   waxSeal.position.set(0, -0.1, 0.064);
@@ -733,9 +693,9 @@ export function createEnvelopeModel(
   waxRingMesh.castShadow = true;
   waxSeal.add(waxRingMesh);
 
-  // Embossed minimalist heart in center of wax seal
-  const heartGeo = trackGeo(
-    new THREE.ExtrudeGeometry(createHeartShape(0.16), {
+  // Embossed brand monogram "R" in center of wax seal
+  const monogramGeo = trackGeo(
+    new THREE.ExtrudeGeometry(monogramToShape(0.16), {
       depth: 0.02,
       bevelEnabled: true,
       bevelThickness: 0.008,
@@ -743,11 +703,11 @@ export function createEnvelopeModel(
       bevelSegments: 3,
     })
   );
-  const heartMesh = new THREE.Mesh(heartGeo, waxHighlightMat);
-  heartMesh.name = "wax_seal_embossed_heart";
-  heartMesh.position.set(0, -0.01, 0.044);
-  heartMesh.castShadow = true;
-  waxSeal.add(heartMesh);
+  const monogramMesh = new THREE.Mesh(monogramGeo, waxHighlightMat);
+  monogramMesh.name = "wax_seal_embossed_monogram";
+  monogramMesh.position.set(0, -0.01, 0.044);
+  monogramMesh.castShadow = true;
+  waxSeal.add(monogramMesh);
 
   // 8. Sockets (img2threejs action-ready anchor points)
   const sealBreakSocket = new THREE.Object3D();

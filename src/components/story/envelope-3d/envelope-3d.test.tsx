@@ -41,6 +41,13 @@ describe("createEnvelopeModel (img2threejs procedural factory)", () => {
     expect(() => model.dispose()).not.toThrow();
   });
 
+  it("selo 3D traz o monograma R, não o coração", () => {
+    const model = createEnvelopeModel({ themeId: "classico", enableCanvasTextures: false });
+    expect(model.pivots.waxSeal.getObjectByName("wax_seal_embossed_monogram")).toBeDefined();
+    expect(model.pivots.waxSeal.getObjectByName("wax_seal_embossed_heart")).toBeUndefined();
+    model.dispose();
+  });
+
   it("provides a valid color palette for all 11 Recordarme themes", () => {
     for (const themeId of THEME_IDS) {
       const palette = getEnvelopePalette(themeId);
@@ -130,12 +137,12 @@ describe("Envelope3DCanvas", () => {
       <Envelope3DCanvas
         themeId="classico"
         onEnvelopeClick={onEnvelopeClick}
-        ariaLabel="Abrir carta para Ana & Lucas"
+        ariaLabel="Romper o lacre da carta para Ana & Lucas"
       />
     );
 
     const envelopeBtn = screen.getByRole("button", {
-      name: /Abrir carta para Ana & Lucas/i,
+      name: /Romper o lacre da carta para Ana & Lucas/i,
     });
     expect(envelopeBtn).toBeInTheDocument();
 
@@ -145,6 +152,14 @@ describe("Envelope3DCanvas", () => {
     envelopeBtn.focus();
     await user.keyboard("{Enter}");
     expect(onEnvelopeClick).toHaveBeenCalledTimes(2);
+  });
+
+  it("envelope vetorial mostra o R na cor de realce do tema", () => {
+    render(<Envelope3DCanvas themeId="galaxia" />);
+    expect(screen.getByTestId("envelope-seal-monogram")).toHaveAttribute(
+      "fill",
+      "#C084FC"
+    );
   });
 
   it("fires onOpenComplete when isOpening transitions to true", () => {
