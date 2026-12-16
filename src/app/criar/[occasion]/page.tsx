@@ -124,6 +124,7 @@ export default async function CreateStoryPage({
         hasSurprisePin: Boolean(existing.surprisePinHash),
         musicUrl: existing.musicUrl,
         creatorEmail: existing.creatorEmail,
+        marketingConsent: existing.marketingConsent,
         discountPercent: existing.discountPercent ?? null,
         discountExpiresAt: existing.discountExpiresAt
           ? existing.discountExpiresAt.toISOString()
@@ -194,6 +195,7 @@ export default async function CreateStoryPage({
   return (
     <main className="min-h-screen bg-cream">
       <StoryCreatorShell
+        key={initialStory?.id ?? occasion.id}
         mode="create"
         occasion={occasion}
         initialStory={initialStory}

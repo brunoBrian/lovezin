@@ -114,6 +114,7 @@ export interface CreatorStoryData {
   hasSurprisePin?: boolean;
   musicUrl: string | null;
   creatorEmail: string | null;
+  marketingConsent?: boolean;
   discountPercent?: number | null;
   discountExpiresAt?: string | null;
   moments: CreatorMoment[];
@@ -129,6 +130,7 @@ export interface StoryCreatorShellProps {
   initialStory: CreatorStoryData | null;
   promoCode?: string | null;
   initialPlanId?: PlanId | null;
+  defaultShowAllFields?: boolean;
 }
 
 const INITIAL_MAGIC_STATE: MagicLinkFormState = { status: "idle", message: "" };
@@ -228,7 +230,10 @@ function buildInterviewAnswersFromStoryFields(
           .join(" e ");
         break;
       case "counterStartAt":
-        result[question.id] = formatIsoDateToDisplay(fields.counterStartAt);
+        result[question.id] =
+          question.inputType === "date"
+            ? fields.counterStartAt
+            : formatIsoDateToDisplay(fields.counterStartAt);
         break;
       case "intro":
         result[question.id] = fields.intro;
@@ -255,12 +260,14 @@ export function StoryCreatorShell({
   initialStory,
   promoCode,
   initialPlanId: initialPlanIdProp,
+  defaultShowAllFields,
 }: StoryCreatorShellProps) {
   const resumeEmailId = useId();
   const creatorNameId = useId();
   const counterDateId = useId();
   const dedicationId = useId();
   const introId = useId();
+  const epilogueId = useId();
   const musicUrlId = useId();
   const arcToneId = useId();
   const openAtId = useId();
@@ -343,12 +350,15 @@ export function StoryCreatorShell({
     handledPlansScrollRef.current = plansScrollRequest;
     anchor.scrollIntoView?.({ behavior: "smooth", block: "start" });
   }, [step, plansScrollRequest]);
-  const [showAllFields, setShowAllFields] = useState<boolean>(mode === "edit");
+  const [showAllFields, setShowAllFields] = useState<boolean>(
+    defaultShowAllFields ?? mode === "edit"
+  );
   const [magicDraftOpen, setMagicDraftOpen] = useState<boolean>(false);
   const [giftPreviewOpen, setGiftPreviewOpen] = useState<boolean>(false);
   const [mobilePreviewOpen, setMobilePreviewOpen] = useState<boolean>(false);
-  const [checkoutTargetPlan, setCheckoutTargetPlan] =
-    useState<PlanId>(initialPlanIdProp ?? "completo");
+  const [checkoutTargetPlan, setCheckoutTargetPlan] = useState<PlanId>(
+    initialPlanIdProp ?? initialStory?.planId ?? "completo"
+  );
   const [showResumeForm, setShowResumeForm] = useState(false);
   const [spellCheckStatus, setSpellCheckStatus] = useState<
     "idle" | "running" | "done" | "error"
@@ -377,7 +387,9 @@ export function StoryCreatorShell({
   const [creatorEmail, setCreatorEmail] = useState(
     initialStory?.creatorEmail ?? ""
   );
-  const [marketingConsent, setMarketingConsent] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(
+    Boolean(initialStory?.marketingConsent)
+  );
   const [counterStartAt, setCounterStartAt] = useState(
     toDateInputValue(initialStory?.counterStartAt ?? null)
   );
@@ -1247,6 +1259,9 @@ export function StoryCreatorShell({
               introId={introId}
               intro={intro}
               setIntro={setIntro}
+              epilogueId={epilogueId}
+              epilogue={epilogue}
+              setEpilogue={setEpilogue}
             />
             </div>
           ) : null}

@@ -164,6 +164,7 @@ export default async function EditStoryPage({
     hasSurprisePin: Boolean(story.surprisePinHash),
     musicUrl: story.musicUrl,
     creatorEmail: story.creatorEmail,
+    marketingConsent: story.marketingConsent,
     discountPercent: story.discountPercent ?? null,
     discountExpiresAt: story.discountExpiresAt
       ? story.discountExpiresAt.toISOString()
@@ -229,9 +230,11 @@ export default async function EditStoryPage({
   return (
     <main className="min-h-screen bg-cream">
       <StoryCreatorShell
+        key={initialStory.id}
         mode={story.status === "PAID" ? "edit" : "create"}
         occasion={occasion}
         initialStory={initialStory}
+        defaultShowAllFields
       />
     </main>
   );

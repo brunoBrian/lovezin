@@ -49,6 +49,9 @@ export interface ParaQuemStepProps {
   introId: string;
   intro: string;
   setIntro: Dispatch<SetStateAction<string>>;
+  epilogueId: string;
+  epilogue: string;
+  setEpilogue: Dispatch<SetStateAction<string>>;
 }
 
 export const CONTINUE_TO_MOMENTOS_LABEL = "Continuar para Momentos";
@@ -112,6 +115,9 @@ export function ParaQuemStep({
   introId,
   intro,
   setIntro,
+  epilogueId,
+  epilogue,
+  setEpilogue,
 }: ParaQuemStepProps) {
   const leadEmailId = useId();
   const leadConsentId = useId();
@@ -407,6 +413,25 @@ export function ParaQuemStep({
             onChange={(e) => setIntro(e.target.value)}
             onBlur={() =>
               persistPatch({ intro: intro.trim() || null })
+            }
+            className="rounded-lg border border-line px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor={epilogueId}
+            className="text-sm font-medium text-ink-soft"
+          >
+            Encerramento / Carta final (opcional)
+          </label>
+          <textarea
+            id={epilogueId}
+            rows={3}
+            disabled={isFormDisabled}
+            value={epilogue}
+            onChange={(e) => setEpilogue(e.target.value)}
+            onBlur={() =>
+              persistPatch({ epilogue: epilogue.trim() || null })
             }
             className="rounded-lg border border-line px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
           />
