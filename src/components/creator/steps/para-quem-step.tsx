@@ -1,6 +1,13 @@
 "use client";
 
-import { startTransition, type Dispatch, type SetStateAction } from "react";
+import { CheckCircle2, Mail } from "lucide-react";
+import {
+  startTransition,
+  useId,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import type { UpdateStoryPatch } from "@/actions/story";
 import type { OccasionConfig } from "@/occasions";
 import type { CreatorStepId } from "../creator-steps";
@@ -28,6 +35,10 @@ export interface ParaQuemStepProps {
   creatorNameId: string;
   creatorName: string;
   setCreatorName: Dispatch<SetStateAction<string>>;
+  creatorEmail: string;
+  setCreatorEmail: Dispatch<SetStateAction<string>>;
+  marketingConsent: boolean;
+  setMarketingConsent: Dispatch<SetStateAction<boolean>>;
   persistPatch: (patch: UpdateStoryPatch) => void;
   counterDateId: string;
   setCounterStartAt: Dispatch<SetStateAction<string>>;
@@ -87,6 +98,10 @@ export function ParaQuemStep({
   creatorNameId,
   creatorName,
   setCreatorName,
+  creatorEmail,
+  setCreatorEmail,
+  marketingConsent,
+  setMarketingConsent,
   persistPatch,
   counterDateId,
   setCounterStartAt,
@@ -98,8 +113,120 @@ export function ParaQuemStep({
   intro,
   setIntro,
 }: ParaQuemStepProps) {
+  const leadEmailId = useId();
+  const leadConsentId = useId();
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [emailSaved, setEmailSaved] = useState(
+    () => Boolean(creatorEmail.trim())
+  );
+
+  function commitLeadEmail() {
+    const trimmed = creatorEmail.trim().toLowerCase();
+    if (!trimmed) {
+      setEmailError(null);
+      setEmailSaved(false);
+      return;
+    }
+    const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+    if (!valid) {
+      setEmailError("Informe um e-mail válido.");
+      setEmailSaved(false);
+      return;
+    }
+    setEmailError(null);
+    setEmailSaved(true);
+    persistPatch({ creatorEmail: trimmed });
+  }
+
+  const leadCaptureCard =
+    mode === "create" ? (
+      <section
+        aria-label="Seu e-mail para salvar o rascunho"
+        className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4 shadow-xs sm:p-5"
+      >
+        <div className="flex items-start gap-2.5">
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cream text-brand">
+            <Mail className="h-4 w-4" aria-hidden="true" />
+          </div>
+          <div className="flex-1">
+            <label
+              htmlFor={leadEmailId}
+              className="block text-sm font-semibold text-ink"
+            >
+              Seu e-mail para salvar seu progresso
+            </label>
+            <p className="mt-0.5 text-xs text-ink-soft">
+              Guardamos sua história automaticamente e enviamos o QR Code por
+              aqui quando ficar pronta.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <input
+            id={leadEmailId}
+            type="email"
+            autoComplete="email"
+            disabled={isFormDisabled}
+            value={creatorEmail}
+            onChange={(e) => {
+              setCreatorEmail(e.target.value);
+              setEmailError(null);
+              if (emailSaved) setEmailSaved(false);
+            }}
+            onBlur={commitLeadEmail}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                commitLeadEmail();
+              }
+            }}
+            placeholder="voce@exemplo.com"
+            aria-invalid={emailError ? true : undefined}
+            className="flex-1 rounded-xl border border-line bg-cream/40 px-3.5 py-2 text-sm text-ink outline-none transition focus:border-brand focus:bg-white focus-visible:ring-2 focus-visible:ring-brand/20 disabled:bg-cream"
+          />
+          {emailSaved && creatorEmail.trim() ? (
+            <span
+              role="status"
+              className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Salvo
+            </span>
+          ) : null}
+        </div>
+
+        {emailError ? (
+          <p role="alert" className="text-xs font-medium text-red-700">
+            {emailError}
+          </p>
+        ) : null}
+
+        <label
+          htmlFor={leadConsentId}
+          className="inline-flex cursor-pointer items-center gap-2 text-xs text-ink-soft"
+        >
+          <input
+            id={leadConsentId}
+            type="checkbox"
+            disabled={isFormDisabled}
+            checked={marketingConsent}
+            onChange={(e) => {
+              const checked = e.target.checked;
+              setMarketingConsent(checked);
+              persistPatch({ marketingConsent: checked });
+            }}
+            className="h-3.5 w-3.5 rounded accent-brand"
+          />
+          <span>Quero receber lembretes e ofertas exclusivas do Recordarme</span>
+        </label>
+      </section>
+    ) : null;
+
   return (
-    !showAllFields ? (
+    <div className="flex flex-col gap-4">
+      {leadCaptureCard}
+      {!showAllFields ? (
       <ConversationalInterview
         questions={occasion.interview}
         answers={interviewAnswers}
@@ -304,6 +431,7 @@ export function ParaQuemStep({
           </Button>
         </div>
       </section>
-    )
+      )}
+    </div>
   );
 }

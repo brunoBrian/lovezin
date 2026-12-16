@@ -374,6 +374,10 @@ export function StoryCreatorShell({
   const [creatorName, setCreatorName] = useState(
     initialStory?.creatorName ?? ""
   );
+  const [creatorEmail, setCreatorEmail] = useState(
+    initialStory?.creatorEmail ?? ""
+  );
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [counterStartAt, setCounterStartAt] = useState(
     toDateInputValue(initialStory?.counterStartAt ?? null)
   );
@@ -1229,6 +1233,10 @@ export function StoryCreatorShell({
               creatorNameId={creatorNameId}
               creatorName={creatorName}
               setCreatorName={setCreatorName}
+              creatorEmail={creatorEmail}
+              setCreatorEmail={setCreatorEmail}
+              marketingConsent={marketingConsent}
+              setMarketingConsent={setMarketingConsent}
               persistPatch={persistPatch}
               counterDateId={counterDateId}
               setCounterStartAt={setCounterStartAt}
@@ -1357,6 +1365,7 @@ export function StoryCreatorShell({
               pinStatus={pinStatus}
               paidPlanId={paidPlanId}
               shortCode={shortCode}
+              creatorEmail={creatorEmail}
               initialStory={initialStory}
               checkoutTargetPlan={checkoutTargetPlan}
               promoCode={promoCode}

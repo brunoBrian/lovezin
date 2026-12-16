@@ -143,6 +143,7 @@ export interface RevisaoStepProps {
   pinStatus: string | null;
   paidPlanId: PlanId | null;
   shortCode: string;
+  creatorEmail?: string;
   initialStory: CreatorStoryData | null;
   checkoutTargetPlan: PlanId;
   promoCode: string | null | undefined;
@@ -191,6 +192,7 @@ export function RevisaoStep({
   pinStatus,
   paidPlanId,
   shortCode,
+  creatorEmail,
   initialStory,
   checkoutTargetPlan,
   promoCode,
@@ -324,7 +326,7 @@ export function RevisaoStep({
             <CheckoutPanel
               storyId={storyId}
               shortCode={shortCode}
-              initialEmail={initialStory?.creatorEmail ?? ""}
+              initialEmail={creatorEmail || initialStory?.creatorEmail || ""}
               initialPlanId={checkoutTargetPlan}
               currentPaidPlanId={mode === "edit" ? paidPlanId : null}
               promoCode={promoCode}

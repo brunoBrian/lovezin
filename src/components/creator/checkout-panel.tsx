@@ -95,6 +95,12 @@ export function CheckoutPanel({
     });
   }, [defaultPlan]);
   const [email, setEmail] = useState(initialEmail ?? "");
+
+  useEffect(() => {
+    if (initialEmail && !email) {
+      startTransition(() => setEmail(initialEmail));
+    }
+  }, [initialEmail, email]);
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const [paymentApproved, setPaymentApproved] = useState(false);
