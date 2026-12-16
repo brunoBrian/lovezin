@@ -5,6 +5,7 @@ import { revalidateTag } from "next/cache";
 import { trackServerFunnelEvent } from "@/lib/analytics/events";
 import { sendMetaConversionPurchase } from "@/lib/analytics/meta-capi";
 import { prisma } from "@/lib/db";
+import { AdminPaymentEmail } from "@/lib/email/admin-payment-email";
 import { DeliveryEmail } from "@/lib/email/delivery-email";
 import { sendEmail } from "@/lib/email/resend";
 import { issueMagicToken } from "@/lib/magic-token";
@@ -303,6 +304,7 @@ export async function confirmApprovedPayment(
         select: {
           id: true,
           shortCode: true,
+          occasionId: true,
           status: true,
           planId: true,
           paidAt: true,
@@ -398,13 +400,43 @@ export async function confirmApprovedPayment(
 
   revalidateTag(`story:${payment.story.shortCode}`, { expire: 0 });
 
-  if (!payment.story.creatorEmail) {
-    return { found: true, status: "APPROVED", emailSent: false };
-  }
-
   const appUrl = resolveAppUrl();
   const domain = resolveDomain(appUrl);
   const plan = getPlan(effectivePlanId);
+  const isUpgrade = payment.kind === "UPGRADE";
+  const storyLabel =
+    payment.story.recipientNames.length > 0
+      ? payment.story.recipientNames.join(" & ")
+      : undefined;
+
+  // Notify admin on approved payment (best-effort, never blocks customer delivery)
+  const adminNotifyEmail = process.env.ADMIN_NOTIFICATION_EMAIL?.trim();
+  if (adminNotifyEmail) {
+    try {
+      const formattedValue = `R$ ${(payment.amountCents / 100).toFixed(2).replace(".", ",")}`;
+      await sendEmail({
+        to: adminNotifyEmail,
+        subject: `[Recordarme] ${isUpgrade ? "Upgrade" : "Nova venda"}! ${formattedValue} — ${plan.name} (${payment.story.shortCode})`,
+        react: AdminPaymentEmail({
+          shortCode: payment.story.shortCode,
+          planName: plan.name,
+          amountCents: payment.amountCents,
+          isUpgrade,
+          occasionId: payment.story.occasionId,
+          recipientLabel: storyLabel,
+          creatorEmail: payment.story.creatorEmail,
+          storyUrl: `${appUrl}/h/${payment.story.shortCode}`,
+          adminUrl: `${appUrl}/admin`,
+        }),
+      });
+    } catch (notifyErr) {
+      console.error("Failed to send admin payment notification email:", notifyErr);
+    }
+  }
+
+  if (!payment.story.creatorEmail) {
+    return { found: true, status: "APPROVED", emailSent: false };
+  }
 
   try {
     const { rawToken } = await issueMagicToken({
@@ -416,12 +448,6 @@ export async function confirmApprovedPayment(
 
     const editUrl = `${appUrl}/editar?token=${rawToken}&purpose=EDIT`;
     const qrAssets = await generateQrAssets(payment.story.shortCode, domain);
-    const storyLabel =
-      payment.story.recipientNames.length > 0
-        ? payment.story.recipientNames.join(" & ")
-        : undefined;
-
-    const isUpgrade = payment.kind === "UPGRADE";
 
     await sendEmail({
       to: payment.story.creatorEmail,
