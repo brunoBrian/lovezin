@@ -164,6 +164,10 @@ export default async function EditStoryPage({
     hasSurprisePin: Boolean(story.surprisePinHash),
     musicUrl: story.musicUrl,
     creatorEmail: story.creatorEmail,
+    discountPercent: story.discountPercent ?? null,
+    discountExpiresAt: story.discountExpiresAt
+      ? story.discountExpiresAt.toISOString()
+      : null,
     moments: await Promise.all(
       story.moments.map(async (m) => {
         const photo = m.media.find((item) => item.kind === "PHOTO");

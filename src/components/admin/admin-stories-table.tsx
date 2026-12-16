@@ -1,17 +1,36 @@
 "use client";
 
+import * as Dialog from "@radix-ui/react-dialog";
 import {
   ArrowDownUp,
+  BellRing,
   CheckCircle2,
-  ExternalLink,
-  Mail,
-  Pencil,
-  QrCode,
+  Percent,
   Search,
+  Trash2,
+  X,
 } from "lucide-react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { startTransition, useMemo, useState } from "react";
-import { adminResendStoryEmailAction } from "@/actions/admin";
+import {
+  adminClearPinAction,
+  adminDeleteStoryAction,
+  adminGetShareableLinkAction,
+  adminGrantManualPaidAction,
+  adminResendStoryEmailAction,
+  adminSendDiscountOfferAction,
+  adminSendPaymentReminderAction,
+} from "@/actions/admin";
+import type { PlanId } from "@/lib/plans";
+
+export interface AdminPaymentSummary {
+  id: string;
+  kind: "PURCHASE" | "UPGRADE";
+  planId: string;
+  amountCents: number;
+  status: "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED";
+  createdAtIso: string;
+}
 
 export interface AdminStoryRow {
   id: string;
@@ -30,15 +49,23 @@ export interface AdminStoryRow {
   createdAtIso: string;
   paidAtIso: string | null;
   firstOpenedAtIso: string | null;
+  openAtIso: string | null;
+  hasPin: boolean;
+  discountPercent: number | null;
+  discountExpiresAtIso: string | null;
+  reminderSentAtIso: string | null;
+  payments: AdminPaymentSummary[];
 }
 
 type StatusFilter = "ALL" | "PAID" | "AWAITING_PAYMENT" | "DRAFT";
 type SortOrder = "newest" | "oldest";
 
-type ResendFeedback = {
-  state: "sending" | "sent" | "error";
-  message?: string;
+type RowFeedback = {
+  state: "loading" | "ok" | "error";
+  message: string;
 };
+
+const DISCOUNT_PRESETS = [10, 15, 20, 30, 50] as const;
 
 const STATUS_LABELS: Record<AdminStoryRow["status"], string> = {
   PAID: "Paga",
@@ -66,17 +93,42 @@ function formatDateTimeBr(iso: string | null): string {
   }).format(date);
 }
 
+function formatCents(cents: number): string {
+  return `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
+}
+
 export function AdminStoriesTable({ stories }: { stories: AdminStoryRow[] }) {
+  const router = useRouter();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
   const [query, setQuery] = useState("");
-  const [resendStatus, setResendStatus] = useState<
-    Record<string, ResendFeedback>
+
+  const [discountInputs, setDiscountInputs] = useState<Record<string, number>>(
+    {}
+  );
+  const [rowFeedback, setRowFeedback] = useState<Record<string, RowFeedback>>(
+    {}
+  );
+  const [localDiscounts, setLocalDiscounts] = useState<
+    Record<string, { percent: number; expiresAtIso: string }>
   >({});
+  const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set());
+
+  // Modals
+  const [detailsStory, setDetailsStory] = useState<AdminStoryRow | null>(null);
+  const [grantStory, setGrantStory] = useState<AdminStoryRow | null>(null);
+  const [grantPlanId, setGrantPlanId] = useState<PlanId>("completo");
+  const [deleteStory, setDeleteStory] = useState<AdminStoryRow | null>(null);
+  const [modalBusy, setModalBusy] = useState(false);
+
+  const visibleBase = useMemo(
+    () => stories.filter((s) => !deletedIds.has(s.id)),
+    [stories, deletedIds]
+  );
 
   const filteredStories = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const filtered = stories.filter((story) => {
+    const filtered = visibleBase.filter((story) => {
       if (statusFilter !== "ALL" && story.status !== statusFilter) {
         return false;
       }
@@ -100,26 +152,160 @@ export function AdminStoriesTable({ stories }: { stories: AdminStoryRow[] }) {
       const timeB = new Date(b.createdAtIso).getTime();
       return sortOrder === "newest" ? timeB - timeA : timeA - timeB;
     });
-  }, [stories, statusFilter, sortOrder, query]);
+  }, [visibleBase, statusFilter, sortOrder, query]);
 
-  async function handleResendEmail(storyId: string) {
+  function setFeedback(storyId: string, fb: RowFeedback) {
     startTransition(() => {
-      setResendStatus((prev) => ({
-        ...prev,
-        [storyId]: { state: "sending" },
-      }));
+      setRowFeedback((prev) => ({ ...prev, [storyId]: fb }));
     });
+  }
 
-    const result = await adminResendStoryEmailAction(storyId);
-
-    startTransition(() => {
-      setResendStatus((prev) => ({
-        ...prev,
-        [storyId]: result.ok
-          ? { state: "sent", message: result.message }
-          : { state: "error", message: result.message },
-      }));
+  async function handleSendDiscountOffer(storyId: string) {
+    const percent = discountInputs[storyId] ?? 20;
+    setFeedback(storyId, { state: "loading", message: "Enviando oferta..." });
+    const result = await adminSendDiscountOfferAction(storyId, percent, 48);
+    setFeedback(storyId, {
+      state: result.ok ? "ok" : "error",
+      message: result.message,
     });
+    if (result.ok && result.discountPercent && result.discountExpiresAtIso) {
+      startTransition(() => {
+        setLocalDiscounts((prev) => ({
+          ...prev,
+          [storyId]: {
+            percent: result.discountPercent!,
+            expiresAtIso: result.discountExpiresAtIso!,
+          },
+        }));
+      });
+    }
+  }
+
+  async function handleSendPaymentReminder(storyId: string) {
+    setFeedback(storyId, { state: "loading", message: "Enviando lembrete..." });
+    const result = await adminSendPaymentReminderAction(storyId);
+    setFeedback(storyId, {
+      state: result.ok ? "ok" : "error",
+      message: result.message,
+    });
+  }
+
+  async function handleRowActionSelect(story: AdminStoryRow, action: string) {
+    if (!action) return;
+
+    switch (action) {
+      case "view": {
+        const url =
+          story.status === "PAID"
+            ? `/h/${story.shortCode}`
+            : `/admin/open/${story.id}`;
+        window.open(url, "_blank", "noopener,noreferrer");
+        break;
+      }
+      case "qr": {
+        window.open(`/q/${story.shortCode}`, "_blank", "noopener,noreferrer");
+        break;
+      }
+      case "copy-link": {
+        setFeedback(story.id, { state: "loading", message: "Gerando link..." });
+        const result = await adminGetShareableLinkAction(story.id);
+        if (result.ok && result.url) {
+          try {
+            await navigator.clipboard.writeText(result.url);
+            setFeedback(story.id, { state: "ok", message: result.message });
+          } catch {
+            setFeedback(story.id, {
+              state: "ok",
+              message: `Link: ${result.url}`,
+            });
+          }
+        } else {
+          setFeedback(story.id, { state: "error", message: result.message });
+        }
+        break;
+      }
+      case "resend-story": {
+        setFeedback(story.id, {
+          state: "loading",
+          message: "Reenviando e-mail...",
+        });
+        const result = await adminResendStoryEmailAction(story.id);
+        setFeedback(story.id, {
+          state: result.ok ? "ok" : "error",
+          message: result.message,
+        });
+        break;
+      }
+      case "clear-pin": {
+        setFeedback(story.id, {
+          state: "loading",
+          message: "Removendo PIN...",
+        });
+        const result = await adminClearPinAction(story.id);
+        setFeedback(story.id, {
+          state: result.ok ? "ok" : "error",
+          message: result.message,
+        });
+        if (result.ok) {
+          startTransition(() => router.refresh());
+        }
+        break;
+      }
+      case "details": {
+        startTransition(() => setDetailsStory(story));
+        break;
+      }
+      case "grant-paid": {
+        startTransition(() => {
+          setGrantPlanId(
+            story.planId === "essencial" ||
+              story.planId === "completo" ||
+              story.planId === "inesquecivel"
+              ? story.planId
+              : "completo"
+          );
+          setGrantStory(story);
+        });
+        break;
+      }
+      case "delete": {
+        startTransition(() => setDeleteStory(story));
+        break;
+      }
+    }
+  }
+
+  async function confirmGrantManualPaid() {
+    if (!grantStory) return;
+    setModalBusy(true);
+    const targetId = grantStory.id;
+    const result = await adminGrantManualPaidAction(targetId, grantPlanId);
+    setModalBusy(false);
+    startTransition(() => setGrantStory(null));
+    setFeedback(targetId, {
+      state: result.ok ? "ok" : "error",
+      message: result.message,
+    });
+    if (result.ok) {
+      startTransition(() => router.refresh());
+    }
+  }
+
+  async function confirmDeleteStory() {
+    if (!deleteStory) return;
+    setModalBusy(true);
+    const targetId = deleteStory.id;
+    const result = await adminDeleteStoryAction(targetId);
+    setModalBusy(false);
+    startTransition(() => setDeleteStory(null));
+    if (result.ok) {
+      startTransition(() => {
+        setDeletedIds((prev) => new Set(prev).add(targetId));
+        router.refresh();
+      });
+    } else {
+      setFeedback(targetId, { state: "error", message: result.message });
+    }
   }
 
   return (
@@ -167,7 +353,9 @@ export function AdminStoriesTable({ stories }: { stories: AdminStoryRow[] }) {
             type="button"
             onClick={() =>
               startTransition(() =>
-                setSortOrder((prev) => (prev === "newest" ? "oldest" : "newest"))
+                setSortOrder((prev) =>
+                  prev === "newest" ? "oldest" : "newest"
+                )
               )
             }
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5D9C8] bg-[#FAF6F0] px-3 py-2 text-xs font-medium text-[#5C4D42] transition hover:border-[#8B2635]/40 hover:text-[#231B15]"
@@ -195,7 +383,7 @@ export function AdminStoriesTable({ stories }: { stories: AdminStoryRow[] }) {
 
       <p className="text-xs text-[#5C4D42]">
         Exibindo <strong>{filteredStories.length}</strong> de{" "}
-        <strong>{stories.length}</strong> histórias (ordenadas por data de
+        <strong>{visibleBase.length}</strong> histórias (ordenadas por data de
         criação).
       </p>
 
@@ -205,13 +393,13 @@ export function AdminStoriesTable({ stories }: { stories: AdminStoryRow[] }) {
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] border-collapse text-left text-xs">
+          <table className="w-full min-w-[980px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-[#E5D9C8] text-[11px] font-semibold uppercase tracking-wider text-[#5C4D42]">
                 <th className="py-2.5 pr-4">Código</th>
                 <th className="py-2.5 pr-4">Status / Plano</th>
                 <th className="py-2.5 pr-4">Para quem / Criador</th>
-                <th className="py-2.5 pr-4">E-mail cadastrado</th>
+                <th className="py-2.5 pr-4">E-mail & Recuperação</th>
                 <th className="py-2.5 pr-4">Ocasião / Tema</th>
                 <th className="py-2.5 pr-4">Datas</th>
                 <th className="py-2.5 text-right">Ações</th>
@@ -219,8 +407,16 @@ export function AdminStoriesTable({ stories }: { stories: AdminStoryRow[] }) {
             </thead>
             <tbody className="divide-y divide-[#F0E8DC]">
               {filteredStories.map((story) => {
-                const feedback = resendStatus[story.id];
-                const isSending = feedback?.state === "sending";
+                const fb = rowFeedback[story.id];
+                const isBusy = fb?.state === "loading";
+                const selectedPct =
+                  discountInputs[story.id] ?? story.discountPercent ?? 20;
+                const activeDiscountPct =
+                  localDiscounts[story.id]?.percent ?? story.discountPercent;
+                const activeDiscountExp =
+                  localDiscounts[story.id]?.expiresAtIso ??
+                  story.discountExpiresAtIso;
+
                 return (
                   <tr key={story.id} className="hover:bg-[#FAF6F0]/50">
                     <td className="py-3 pr-4 font-mono font-semibold text-[#231B15]">
@@ -238,6 +434,15 @@ export function AdminStoriesTable({ stories }: { stories: AdminStoryRow[] }) {
                             {story.planId}
                           </span>
                         ) : null}
+                        {story.status !== "PAID" && activeDiscountPct ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-900">
+                            <Percent className="h-2.5 w-2.5" aria-hidden="true" />
+                            {activeDiscountPct}% OFF
+                            {activeDiscountExp
+                              ? ` até ${formatDateTimeBr(activeDiscountExp)}`
+                              : ""}
+                          </span>
+                        ) : null}
                       </div>
                     </td>
                     <td className="py-3 pr-4">
@@ -253,44 +458,105 @@ export function AdminStoriesTable({ stories }: { stories: AdminStoryRow[] }) {
                     </td>
                     <td className="py-3 pr-4">
                       {story.creatorEmail ? (
-                        <div className="flex flex-col items-start gap-1.5">
+                        <div className="flex flex-col items-start gap-2">
                           <span className="font-medium text-[#231B15]">
                             {story.creatorEmail}
                           </span>
-                          <button
-                            type="button"
-                            disabled={isSending}
-                            onClick={() => handleResendEmail(story.id)}
-                            aria-label={`Reenviar e-mail para ${story.creatorEmail}`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#E5D9C8] bg-[#FAF6F0] px-2.5 py-1 text-[11px] font-semibold text-[#8B2635] transition hover:border-[#8B2635]/40 hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            <Mail className="h-3 w-3" aria-hidden="true" />
-                            {isSending ? "Enviando..." : "Reenviar e-mail"}
-                          </button>
-                          {feedback?.state === "sent" ? (
+
+                          {/* Explicit primary recovery actions for unpaid drafts */}
+                          {story.status !== "PAID" ? (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <div className="inline-flex items-center gap-1">
+                                <select
+                                  aria-label={`Percentual de desconto para ${story.shortCode}`}
+                                  value={selectedPct}
+                                  disabled={isBusy}
+                                  onChange={(e) =>
+                                    setDiscountInputs((prev) => ({
+                                      ...prev,
+                                      [story.id]: Number(e.target.value),
+                                    }))
+                                  }
+                                  className="rounded-lg border border-[#E5D9C8] bg-white px-2 py-1 text-[11px] font-semibold text-[#231B15]"
+                                >
+                                  {DISCOUNT_PRESETS.map((pct) => (
+                                    <option key={pct} value={pct}>
+                                      {pct}%
+                                    </option>
+                                  ))}
+                                </select>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    handleSendDiscountOffer(story.id)
+                                  }
+                                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                  <Percent
+                                    className="h-3 w-3"
+                                    aria-hidden="true"
+                                  />
+                                  Enviar oferta
+                                </button>
+                              </div>
+
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  handleSendPaymentReminder(story.id)
+                                }
+                                className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                <BellRing
+                                  className="h-3 w-3"
+                                  aria-hidden="true"
+                                />
+                                Lembrete de pagamento
+                              </button>
+                            </div>
+                          ) : null}
+
+                          {fb ? (
                             <span
-                              role="status"
-                              className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700"
+                              role={fb.state === "error" ? "alert" : "status"}
+                              className={`inline-flex items-center gap-1 text-[11px] font-medium ${
+                                fb.state === "error"
+                                  ? "text-red-700"
+                                  : fb.state === "ok"
+                                    ? "text-emerald-700"
+                                    : "text-[#5C4D42]"
+                              }`}
                             >
-                              <CheckCircle2
-                                className="h-3 w-3"
-                                aria-hidden="true"
-                              />
-                              Reenviado!
-                            </span>
-                          ) : feedback?.state === "error" ? (
-                            <span
-                              role="alert"
-                              className="text-[11px] font-medium text-red-700"
-                            >
-                              {feedback.message}
+                              {fb.state === "ok" ? (
+                                <CheckCircle2
+                                  className="h-3 w-3 shrink-0"
+                                  aria-hidden="true"
+                                />
+                              ) : null}
+                              {fb.message}
                             </span>
                           ) : null}
                         </div>
                       ) : (
-                        <span className="text-[11px] text-neutral-400">
-                          Sem e-mail cadastrado
-                        </span>
+                        <div className="flex flex-col items-start gap-1">
+                          <span className="text-[11px] text-neutral-400">
+                            Sem e-mail cadastrado
+                          </span>
+                          {fb ? (
+                            <span
+                              role={fb.state === "error" ? "alert" : "status"}
+                              className={`text-[11px] font-medium ${
+                                fb.state === "error"
+                                  ? "text-red-700"
+                                  : "text-emerald-700"
+                              }`}
+                            >
+                              {fb.message}
+                            </span>
+                          ) : null}
+                        </div>
                       )}
                     </td>
                     <td className="py-3 pr-4">
@@ -316,53 +582,60 @@ export function AdminStoriesTable({ stories }: { stories: AdminStoryRow[] }) {
                       {story.firstOpenedAtIso ? (
                         <p>Aberta: {formatDateTimeBr(story.firstOpenedAtIso)}</p>
                       ) : null}
+                      {story.reminderSentAtIso ? (
+                        <p className="text-amber-800">
+                          Lembrete: {formatDateTimeBr(story.reminderSentAtIso)}
+                        </p>
+                      ) : null}
                     </td>
                     <td className="py-3 text-right">
-                      <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
-                        {story.status === "PAID" ? (
-                          <>
-                            <Link
-                              href={`/h/${story.shortCode}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={`Abrir história ${story.shortCode}`}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#E5D9C8] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#8B2635] transition hover:border-[#8B2635]/40"
-                            >
-                              Ver
-                              <ExternalLink
-                                className="h-3 w-3"
-                                aria-hidden="true"
-                              />
-                            </Link>
-                            <Link
-                              href={`/q/${story.shortCode}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={`Baixar QR Code ${story.shortCode}`}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#E5D9C8] bg-[#FAF6F0] px-2.5 py-1 text-[11px] font-medium text-[#5C4D42] transition hover:text-[#231B15]"
-                            >
-                              <QrCode className="h-3 w-3" aria-hidden="true" />
-                              QR
-                            </Link>
-                          </>
-                        ) : null}
-                        <a
-                          href={`/admin/open/${story.id}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={
-                            story.status === "PAID"
-                              ? `Editar história ${story.shortCode}`
-                              : `Abrir rascunho ${story.shortCode}`
-                          }
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#E5D9C8] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#231B15] transition hover:border-[#8B2635]/40 hover:text-[#8B2635]"
-                        >
-                          <Pencil className="h-3 w-3" aria-hidden="true" />
+                      <select
+                        aria-label={`Ações para história ${story.shortCode}`}
+                        value=""
+                        disabled={isBusy}
+                        onChange={(e) => {
+                          const action = e.target.value;
+                          e.target.value = "";
+                          void handleRowActionSelect(story, action);
+                        }}
+                        className="rounded-lg border border-[#E5D9C8] bg-[#FAF6F0] px-2.5 py-1.5 text-xs font-semibold text-[#231B15] outline-none transition hover:border-[#8B2635]/40 focus:border-[#8B2635] disabled:opacity-50"
+                      >
+                        <option value="" disabled>
+                          Ações...
+                        </option>
+                        <option value="view">
                           {story.status === "PAID"
-                            ? "Editar"
-                            : "Abrir rascunho"}
-                        </a>
-                      </div>
+                            ? "Ver história"
+                            : "Ver rascunho"}
+                        </option>
+                        {story.status === "PAID" ? (
+                          <option value="qr">Ver QR Code</option>
+                        ) : null}
+                        <option value="copy-link">
+                          {story.status === "PAID"
+                            ? "Copiar link público"
+                            : "Copiar link de retomada"}
+                        </option>
+                        {story.creatorEmail ? (
+                          <option value="resend-story">
+                            {story.status === "PAID"
+                              ? "Reenviar história (e-mail)"
+                              : "Reenviar link de retomada"}
+                          </option>
+                        ) : null}
+                        <option value="details">
+                          Ver detalhes e pagamentos
+                        </option>
+                        {story.hasPin ? (
+                          <option value="clear-pin">Remover PIN</option>
+                        ) : null}
+                        {story.status !== "PAID" ? (
+                          <option value="grant-paid">
+                            Liberar manualmente (cortesia)
+                          </option>
+                        ) : null}
+                        <option value="delete">Excluir história</option>
+                      </select>
                     </td>
                   </tr>
                 );
@@ -371,6 +644,227 @@ export function AdminStoriesTable({ stories }: { stories: AdminStoryRow[] }) {
           </table>
         </div>
       )}
+
+      {/* Details & Payments Modal */}
+      <Dialog.Root
+        open={Boolean(detailsStory)}
+        onOpenChange={(open) => {
+          if (!open) startTransition(() => setDetailsStory(null));
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-neutral-950/50 backdrop-blur-xs" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[85vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-[#E5D9C8] bg-white p-6 shadow-2xl focus:outline-none">
+            {detailsStory ? (
+              <div className="flex flex-col gap-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <Dialog.Title className="text-lg font-bold text-[#231B15]">
+                      Detalhes — {detailsStory.shortCode}
+                    </Dialog.Title>
+                    <Dialog.Description className="text-xs text-[#5C4D42]">
+                      {detailsStory.recipientNames.join(" & ") ||
+                        "Sem destinatário"}
+                    </Dialog.Description>
+                  </div>
+                  <Dialog.Close asChild>
+                    <button
+                      type="button"
+                      aria-label="Fechar detalhes"
+                      className="rounded-lg p-1.5 text-[#5C4D42] hover:bg-[#FAF6F0]"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </Dialog.Close>
+                </div>
+
+                <dl className="grid grid-cols-2 gap-3 rounded-xl border border-[#E5D9C8] bg-[#FAF6F0]/60 p-4 text-xs">
+                  <div>
+                    <dt className="text-[#5C4D42]">Status</dt>
+                    <dd className="font-semibold text-[#231B15]">
+                      {STATUS_LABELS[detailsStory.status]}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#5C4D42]">Plano</dt>
+                    <dd className="capitalize font-semibold text-[#231B15]">
+                      {detailsStory.planId ?? "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#5C4D42]">Proteção por PIN</dt>
+                    <dd className="font-semibold text-[#231B15]">
+                      {detailsStory.hasPin ? "Ativo" : "Não"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#5C4D42]">Abertura agendada</dt>
+                    <dd className="font-semibold text-[#231B15]">
+                      {formatDateTimeBr(detailsStory.openAtIso)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#5C4D42]">Reações recebidas</dt>
+                    <dd className="font-semibold text-[#231B15]">
+                      {detailsStory.reactionsCount}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#5C4D42]">E-mail</dt>
+                    <dd className="truncate font-semibold text-[#231B15]">
+                      {detailsStory.creatorEmail ?? "—"}
+                    </dd>
+                  </div>
+                </dl>
+
+                <div className="flex flex-col gap-2">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-[#5C4D42]">
+                    Histórico de pagamentos ({detailsStory.payments.length})
+                  </h4>
+                  {detailsStory.payments.length === 0 ? (
+                    <p className="text-xs text-[#5C4D42]">
+                      Nenhuma tentativa de pagamento registrada.
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-[#F0E8DC] rounded-xl border border-[#E5D9C8]">
+                      {detailsStory.payments.map((p) => (
+                        <li
+                          key={p.id}
+                          className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
+                        >
+                          <div>
+                            <span className="font-semibold capitalize text-[#231B15]">
+                              {p.planId}
+                            </span>{" "}
+                            <span className="text-[#5C4D42]">
+                              ({p.kind === "UPGRADE" ? "Upgrade" : "Compra"})
+                            </span>
+                            <p className="text-[11px] text-[#5C4D42]">
+                              {formatDateTimeBr(p.createdAtIso)}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-semibold text-[#231B15]">
+                              {formatCents(p.amountCents)}
+                            </p>
+                            <span className="text-[10px] font-semibold uppercase text-[#5C4D42]">
+                              {p.status}
+                            </span>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            ) : null}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      {/* Manual Paid Grant Modal */}
+      <Dialog.Root
+        open={Boolean(grantStory)}
+        onOpenChange={(open) => {
+          if (!open && !modalBusy) startTransition(() => setGrantStory(null));
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-neutral-950/50 backdrop-blur-xs" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[#E5D9C8] bg-white p-6 shadow-2xl focus:outline-none">
+            {grantStory ? (
+              <div className="flex flex-col gap-4">
+                <Dialog.Title className="text-lg font-bold text-[#231B15]">
+                  Liberar história manualmente
+                </Dialog.Title>
+                <Dialog.Description className="text-xs text-[#5C4D42]">
+                  Marcar <strong>{grantStory.shortCode}</strong> como paga
+                  (cortesia ou pagamento fora do Pix). Escolha o plano:
+                </Dialog.Description>
+
+                <select
+                  aria-label="Plano para liberação manual"
+                  value={grantPlanId}
+                  disabled={modalBusy}
+                  onChange={(e) => setGrantPlanId(e.target.value as PlanId)}
+                  className="rounded-xl border border-[#E5D9C8] bg-[#FAF6F0] px-3 py-2 text-sm font-medium text-[#231B15]"
+                >
+                  <option value="essencial">Essencial (R$ 19,90)</option>
+                  <option value="completo">Completo (R$ 34,90)</option>
+                  <option value="inesquecivel">Inesquecível (R$ 59,90)</option>
+                </select>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    disabled={modalBusy}
+                    onClick={() => startTransition(() => setGrantStory(null))}
+                    className="rounded-lg border border-[#E5D9C8] bg-white px-4 py-2 text-xs font-semibold text-[#5C4D42]"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={modalBusy}
+                    onClick={confirmGrantManualPaid}
+                    className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                  >
+                    {modalBusy ? "Liberando..." : "Confirmar liberação"}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      {/* Delete Confirmation Modal */}
+      <Dialog.Root
+        open={Boolean(deleteStory)}
+        onOpenChange={(open) => {
+          if (!open && !modalBusy) startTransition(() => setDeleteStory(null));
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-neutral-950/50 backdrop-blur-xs" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-red-200 bg-white p-6 shadow-2xl focus:outline-none">
+            {deleteStory ? (
+              <div className="flex flex-col gap-4">
+                <div className="flex items-center gap-2 text-red-700">
+                  <Trash2 className="h-5 w-5" aria-hidden="true" />
+                  <Dialog.Title className="text-lg font-bold text-red-900">
+                    Excluir história {deleteStory.shortCode}?
+                  </Dialog.Title>
+                </div>
+                <Dialog.Description className="text-xs leading-relaxed text-[#5C4D42]">
+                  Esta ação apaga permanentemente a história, momentos, fotos,
+                  áudios/vídeos no Storage e registros de pagamento. Não pode
+                  ser desfeita.
+                </Dialog.Description>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    disabled={modalBusy}
+                    onClick={() => startTransition(() => setDeleteStory(null))}
+                    className="rounded-lg border border-[#E5D9C8] bg-white px-4 py-2 text-xs font-semibold text-[#5C4D42]"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={modalBusy}
+                    onClick={confirmDeleteStory}
+                    className="rounded-lg bg-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+                  >
+                    {modalBusy ? "Excluindo..." : "Sim, excluir"}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </section>
   );
 }

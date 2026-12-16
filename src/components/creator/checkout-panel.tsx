@@ -19,6 +19,7 @@ import {
 import { BrandSeal } from "@/components/brand/brand-seal";
 import { Button } from "@/components/ui/button";
 import { trackFunnelEvent } from "@/lib/analytics/events";
+import { applyDiscountCents, getActiveDiscount } from "@/lib/discount";
 import {
   getUpgradePriceCents,
   PLAN_ORDER,
@@ -43,6 +44,8 @@ export interface CheckoutPanelProps {
   initialPlanId?: PlanId;
   currentPaidPlanId?: PlanId | null;
   promoCode?: string | null;
+  discountPercent?: number | null;
+  discountExpiresAt?: string | null;
   /** Conteúdo atual da história, para avisar excessos ao escolher um plano. */
   planCheckInput: StoryPlanCheckInput;
   /** Plano efetivamente aplicado (escolha que comporta, "Usar plano X" ou "Voltar e ajustar"). */
@@ -67,6 +70,8 @@ export function CheckoutPanel({
   initialPlanId = "completo",
   currentPaidPlanId = null,
   promoCode = null,
+  discountPercent = null,
+  discountExpiresAt = null,
   planCheckInput,
   onPlanApplied,
   onAdjust,
@@ -253,6 +258,9 @@ export function CheckoutPanel({
     selectedPlan
   );
   const pixBlocked = selectedPlanExcess.length > 0;
+  const activeDiscount = !currentPaidPlanId
+    ? getActiveDiscount(discountPercent, discountExpiresAt)
+    : null;
 
   return (
     <section
@@ -274,6 +282,11 @@ export function CheckoutPanel({
         {promoCode ? (
           <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
             Cupom {promoCode.toUpperCase()} aplicado — R$ 0,01
+          </p>
+        ) : activeDiscount ? (
+          <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-900">
+            Desconto exclusivo de {activeDiscount.percent}% OFF aplicado
+            automaticamente!
           </p>
         ) : null}
       </div>
@@ -340,9 +353,22 @@ export function CheckoutPanel({
                   </div>
 
                   <p className="text-lg font-bold text-ink">
-                    {currentPaidPlanId && !isDisabledPlan
-                      ? `+${formatReaisCompact(priceCents)}`
-                      : formatPriceCents(priceCents)}
+                    {currentPaidPlanId && !isDisabledPlan ? (
+                      `+${formatReaisCompact(priceCents)}`
+                    ) : activeDiscount ? (
+                      <span className="inline-flex items-baseline gap-2">
+                        <span className="text-xs font-normal text-ink-soft line-through">
+                          {formatPriceCents(priceCents)}
+                        </span>
+                        <span className="text-emerald-700">
+                          {formatPriceCents(
+                            applyDiscountCents(priceCents, activeDiscount.percent)
+                          )}
+                        </span>
+                      </span>
+                    ) : (
+                      formatPriceCents(priceCents)
+                    )}
                   </p>
 
                   <ul className="flex flex-col gap-1 text-sm text-ink-soft">

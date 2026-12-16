@@ -328,6 +328,8 @@ export function RevisaoStep({
               initialPlanId={checkoutTargetPlan}
               currentPaidPlanId={mode === "edit" ? paidPlanId : null}
               promoCode={promoCode}
+              discountPercent={initialStory?.discountPercent ?? null}
+              discountExpiresAt={initialStory?.discountExpiresAt ?? null}
               planCheckInput={planCheckInput}
               onPlanApplied={onPlanApplied}
               onAdjust={onAdjust}

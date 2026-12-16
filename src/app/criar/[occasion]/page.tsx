@@ -124,6 +124,10 @@ export default async function CreateStoryPage({
         hasSurprisePin: Boolean(existing.surprisePinHash),
         musicUrl: existing.musicUrl,
         creatorEmail: existing.creatorEmail,
+        discountPercent: existing.discountPercent ?? null,
+        discountExpiresAt: existing.discountExpiresAt
+          ? existing.discountExpiresAt.toISOString()
+          : null,
         moments: await Promise.all(
           existing.moments.map(async (m) => {
             const photo = m.media.find((item) => item.kind === "PHOTO");

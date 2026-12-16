@@ -114,6 +114,8 @@ export interface CreatorStoryData {
   hasSurprisePin?: boolean;
   musicUrl: string | null;
   creatorEmail: string | null;
+  discountPercent?: number | null;
+  discountExpiresAt?: string | null;
   moments: CreatorMoment[];
   galleryPhotos: StoryViewPhoto[];
   galleryVideo?: { mediaId: string; url: string } | null;

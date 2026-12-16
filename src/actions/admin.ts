@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath, revalidateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
@@ -13,11 +14,14 @@ import {
 } from "@/lib/admin-auth";
 import { prisma } from "@/lib/db";
 import { DeliveryEmail } from "@/lib/email/delivery-email";
+import { DiscountOfferEmail } from "@/lib/email/discount-offer-email";
+import { ExpiredPixEmail } from "@/lib/email/expired-pix-email";
 import { MagicLinkEmail } from "@/lib/email/magic-link-email";
 import { sendEmail } from "@/lib/email/resend";
 import { issueMagicToken } from "@/lib/magic-token";
 import { PLANS, type PlanId } from "@/lib/plans";
 import { generateQrAssets } from "@/lib/qr/generate-a6";
+import { getStorage } from "@/lib/storage";
 
 export interface AdminLoginState {
   status: "idle" | "error" | "authenticated";
@@ -218,4 +222,375 @@ export async function adminResendStoryEmailAction(
         "Falha ao enviar o e-mail. Verifique a configuração do Resend.",
     };
   }
+}
+
+export interface AdminDiscountOfferResult {
+  ok: boolean;
+  message: string;
+  discountPercent?: number;
+  discountExpiresAtIso?: string;
+}
+
+/**
+ * Applies a direct percentage discount to a non-PAID story and emails the
+ * creator a magic resume link with the discount automatically applied.
+ */
+export async function adminSendDiscountOfferAction(
+  storyId: string,
+  discountPercent: number,
+  validHours: number = 48
+): Promise<AdminDiscountOfferResult> {
+  const authenticated = await isAdminAuthenticated();
+  if (!authenticated) {
+    return {
+      ok: false,
+      message: "Sessão administrativa expirada. Faça login novamente.",
+    };
+  }
+
+  const pct = Math.round(discountPercent);
+  if (!Number.isFinite(pct) || pct < 5 || pct > 80) {
+    return {
+      ok: false,
+      message: "Escolha um desconto entre 5% e 80%.",
+    };
+  }
+
+  const hours = Math.max(1, Math.min(168, Math.round(validHours)));
+
+  const story = await prisma.story.findUnique({
+    where: { id: storyId },
+    select: {
+      id: true,
+      status: true,
+      creatorEmail: true,
+      recipientNames: true,
+    },
+  });
+
+  if (!story) {
+    return { ok: false, message: "História não encontrada." };
+  }
+
+  if (story.status === "PAID") {
+    return {
+      ok: false,
+      message: "Esta história já foi paga.",
+    };
+  }
+
+  const email = story.creatorEmail?.trim().toLowerCase();
+  if (!email) {
+    return {
+      ok: false,
+      message: "Esta história não possui e-mail cadastrado.",
+    };
+  }
+
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + hours * 60 * 60 * 1000);
+
+  await prisma.story.update({
+    where: { id: story.id },
+    data: {
+      discountPercent: pct,
+      discountExpiresAt: expiresAt,
+      reminderSentAt: now,
+    },
+  });
+
+  const { rawToken } = await issueMagicToken({
+    storyId: story.id,
+    email,
+    purpose: "RESUME",
+    expiresAt: null,
+  });
+
+  const resumeUrl = `${getAppUrl()}/editar?token=${rawToken}&purpose=RESUME`;
+  const storyLabel =
+    story.recipientNames.length > 0
+      ? story.recipientNames.join(" & ")
+      : undefined;
+
+  try {
+    await sendEmail({
+      to: email,
+      subject: `Presente especial: ${pct}% OFF para finalizar sua história no Recordarme`,
+      react: DiscountOfferEmail({
+        resumeUrl,
+        discountPercent: pct,
+        expiresAt,
+        storyLabel,
+      }),
+    });
+  } catch (err) {
+    console.error("Admin send discount offer email failed:", err);
+    return {
+      ok: false,
+      message:
+        "Desconto salvo no rascunho, mas houve falha ao enviar o e-mail pelo Resend.",
+    };
+  }
+
+  return {
+    ok: true,
+    message: `Oferta de ${pct}% OFF enviada para ${email}!`,
+    discountPercent: pct,
+    discountExpiresAtIso: expiresAt.toISOString(),
+  };
+}
+
+/**
+ * Re-sends a payment reminder email with a fresh RESUME magic link.
+ */
+export async function adminSendPaymentReminderAction(
+  storyId: string
+): Promise<AdminResendEmailResult> {
+  const authenticated = await isAdminAuthenticated();
+  if (!authenticated) {
+    return {
+      ok: false,
+      message: "Sessão administrativa expirada. Faça login novamente.",
+    };
+  }
+
+  const story = await prisma.story.findUnique({
+    where: { id: storyId },
+    select: {
+      id: true,
+      status: true,
+      creatorEmail: true,
+      recipientNames: true,
+    },
+  });
+
+  if (!story) {
+    return { ok: false, message: "História não encontrada." };
+  }
+  if (story.status === "PAID") {
+    return { ok: false, message: "Esta história já foi paga." };
+  }
+
+  const email = story.creatorEmail?.trim().toLowerCase();
+  if (!email) {
+    return { ok: false, message: "Esta história não possui e-mail cadastrado." };
+  }
+
+  const { rawToken } = await issueMagicToken({
+    storyId: story.id,
+    email,
+    purpose: "RESUME",
+    expiresAt: null,
+  });
+
+  const resumeUrl = `${getAppUrl()}/editar?token=${rawToken}&purpose=RESUME`;
+  const storyLabel =
+    story.recipientNames.length > 0
+      ? story.recipientNames.join(" & ")
+      : undefined;
+
+  try {
+    await sendEmail({
+      to: email,
+      subject: "Finalize o pagamento da sua história no Recordarme",
+      react: ExpiredPixEmail({ resumeUrl, storyLabel }),
+    });
+
+    await prisma.story.update({
+      where: { id: story.id },
+      data: { reminderSentAt: new Date() },
+    });
+
+    return {
+      ok: true,
+      message: `Lembrete de pagamento enviado para ${email}.`,
+    };
+  } catch (err) {
+    console.error("Admin send payment reminder failed:", err);
+    return {
+      ok: false,
+      message: "Falha ao enviar o lembrete. Verifique o Resend.",
+    };
+  }
+}
+
+export interface AdminCopyLinkResult {
+  ok: boolean;
+  url?: string;
+  message: string;
+}
+
+/**
+ * Generates/returns a shareable link for WhatsApp support:
+ * public `/h/[shortCode]` for PAID stories, or a fresh RESUME magic link for drafts.
+ */
+export async function adminGetShareableLinkAction(
+  storyId: string
+): Promise<AdminCopyLinkResult> {
+  const authenticated = await isAdminAuthenticated();
+  if (!authenticated) {
+    return { ok: false, message: "Sessão administrativa expirada." };
+  }
+
+  const story = await prisma.story.findUnique({
+    where: { id: storyId },
+    select: {
+      id: true,
+      shortCode: true,
+      status: true,
+      creatorEmail: true,
+    },
+  });
+
+  if (!story) {
+    return { ok: false, message: "História não encontrada." };
+  }
+
+  const appUrl = getAppUrl();
+
+  if (story.status === "PAID") {
+    return {
+      ok: true,
+      url: `${appUrl}/h/${story.shortCode}`,
+      message: "Link público copiado!",
+    };
+  }
+
+  const { rawToken } = await issueMagicToken({
+    storyId: story.id,
+    email: story.creatorEmail?.trim().toLowerCase() || "admin@recordarme.com.br",
+    purpose: "RESUME",
+    expiresAt: null,
+  });
+
+  return {
+    ok: true,
+    url: `${appUrl}/editar?token=${rawToken}&purpose=RESUME`,
+    message: "Link de retomada copiado!",
+  };
+}
+
+/**
+ * Clears the surprise PIN on a story (support action when a customer forgets it).
+ */
+export async function adminClearPinAction(
+  storyId: string
+): Promise<AdminResendEmailResult> {
+  const authenticated = await isAdminAuthenticated();
+  if (!authenticated) {
+    return { ok: false, message: "Sessão administrativa expirada." };
+  }
+
+  const story = await prisma.story.findUnique({
+    where: { id: storyId },
+    select: { id: true, shortCode: true },
+  });
+
+  if (!story) {
+    return { ok: false, message: "História não encontrada." };
+  }
+
+  await prisma.story.update({
+    where: { id: story.id },
+    data: {
+      surprisePinHash: null,
+      pinFailedAttempts: 0,
+      pinLockedUntil: null,
+    },
+  });
+
+  revalidateTag(`story:${story.shortCode}`, { expire: 0 });
+  revalidatePath("/admin");
+
+  return { ok: true, message: "PIN removido com sucesso." };
+}
+
+/**
+ * Manually marks a story as PAID (courtesy, influencer, or off-platform payment).
+ */
+export async function adminGrantManualPaidAction(
+  storyId: string,
+  planId: PlanId
+): Promise<AdminResendEmailResult> {
+  const authenticated = await isAdminAuthenticated();
+  if (!authenticated) {
+    return { ok: false, message: "Sessão administrativa expirada." };
+  }
+
+  if (!(planId in PLANS)) {
+    return { ok: false, message: "Plano inválido." };
+  }
+
+  const story = await prisma.story.findUnique({
+    where: { id: storyId },
+    select: { id: true, shortCode: true, status: true },
+  });
+
+  if (!story) {
+    return { ok: false, message: "História não encontrada." };
+  }
+
+  const plan = PLANS[planId];
+  const now = new Date();
+  const editUntil =
+    plan.editWindowDays !== null
+      ? new Date(now.getTime() + plan.editWindowDays * 24 * 60 * 60 * 1000)
+      : null;
+
+  await prisma.story.update({
+    where: { id: story.id },
+    data: {
+      status: "PAID",
+      planId,
+      paidAt: now,
+      editUntil,
+    },
+  });
+
+  revalidateTag(`story:${story.shortCode}`, { expire: 0 });
+  revalidatePath("/admin");
+
+  return {
+    ok: true,
+    message: `História liberada manualmente no plano ${plan.name}!`,
+  };
+}
+
+/**
+ * Permanently deletes a story and its uploaded media objects from storage.
+ */
+export async function adminDeleteStoryAction(
+  storyId: string
+): Promise<AdminResendEmailResult> {
+  const authenticated = await isAdminAuthenticated();
+  if (!authenticated) {
+    return { ok: false, message: "Sessão administrativa expirada." };
+  }
+
+  const story = await prisma.story.findUnique({
+    where: { id: storyId },
+    select: {
+      id: true,
+      shortCode: true,
+      media: { select: { storageKey: true } },
+    },
+  });
+
+  if (!story) {
+    return { ok: false, message: "História não encontrada." };
+  }
+
+  if (story.media.length > 0) {
+    const storage = getStorage();
+    await Promise.allSettled(
+      story.media.map((m) => storage.delete(m.storageKey))
+    );
+  }
+
+  await prisma.story.delete({ where: { id: story.id } });
+
+  revalidateTag(`story:${story.shortCode}`, { expire: 0 });
+  revalidatePath("/admin");
+
+  return { ok: true, message: "História excluída permanentemente." };
 }

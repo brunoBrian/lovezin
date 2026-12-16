@@ -5,6 +5,7 @@ import type { PaymentStatus, Prisma } from "@prisma/client";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { applyDiscountCents, getActiveDiscount } from "@/lib/discount";
 import {
   confirmApprovedPayment,
   createPixPayment,
@@ -128,6 +129,8 @@ export async function createCheckoutPixAction(
       planId: true,
       editUntil: true,
       paidAt: true,
+      discountPercent: true,
+      discountExpiresAt: true,
       musicUrl: true,
       creatorEmail: true,
       recipientNames: true,
@@ -221,15 +224,28 @@ export async function createCheckoutPixAction(
     };
   }
 
+  const activeDiscount =
+    kind === "PURCHASE"
+      ? getActiveDiscount(story.discountPercent, story.discountExpiresAt)
+      : null;
+  const effectiveAmountCents =
+    promoOverrideCents != null
+      ? amountCents
+      : activeDiscount
+        ? applyDiscountCents(amountCents, activeDiscount.percent)
+        : amountCents;
+
   const targetPlan = getPlan(planId);
   const description =
     kind === "UPGRADE"
       ? `Recordarme — Upgrade para ${targetPlan.name}`
-      : `Recordarme — Plano ${targetPlan.name}`;
+      : activeDiscount
+        ? `Recordarme — Plano ${targetPlan.name} (${activeDiscount.percent}% OFF)`
+        : `Recordarme — Plano ${targetPlan.name}`;
 
   try {
     const pix = await createPixPayment({
-      amountCents,
+      amountCents: effectiveAmountCents,
       description,
       payerEmail,
       externalReference: story.id,
@@ -244,7 +260,7 @@ export async function createCheckoutPixAction(
         kind,
         fromPlanId,
         planId,
-        amountCents,
+        amountCents: effectiveAmountCents,
         mpPaymentId: pix.mpPaymentId,
         status: pix.status,
         pixQrCode: pix.pixQrCode,

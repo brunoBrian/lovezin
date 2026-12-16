@@ -40,6 +40,23 @@ export default async function AdminPage() {
       createdAt: true,
       paidAt: true,
       firstOpenedAt: true,
+      openAt: true,
+      surprisePinHash: true,
+      discountPercent: true,
+      discountExpiresAt: true,
+      reminderSentAt: true,
+      payments: {
+        orderBy: { createdAt: "desc" },
+        take: 10,
+        select: {
+          id: true,
+          kind: true,
+          planId: true,
+          amountCents: true,
+          status: true,
+          createdAt: true,
+        },
+      },
       _count: {
         select: {
           moments: true,
@@ -67,6 +84,23 @@ export default async function AdminPage() {
     createdAtIso: s.createdAt.toISOString(),
     paidAtIso: s.paidAt ? s.paidAt.toISOString() : null,
     firstOpenedAtIso: s.firstOpenedAt ? s.firstOpenedAt.toISOString() : null,
+    openAtIso: s.openAt ? s.openAt.toISOString() : null,
+    hasPin: Boolean(s.surprisePinHash),
+    discountPercent: s.discountPercent ?? null,
+    discountExpiresAtIso: s.discountExpiresAt
+      ? s.discountExpiresAt.toISOString()
+      : null,
+    reminderSentAtIso: s.reminderSentAt
+      ? s.reminderSentAt.toISOString()
+      : null,
+    payments: s.payments.map((p) => ({
+      id: p.id,
+      kind: p.kind,
+      planId: p.planId,
+      amountCents: p.amountCents,
+      status: p.status,
+      createdAtIso: p.createdAt.toISOString(),
+    })),
   }));
 
   const paidCount = rows.filter((r) => r.status === "PAID").length;

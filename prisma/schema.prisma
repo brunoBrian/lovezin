@@ -78,9 +78,11 @@ model Story {
   creatorEmail       String?
   shortCode          String      @unique
   editUntil          DateTime?
-  firstOpenedAt      DateTime?
-  reminderSentAt     DateTime?
-  marketingConsent   Boolean     @default(false)
+  firstOpenedAt       DateTime?
+  reminderSentAt      DateTime?
+  discountPercent     Int?
+  discountExpiresAt   DateTime?
+  marketingConsent    Boolean     @default(false)
   createdAt          DateTime    @default(now())
   updatedAt          DateTime    @updatedAt
   paidAt             DateTime?
