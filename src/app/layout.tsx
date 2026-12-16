@@ -7,26 +7,46 @@ import {
 } from "@/lib/analytics/consent";
 import { BRAND_FONT_CLASS } from "@/brand/fonts";
 import { ALL_THEME_FONT_CLASSES } from "@/themes/fonts";
+import { SITE_KEYWORDS, SITE_URL } from "@/lib/seo";
 import "./globals.css";
+
+const googleVerification = process.env.GOOGLE_SITE_VERIFICATION?.trim();
 
 export const metadata: Metadata = {
   title: {
-    default: "Recordarme — Transforme lembranças em um presente emocionante",
+    default:
+      "Recordarme — Presente Digital Personalizado com Fotos, Música e QR Code",
     template: "%s · Recordarme",
   },
   description:
-    "Transforme suas lembranças em uma história emocionante de presente. Fotos, linha do tempo, música e QR Code — crie grátis, pague uma vez via Pix.",
-  metadataBase: new URL(
-    process.env.APP_URL?.trim() || "https://recordarme.com.br"
-  ),
+    "Crie um presente digital inesquecível com fotos, linha do tempo, música, envelope 3D e QR Code. Ideal para casal, Dia das Mães, aniversário e homenagens. Pagamento único via Pix.",
+  keywords: SITE_KEYWORDS,
+  metadataBase: new URL(SITE_URL),
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   openGraph: {
     type: "website",
     locale: "pt_BR",
     siteName: "Recordarme",
+    url: SITE_URL,
   },
   twitter: {
     card: "summary_large_image",
   },
+  ...(googleVerification
+    ? { verification: { google: googleVerification } }
+    : {}),
 };
 
 export default async function RootLayout({

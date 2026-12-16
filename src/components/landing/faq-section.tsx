@@ -3,14 +3,14 @@ import Link from "next/link";
 
 import { ScrollReveal } from "@/components/landing/scroll-reveal";
 
-interface FaqItem {
+export interface FaqItem {
   id: string;
   question: string;
   answer: string;
   hasTermsLink?: boolean;
 }
 
-const FAQ_ITEMS: readonly FaqItem[] = [
+export const FAQ_ITEMS: readonly FaqItem[] = [
   {
     id: "prazo",
     question: "Quanto tempo demora para ficar pronto?",
@@ -21,7 +21,13 @@ const FAQ_ITEMS: readonly FaqItem[] = [
     id: "edicao",
     question: "Posso editar depois de pagar?",
     answer:
-      "Sim! No plano Essencial você pode editar por 30 dias após a compra; nos planos Completo e Inesquecível a edição fica liberada para sempre (sem suporte dedicado).",
+      "Sim! No plano Essencial você pode editar por 30 dias após a compra; nos planos Completo e Inesquecível a edição fica liberada para sempre.",
+  },
+  {
+    id: "midia",
+    question: "Posso colocar fotos, vídeo e música?",
+    answer:
+      "Sim! Você pode enviar até 15 fotos no Essencial, 30 no Completo e 50 no Inesquecível. Nos planos Completo e Inesquecível também é possível incluir vídeo de até 1 minuto, trilha sonora do YouTube e narração por áudio.",
   },
   {
     id: "expiracao",
@@ -40,13 +46,13 @@ const FAQ_ITEMS: readonly FaqItem[] = [
     question:
       "É seguro e privado? Posso colocar senha (PIN) e agendar a abertura?",
     answer:
-      "Sim. As páginas usam tag noindex para não aparecerem em buscadores, contam com proteção por PIN validado no servidor e opção de entrega agendada para abrir somente na data e hora escolhidas.",
+      "Sim. As histórias publicadas são privadas e não aparecem nas pesquisas do Google. Todos os planos permitem agendar a data e hora de abertura, e nos planos Completo e Inesquecível você também pode proteger a página com senha (PIN).",
   },
   {
     id: "ia",
     question: "Preciso saber escrever bem? Como funciona a IA?",
     answer:
-      'De jeito nenhum! Nossa entrevista guiada organiza suas memórias, o recurso "Melhorar com IA" refina o texto e a opção "Conte por áudio" transforma sua voz em história. Você decide e edita tudo antes de publicar.',
+      "De jeito nenhum! A entrevista guiada ajuda você passo a passo, e nossa IA pode criar textos olhando as suas fotos, transformar um relato solto em linha do tempo, escrever um poema ou carta sob medida, transcrever áudios e corrigir a ortografia. Você revisa e edita tudo antes de publicar.",
   },
   {
     id: "reembolso",

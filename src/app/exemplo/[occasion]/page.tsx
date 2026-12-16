@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SurpriseExperience } from "@/components/story/surprise-experience";
 import { getDemoStory } from "@/lib/demo-stories";
+import { OCCASION_SEO, SITE_URL } from "@/lib/seo";
 import { getOccasion } from "@/occasions";
 
 interface ExemploPageProps {
@@ -22,9 +23,24 @@ export async function generateMetadata({
     };
   }
 
+  const seo = OCCASION_SEO[occasion.id];
+  const canonicalPath = `/exemplo/${occasion.id}`;
+
   return {
-    title: `Exemplo: ${occasion.label} · Recordarme`,
-    description: `Explore uma história interativa de exemplo para ${occasion.label} e crie a sua no Recordarme.`,
+    title: `Exemplo interativo: ${occasion.label}`,
+    description: `Veja na prática um exemplo interativo de ${seo.title.toLowerCase()} com envelope 3D, fotos, linha do tempo e música no Recordarme.`,
+    keywords: seo.keywords,
+    alternates: {
+      canonical: canonicalPath,
+    },
+    openGraph: {
+      title: `Exemplo interativo: ${occasion.label} · Recordarme`,
+      description: seo.description,
+      url: `${SITE_URL}${canonicalPath}`,
+      type: "website",
+      locale: "pt_BR",
+      siteName: "Recordarme",
+    },
   };
 }
 

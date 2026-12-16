@@ -1,7 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandSeal } from "@/components/brand/brand-seal";
 import { AnimatedStepper } from "@/components/landing/animated-stepper";
-import { FaqSection } from "@/components/landing/faq-section";
+import { FAQ_ITEMS, FaqSection } from "@/components/landing/faq-section";
 import { HeroBrand } from "@/components/landing/hero-brand";
 import { LandingViewTracker } from "@/components/landing/landing-tracker";
 import {
@@ -10,8 +11,16 @@ import {
 } from "@/components/landing/occasions-showcase";
 import { PricingSection } from "@/components/landing/pricing-section";
 import { ScrollReveal } from "@/components/landing/scroll-reveal";
+import { PLANS } from "@/lib/plans";
+import { SITE_URL } from "@/lib/seo";
 import { listOccasions } from "@/occasions";
 import { getTheme } from "@/themes";
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+  },
+};
 
 const HOW_IT_WORKS_STEPS = [
   {
@@ -53,8 +62,62 @@ export default function HomePage() {
     };
   });
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${SITE_URL}/#organization`,
+        name: "Recordarme",
+        url: SITE_URL,
+        logo: `${SITE_URL}/icon`,
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${SITE_URL}/#website`,
+        url: SITE_URL,
+        name: "Recordarme",
+        inLanguage: "pt-BR",
+        publisher: { "@id": `${SITE_URL}/#organization` },
+      },
+      {
+        "@type": "Product",
+        "@id": `${SITE_URL}/#product`,
+        name: "Recordarme — Presente Digital Personalizado com QR Code",
+        description:
+          "Crie uma história digital interativa com fotos, linha do tempo, música, envelope 3D, proteção por PIN e cartão com QR Code para presentear quem você ama.",
+        brand: { "@type": "Brand", name: "Recordarme" },
+        url: SITE_URL,
+        offers: {
+          "@type": "AggregateOffer",
+          priceCurrency: "BRL",
+          lowPrice: (PLANS.essencial.priceCents / 100).toFixed(2),
+          highPrice: (PLANS.inesquecivel.priceCents / 100).toFixed(2),
+          offerCount: 3,
+          availability: "https://schema.org/InStock",
+        },
+      },
+      {
+        "@type": "FAQPage",
+        "@id": `${SITE_URL}/#faq`,
+        mainEntity: FAQ_ITEMS.map((item) => ({
+          "@type": "Question",
+          name: item.question,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: item.answer,
+          },
+        })),
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-cream text-ink">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <LandingViewTracker />
 
       <header className="sticky top-0 z-30 border-b border-line/80 bg-cream/85 backdrop-blur-md">
@@ -150,27 +213,41 @@ export default function HomePage() {
       </main>
 
       <footer className="border-t border-line bg-white/80">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-xs text-ink-soft sm:flex-row sm:px-6 lg:px-8">
-          <p>© {new Date().getFullYear()} Recordarme. Todos os direitos reservados.</p>
-          <div className="flex flex-wrap items-center gap-5">
-            <Link
-              href="/editar"
-              className="font-medium hover:text-ink hover:underline"
-            >
-              Editar minha história
-            </Link>
-            <Link
-              href="/termos"
-              className="font-medium hover:text-ink hover:underline"
-            >
-              Termos de Uso
-            </Link>
-            <Link
-              href="/privacidade"
-              className="font-medium hover:text-ink hover:underline"
-            >
-              Política de Privacidade
-            </Link>
+        <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8 text-xs text-ink-soft sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b border-line/70 pb-4 sm:justify-start">
+            <span className="font-semibold text-ink">Presentes por ocasião:</span>
+            {occasions.map((occ) => (
+              <Link
+                key={occ.id}
+                href={`/presente/${occ.id}`}
+                className="transition hover:text-ink hover:underline"
+              >
+                {occ.label}
+              </Link>
+            ))}
+          </div>
+          <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
+            <p>© {new Date().getFullYear()} Recordarme. Todos os direitos reservados.</p>
+            <div className="flex flex-wrap items-center gap-5">
+              <Link
+                href="/editar"
+                className="font-medium hover:text-ink hover:underline"
+              >
+                Editar minha história
+              </Link>
+              <Link
+                href="/termos"
+                className="font-medium hover:text-ink hover:underline"
+              >
+                Termos de Uso
+              </Link>
+              <Link
+                href="/privacidade"
+                className="font-medium hover:text-ink hover:underline"
+              >
+                Política de Privacidade
+              </Link>
+            </div>
           </div>
         </div>
       </footer>
