@@ -79,10 +79,6 @@ export function CheckoutPanel({
 }: CheckoutPanelProps) {
   const emailInputId = useId();
   const pixBlockedReasonId = useId();
-  const effectivePromoCode =
-    promoCode && promoCode.trim().toUpperCase() !== "TESTE"
-      ? promoCode.trim()
-      : null;
 
   const defaultPlan: PlanId =
     currentPaidPlanId && PLAN_RANK[initialPlanId] <= PLAN_RANK[currentPaidPlanId]
@@ -289,9 +285,9 @@ export function CheckoutPanel({
           Pagamento único via Pix. Liberação imediata com QR Code para
           presentear.
         </p>
-        {effectivePromoCode ? (
+        {promoCode ? (
           <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
-            Cupom {effectivePromoCode.toUpperCase()} aplicado — R$ 0,01
+            Cupom {promoCode.toUpperCase()} aplicado — R$ 0,01
           </p>
         ) : activeDiscount ? (
           <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-900">
@@ -309,9 +305,7 @@ export function CheckoutPanel({
         className="flex flex-col gap-4"
       >
         <input type="hidden" name="storyId" value={storyId} />
-        {effectivePromoCode ? (
-          <input type="hidden" name="promoCode" value={effectivePromoCode} />
-        ) : null}
+        {promoCode ? <input type="hidden" name="promoCode" value={promoCode} /> : null}
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-medium text-ink">
