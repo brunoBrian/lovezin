@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { startTransition, useMemo, useState } from "react";
 import {
+  adminGenerateRecoveryMessagesAction,
   adminGetShareableLinkAction,
   adminSendDiscountOfferAction,
   adminSendPaymentReminderAction,
@@ -92,6 +93,17 @@ export function AdminDashboard({
   );
   const [recoveryFb, setRecoveryFb] = useState<
     Record<string, { state: "loading" | "ok" | "error"; message: string }>
+  >({});
+  const [aiRecoveryDrafts, setAiRecoveryDrafts] = useState<
+    Record<
+      string,
+      {
+        whatsappMessage: string;
+        emailSubject: string;
+        emailBody: string;
+        recipientEmail: string | null;
+      }
+    >
   >({});
 
   const metrics = useMemo(() => {
@@ -294,6 +306,53 @@ export function AdminDashboard({
       setLeadFeedback(story.id, {
         state: "ok",
         message: `Link: ${linkRes.url}`,
+      });
+    }
+  }
+
+  async function handleGenerateAiRecovery(story: AdminStoryRow) {
+    const pct = discountInputs[story.id] ?? story.discountPercent ?? null;
+    setLeadFeedback(story.id, {
+      state: "loading",
+      message: "Gerando mensagens personalizadas com IA...",
+    });
+    const res = await adminGenerateRecoveryMessagesAction(story.id, pct);
+    if (!res.ok || !res.data) {
+      setLeadFeedback(story.id, {
+        state: "error",
+        message: res.message,
+      });
+      return;
+    }
+
+    startTransition(() => {
+      setAiRecoveryDrafts((prev) => ({
+        ...prev,
+        [story.id]: {
+          whatsappMessage: res.data!.whatsappMessage,
+          emailSubject: res.data!.emailSubject,
+          emailBody: res.data!.emailBody,
+          recipientEmail: res.data!.recipientEmail,
+        },
+      }));
+    });
+    setLeadFeedback(story.id, {
+      state: "ok",
+      message: "Mensagens personalizadas prontas abaixo!",
+    });
+  }
+
+  async function handleCopyText(storyId: string, text: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setLeadFeedback(storyId, {
+        state: "ok",
+        message: `${label} copiado!`,
+      });
+    } catch {
+      setLeadFeedback(storyId, {
+        state: "error",
+        message: "Não foi possível copiar automaticamente.",
       });
     }
   }
@@ -713,8 +772,9 @@ export function AdminDashboard({
                 return (
                   <li
                     key={story.id}
-                    className="flex flex-col justify-between gap-3 rounded-xl border border-[#E5D9C8] bg-[#FAF6F0]/50 p-4 lg:flex-row lg:items-center"
+                    className="flex flex-col gap-3 rounded-xl border border-[#E5D9C8] bg-[#FAF6F0]/50 p-4"
                   >
+                    <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
                     <div className="flex flex-col gap-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-xs font-bold text-[#231B15]">
@@ -812,6 +872,16 @@ export function AdminDashboard({
                       <button
                         type="button"
                         disabled={isBusy}
+                        onClick={() => handleGenerateAiRecovery(story)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#8B2635]/30 bg-[#8B2635]/5 px-3 py-1.5 text-xs font-semibold text-[#8B2635] hover:bg-[#8B2635]/15 disabled:opacity-50"
+                      >
+                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                        Msgs com IA
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={isBusy}
                         onClick={() => handleCopyWhatsappMessage(story)}
                         className="inline-flex items-center gap-1 rounded-lg border border-[#E5D9C8] bg-white px-3 py-1.5 text-xs font-semibold text-[#231B15] hover:border-[#8B2635]/40 disabled:opacity-50"
                       >
@@ -829,6 +899,92 @@ export function AdminDashboard({
                         <ExternalLink className="h-3 w-3" aria-hidden="true" />
                       </a>
                     </div>
+                    </div>
+
+                    {aiRecoveryDrafts[story.id] ? (
+                      <div className="mt-2 grid w-full grid-cols-1 gap-3 border-t border-[#EFE5D8] pt-3 lg:grid-cols-2">
+                        <div className="flex flex-col gap-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-emerald-900">
+                              WhatsApp personalizado (IA)
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleCopyText(
+                                    story.id,
+                                    aiRecoveryDrafts[story.id]!.whatsappMessage,
+                                    "WhatsApp"
+                                  )
+                                }
+                                className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-white px-2 py-1 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-50"
+                              >
+                                <Copy className="h-3 w-3" aria-hidden="true" />
+                                Copiar
+                              </button>
+                              <a
+                                href={`https://wa.me/?text=${encodeURIComponent(aiRecoveryDrafts[story.id]!.whatsappMessage)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded-md bg-emerald-700 px-2 py-1 text-[11px] font-semibold text-white hover:bg-emerald-800"
+                              >
+                                Abrir WhatsApp
+                                <ExternalLink
+                                  className="h-3 w-3"
+                                  aria-hidden="true"
+                                />
+                              </a>
+                            </div>
+                          </div>
+                          <p className="whitespace-pre-line text-xs leading-relaxed text-[#231B15]">
+                            {aiRecoveryDrafts[story.id]!.whatsappMessage}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-col gap-2 rounded-xl border border-[#E5D9C8] bg-[#FAF7F2] p-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-[#231B15]">
+                              E-mail personalizado (IA)
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleCopyText(
+                                    story.id,
+                                    `Assunto: ${aiRecoveryDrafts[story.id]!.emailSubject}\n\n${aiRecoveryDrafts[story.id]!.emailBody}`,
+                                    "E-mail"
+                                  )
+                                }
+                                className="inline-flex items-center gap-1 rounded-md border border-[#E5D9C8] bg-white px-2 py-1 text-[11px] font-semibold text-[#231B15] hover:bg-white/80"
+                              >
+                                <Copy className="h-3 w-3" aria-hidden="true" />
+                                Copiar
+                              </button>
+                              {aiRecoveryDrafts[story.id]!.recipientEmail ? (
+                                <a
+                                  href={`mailto:${encodeURIComponent(aiRecoveryDrafts[story.id]!.recipientEmail!)}?subject=${encodeURIComponent(aiRecoveryDrafts[story.id]!.emailSubject)}&body=${encodeURIComponent(aiRecoveryDrafts[story.id]!.emailBody)}`}
+                                  className="inline-flex items-center gap-1 rounded-md bg-[#8B2635] px-2 py-1 text-[11px] font-semibold text-white hover:opacity-90"
+                                >
+                                  Abrir no E-mail
+                                  <ExternalLink
+                                    className="h-3 w-3"
+                                    aria-hidden="true"
+                                  />
+                                </a>
+                              ) : null}
+                            </div>
+                          </div>
+                          <p className="text-xs font-semibold text-[#231B15]">
+                            Assunto: {aiRecoveryDrafts[story.id]!.emailSubject}
+                          </p>
+                          <p className="whitespace-pre-line text-xs leading-relaxed text-[#5C4D42]">
+                            {aiRecoveryDrafts[story.id]!.emailBody}
+                          </p>
+                        </div>
+                      </div>
+                    ) : null}
                   </li>
                 );
               })}

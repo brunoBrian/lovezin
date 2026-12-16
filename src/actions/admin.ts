@@ -21,6 +21,12 @@ import { sendEmail } from "@/lib/email/resend";
 import { issueMagicToken } from "@/lib/magic-token";
 import { PLANS, type PlanId } from "@/lib/plans";
 import { generateQrAssets } from "@/lib/qr/generate-a6";
+import {
+  generateRecoveryMessages,
+  type RecoveryMessagesResult,
+} from "@/lib/ai/narrator";
+import { isAiConfigured } from "@/lib/ai/provider";
+import { getOccasion } from "@/occasions";
 import { getStorage } from "@/lib/storage";
 
 export interface AdminLoginState {
@@ -593,4 +599,112 @@ export async function adminDeleteStoryAction(
   revalidatePath("/admin");
 
   return { ok: true, message: "História excluída permanentemente." };
+}
+
+export interface AdminAiRecoveryResult {
+  ok: boolean;
+  message: string;
+  data?: RecoveryMessagesResult & {
+    shareUrl: string;
+    recipientEmail: string | null;
+  };
+}
+
+/**
+ * Generates personalized WhatsApp and E-mail recovery copy using AI
+ * based on the actual saved progress of a draft/unpaid story.
+ */
+export async function adminGenerateRecoveryMessagesAction(
+  storyId: string,
+  discountPercent?: number | null
+): Promise<AdminAiRecoveryResult> {
+  const authenticated = await isAdminAuthenticated();
+  if (!authenticated) {
+    return { ok: false, message: "Sessão administrativa expirada." };
+  }
+
+  if (!isAiConfigured()) {
+    return {
+      ok: false,
+      message: "IA não configurada neste ambiente.",
+    };
+  }
+
+  const story = await prisma.story.findUnique({
+    where: { id: storyId },
+    select: {
+      id: true,
+      shortCode: true,
+      occasionId: true,
+      status: true,
+      creatorName: true,
+      creatorEmail: true,
+      recipientNames: true,
+      dedication: true,
+      discountPercent: true,
+      _count: {
+        select: {
+          moments: true,
+          media: true,
+        },
+      },
+    },
+  });
+
+  if (!story) {
+    return { ok: false, message: "História não encontrada." };
+  }
+
+  const appUrl = getAppUrl();
+
+  let shareUrl: string;
+  if (story.status === "PAID") {
+    shareUrl = `${appUrl}/h/${story.shortCode}`;
+  } else {
+    const { rawToken } = await issueMagicToken({
+      storyId: story.id,
+      email:
+        story.creatorEmail?.trim().toLowerCase() || "admin@recordarme.com.br",
+      purpose: "RESUME",
+      expiresAt: null,
+    });
+    shareUrl = `${appUrl}/editar?token=${rawToken}&purpose=RESUME`;
+  }
+
+  const occasion = getOccasion(story.occasionId);
+  const effectiveDiscount =
+    typeof discountPercent === "number" && discountPercent > 0
+      ? discountPercent
+      : story.discountPercent ?? null;
+
+  try {
+    const generated = await generateRecoveryMessages({
+      creatorName: story.creatorName,
+      recipientNames: story.recipientNames,
+      occasionLabel: occasion?.label ?? story.occasionId,
+      status: story.status,
+      photoCount: story._count.media,
+      momentCount: story._count.moments,
+      hasDedication: Boolean(story.dedication?.trim()),
+      discountPercent: effectiveDiscount,
+      shareUrl,
+    });
+
+    return {
+      ok: true,
+      message: "Mensagens personalizadas geradas com IA!",
+      data: {
+        whatsappMessage: generated.whatsappMessage,
+        emailSubject: generated.emailSubject,
+        emailBody: generated.emailBody,
+        shareUrl,
+        recipientEmail: story.creatorEmail,
+      },
+    };
+  } catch {
+    return {
+      ok: false,
+      message: "Não foi possível gerar as mensagens com IA agora.",
+    };
+  }
 }

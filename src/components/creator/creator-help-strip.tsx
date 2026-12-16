@@ -1,10 +1,11 @@
 "use client";
 
-import { Lock, Mic, Route, Sparkles, type LucideIcon } from "lucide-react";
+import { FileText, Lock, Mic, Route, Sparkles, type LucideIcon } from "lucide-react";
 import { useId } from "react";
 
 export interface CreatorHelpStripProps {
   onMagicDraft?: () => void;
+  onFreeTextTimeline?: () => void;
   onTellByAudio?: () => void;
   onNarrativeArc?: () => void;
   locked: { tellByAudio: boolean; arc: boolean };
@@ -24,6 +25,7 @@ interface Shortcut {
  */
 export function CreatorHelpStrip({
   onMagicDraft,
+  onFreeTextTimeline,
   onTellByAudio,
   onNarrativeArc,
   locked,
@@ -31,6 +33,7 @@ export function CreatorHelpStrip({
   const titleId = useId();
   const shortcuts: Shortcut[] = [
     { label: "Rascunho mágico", icon: Sparkles, onClick: onMagicDraft, locked: false },
+    { label: "Texto → Linha do tempo", icon: FileText, onClick: onFreeTextTimeline, locked: false },
     { label: "Conte por áudio", icon: Mic, onClick: onTellByAudio, locked: locked.tellByAudio },
     { label: "Arco com IA", icon: Route, onClick: onNarrativeArc, locked: locked.arc },
   ].filter((s) => s.onClick);

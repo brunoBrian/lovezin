@@ -148,7 +148,8 @@ export function buildNarratorSystemPrompt(
 
 async function runStructuredGeneration<TSchema extends z.ZodTypeAny>(params: {
   system: string;
-  prompt: string;
+  prompt?: string;
+  messages?: Parameters<typeof generateText>[0]["messages"];
   schema: TSchema;
   maxOutputTokens: number;
   env?: Record<string, string | undefined>;
@@ -156,10 +157,14 @@ async function runStructuredGeneration<TSchema extends z.ZodTypeAny>(params: {
   const { model, config } = getAiLanguageModel(params.env);
 
   try {
+    const promptOrMessages = params.messages
+      ? { messages: params.messages }
+      : { prompt: params.prompt ?? "" };
+
     const result = await generateText({
       model,
       system: params.system,
-      prompt: params.prompt,
+      ...promptOrMessages,
       output: Output.object({ schema: params.schema }),
       maxOutputTokens: params.maxOutputTokens,
       maxRetries: 0,
@@ -396,6 +401,275 @@ export async function generateNarrativeArc(
     intro: data.intro,
     epilogue: data.epilogue,
     transitions: data.transitions,
+    usage,
+  };
+}
+
+// --- New AI features: Poem/Letter, Photo Vision, Free-text Timeline, Admin Recovery ---
+
+const PoemOrLetterOutputSchema = z.object({
+  text: z.string().trim().min(1),
+});
+
+export interface GeneratePoemOrLetterParams {
+  occasion: OccasionConfig;
+  tone: Tone;
+  style: "poem" | "letter";
+  recipientNames: string[];
+  creatorName?: string | null;
+  dedication?: string | null;
+  intro?: string | null;
+  moments: Array<{ title: string; text: string; date?: string | null }>;
+  extraNotes?: string | null;
+}
+
+export async function generatePoemOrLetter(
+  params: GeneratePoemOrLetterParams
+): Promise<{ text: string; usage: AiGenerationMeta }> {
+  const system = buildNarratorSystemPrompt(params.occasion, params.tone);
+
+  const momentsSummary = params.moments
+    .slice(0, 12)
+    .map(
+      (m, i) =>
+        `- Momento ${i + 1}: ${m.title}${m.date ? ` (${m.date})` : ""}${m.text ? ` — ${m.text.slice(0, 240)}` : ""}`
+    )
+    .join("\n");
+
+  const styleInstruction =
+    params.style === "poem"
+      ? "Escreva um poema sob medida em português do Brasil, dividido em 3 a 5 estrofes curtas com ritmo natural e emocional (sem rimas forçadas ou clichês). Use quebras de linha entre versos e linhas em branco entre estrofes."
+      : "Escreva uma carta final emocionante e íntima em português do Brasil, com 2 a 4 parágrafos curtos, como se fosse escrita à mão para ser lida no celular no encerramento do presente.";
+
+  const prompt = [
+    styleInstruction,
+    "Use apenas os detalhes reais fornecidos abaixo — não invente fatos, datas ou nomes.",
+    "",
+    params.recipientNames.length > 0
+      ? `Destinatário(s): ${params.recipientNames.join(" e ")}`
+      : "",
+    params.creatorName ? `Quem está escrevendo: ${params.creatorName}` : "",
+    params.dedication ? `Dedicatória atual: ${params.dedication}` : "",
+    params.intro ? `Abertura atual: ${params.intro}` : "",
+    momentsSummary ? `Momentos vividos:\n${momentsSummary}` : "",
+    params.extraNotes?.trim()
+      ? `Pedido especial do autor: ${params.extraNotes.trim()}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const { data, usage } = await runStructuredGeneration({
+    system,
+    prompt,
+    schema: PoemOrLetterOutputSchema,
+    maxOutputTokens: 800,
+  });
+
+  return { text: data.text, usage };
+}
+
+const PhotoMomentOutputSchema = z.object({
+  suggestions: z
+    .array(
+      z.object({
+        title: z.string().trim().min(1),
+        text: z.string().trim().min(1),
+      })
+    )
+    .length(3),
+});
+
+export interface PhotoMomentSuggestion {
+  title: string;
+  text: string;
+}
+
+export interface GenerateMomentFromPhotoParams {
+  occasion: OccasionConfig;
+  tone: Tone;
+  imageUrl: string;
+  recipientNames: string[];
+  creatorName?: string | null;
+  hint?: string | null;
+}
+
+export async function generateMomentFromPhoto(
+  params: GenerateMomentFromPhotoParams
+): Promise<{
+  suggestions: [PhotoMomentSuggestion, PhotoMomentSuggestion, PhotoMomentSuggestion];
+  usage: AiGenerationMeta;
+}> {
+  const system = buildNarratorSystemPrompt(params.occasion, params.tone);
+
+  const promptText = [
+    "Observe com atenção esta fotografia e crie exatamente 3 opções diferentes de momento (título curto + texto emocionante de 2 a 4 frases) para a linha do tempo de uma história no Recordarme.",
+    "Regras importantes:",
+    "- Baseie-se no que realmente aparece na cena (ambiente, clima, gesto, expressão, objetos, luz) sem inventar nomes, datas ou cidades que não foram informados.",
+    "- Varie levemente a abordagem entre as 3 opções: 1) mais íntima/afetiva, 2) mais poética/sensorial, 3) mais leve/espontânea.",
+    params.recipientNames.length > 0
+      ? `Destinatário(s): ${params.recipientNames.join(" e ")}`
+      : "",
+    params.creatorName ? `Quem está escrevendo: ${params.creatorName}` : "",
+    params.hint?.trim()
+      ? `Contexto informado pelo usuário: ${params.hint.trim()}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const { data, usage } = await runStructuredGeneration({
+    system,
+    messages: [
+      {
+        role: "user",
+        content: [
+          { type: "image", image: new URL(params.imageUrl) },
+          { type: "text", text: promptText },
+        ],
+      },
+    ],
+    schema: PhotoMomentOutputSchema,
+    maxOutputTokens: 900,
+  });
+
+  return {
+    suggestions: data.suggestions as [
+      PhotoMomentSuggestion,
+      PhotoMomentSuggestion,
+      PhotoMomentSuggestion,
+    ],
+    usage,
+  };
+}
+
+const FreeTextTimelineOutputSchema = z.object({
+  moments: z.array(MagicDraftMomentSchema).min(2).max(8),
+});
+
+export interface GenerateTimelineFromFreeTextParams {
+  occasion: OccasionConfig;
+  tone: Tone;
+  recipientNames: string[];
+  creatorName?: string | null;
+  freeText: string;
+}
+
+export async function generateTimelineFromFreeText(
+  params: GenerateTimelineFromFreeTextParams
+): Promise<{
+  moments: Array<{ title: string; text: string; date: string | null }>;
+  usage: AiGenerationMeta;
+}> {
+  const system = buildNarratorSystemPrompt(params.occasion, params.tone);
+
+  const prompt = [
+    "O usuário escreveu abaixo um relato livre (ou anotações soltas) sobre a história.",
+    "Organize esse relato em uma linha do tempo com 2 a 8 momentos distintos e emocionantes, em ordem cronológica quando possível.",
+    "Para cada momento, retorne:",
+    "- title: título curto e marcante (3 a 8 palavras)",
+    "- text: descrição envolvente em 2 a 4 frases, preservando todos os fatos reais do texto original",
+    "- date: data ou período mencionado pelo usuário no formato YYYY-MM-DD se houver data exata, ou texto curto (ex.: 'Junho de 2023'), ou null se nenhuma data foi mencionada",
+    "Não invente acontecimentos nem datas.",
+    "",
+    params.recipientNames.length > 0
+      ? `Destinatário(s): ${params.recipientNames.join(" e ")}`
+      : "",
+    params.creatorName ? `Quem está escrevendo: ${params.creatorName}` : "",
+    "",
+    "Relato livre do usuário:",
+    params.freeText,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const { data, usage } = await runStructuredGeneration({
+    system,
+    prompt,
+    schema: FreeTextTimelineOutputSchema,
+    maxOutputTokens: 1600,
+  });
+
+  return { moments: data.moments, usage };
+}
+
+const RecoveryMessagesOutputSchema = z.object({
+  whatsappMessage: z.string().trim().min(1),
+  emailSubject: z.string().trim().min(1),
+  emailBody: z.string().trim().min(1),
+});
+
+export interface GenerateRecoveryMessagesParams {
+  creatorName: string | null;
+  recipientNames: string[];
+  occasionLabel: string;
+  status: "DRAFT" | "AWAITING_PAYMENT" | "PAID";
+  photoCount: number;
+  momentCount: number;
+  hasDedication: boolean;
+  discountPercent: number | null;
+  shareUrl: string;
+}
+
+export interface RecoveryMessagesResult {
+  whatsappMessage: string;
+  emailSubject: string;
+  emailBody: string;
+}
+
+export async function generateRecoveryMessages(
+  params: GenerateRecoveryMessagesParams
+): Promise<RecoveryMessagesResult & { usage: AiGenerationMeta }> {
+  const system = [
+    "Você escreve mensagens de recuperação de vendas humanas, calorosas e naturais em português do Brasil para o Recordarme (plataforma de presentes digitais personalizados).",
+    "Evite linguagem robótica, sensacionalismo ou excesso de exclamações/emojis.",
+    "Fale de pessoa para pessoa, citando detalhes reais do progresso da história (como nomes ou quantidade de fotos/momentos já salvos) para mostrar cuidado genuíno.",
+    "Sempre inclua exatamente o link fornecido sem alterá-lo.",
+  ].join("\n");
+
+  const progressDetails: string[] = [];
+  if (params.photoCount > 0) {
+    progressDetails.push(
+      `${params.photoCount} ${params.photoCount === 1 ? "foto" : "fotos"} já enviadas`
+    );
+  }
+  if (params.momentCount > 0) {
+    progressDetails.push(
+      `${params.momentCount} ${params.momentCount === 1 ? "momento" : "momentos"} criados`
+    );
+  }
+  if (params.hasDedication) {
+    progressDetails.push("dedicatória já escrita");
+  }
+
+  const prompt = [
+    "Gere duas mensagens personalizadas de recuperação para este rascunho:",
+    "1) whatsappMessage: mensagem curta (3 a 5 linhas) para WhatsApp, simpática e direta, com o link no final.",
+    "2) emailSubject: assunto de e-mail curto (até 65 caracteres), humano e com alta taxa de abertura.",
+    "3) emailBody: corpo de e-mail curto (2 a 3 parágrafos), acolhedor, mencionando o progresso salvo e convidando a finalizar pelo link.",
+    "",
+    `Nome do criador(a): ${params.creatorName?.trim() || "(não informado)"}`,
+    `Destinatário(s): ${params.recipientNames.length > 0 ? params.recipientNames.join(" e ") : "(não informado)"}`,
+    `Ocasião: ${params.occasionLabel}`,
+    `Etapa atual: ${params.status === "AWAITING_PAYMENT" ? "Gerou Pix mas ainda não concluiu o pagamento" : "Começou a montar o rascunho mas ainda não finalizou"}`,
+    `Progresso salvo: ${progressDetails.length > 0 ? progressDetails.join(", ") : "rascunho inicial"}`,
+    params.discountPercent && params.discountPercent > 0
+      ? `Oferta exclusiva ativa: ${params.discountPercent}% OFF já aplicado automaticamente no link (válido por tempo limitado)`
+      : "Sem cupom de desconto ativo (foco em ajudar a concluir e lembrar que tudo está salvo)",
+    `Link exato para continuar: ${params.shareUrl}`,
+  ].join("\n");
+
+  const { data, usage } = await runStructuredGeneration({
+    system,
+    prompt,
+    schema: RecoveryMessagesOutputSchema,
+    maxOutputTokens: 700,
+  });
+
+  return {
+    whatsappMessage: data.whatsappMessage,
+    emailSubject: data.emailSubject,
+    emailBody: data.emailBody,
     usage,
   };
 }

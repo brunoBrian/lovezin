@@ -8,6 +8,7 @@ import {
   GripVertical,
   Lock,
   Plus,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import {
@@ -19,12 +20,14 @@ import {
   useState,
   type RefObject,
 } from "react";
+import { generateMomentFromPhotoAction } from "@/actions/ai";
 import {
   addMomentAction,
   deleteMomentAction,
   reorderMomentsAction,
   updateMomentAction,
 } from "@/actions/moments";
+import type { PhotoMomentSuggestion } from "@/lib/ai/narrator";
 import { deleteMediaAction } from "@/actions/story";
 import {
   getUpgradePriceCents,
@@ -206,6 +209,11 @@ export function MomentsEditor({
   const [newIsSealed, setNewIsSealed] = useState(false);
   const [newUnlockAt, setNewUnlockAt] = useState("");
   const [newPhoto, setNewPhoto] = useState<UploadedPhoto | null>(null);
+  const [photoAiLoading, setPhotoAiLoading] = useState(false);
+  const [photoAiError, setPhotoAiError] = useState<string | null>(null);
+  const [photoAiSuggestions, setPhotoAiSuggestions] = useState<
+    PhotoMomentSuggestion[]
+  >([]);
   const [unlockAtDrafts, setUnlockAtDrafts] = useState<Record<string, string>>(
     {}
   );
@@ -410,6 +418,8 @@ export function MomentsEditor({
       setNewIsSealed(false);
       setNewUnlockAt("");
       setNewPhoto(null);
+      setPhotoAiSuggestions([]);
+      setPhotoAiError(null);
     });
 
     return {
@@ -1054,7 +1064,11 @@ export function MomentsEditor({
           disabled={disabled || isAdding}
           onUploaded={(photo) => {
             const prevMediaId = newPhoto?.mediaId;
-            startTransition(() => setNewPhoto(photo));
+            startTransition(() => {
+              setNewPhoto(photo);
+              setPhotoAiSuggestions([]);
+              setPhotoAiError(null);
+            });
             if (prevMediaId && prevMediaId !== photo.mediaId) {
               void deleteMediaAction(storyId, prevMediaId);
             }
@@ -1063,12 +1077,96 @@ export function MomentsEditor({
             newPhoto
               ? () => {
                   const mediaId = newPhoto.mediaId;
-                  startTransition(() => setNewPhoto(null));
+                  startTransition(() => {
+                    setNewPhoto(null);
+                    setPhotoAiSuggestions([]);
+                    setPhotoAiError(null);
+                  });
                   void deleteMediaAction(storyId, mediaId);
                 }
               : undefined
           }
         />
+
+        {newPhoto && !disabled ? (
+          <div className="flex flex-col gap-2.5 rounded-xl border border-brand/25 bg-brand/5 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-medium text-ink">
+                Quer que a IA escreva este momento olhando a foto?
+              </p>
+              <button
+                type="button"
+                disabled={photoAiLoading || isAdding}
+                onClick={() => {
+                  setPhotoAiLoading(true);
+                  setPhotoAiError(null);
+                  void generateMomentFromPhotoAction({
+                    storyId,
+                    mediaId: newPhoto.mediaId,
+                    toneId: tones[0]?.id,
+                    hint: [newTitle.trim(), newText.trim()]
+                      .filter(Boolean)
+                      .join(" — "),
+                  }).then((res) => {
+                    startTransition(() => {
+                      setPhotoAiLoading(false);
+                      if (res.status === "success") {
+                        setPhotoAiSuggestions(res.suggestions);
+                      } else {
+                        setPhotoAiError(res.message);
+                      }
+                    });
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+              >
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                {photoAiLoading
+                  ? "Analisando foto..."
+                  : "Criar texto a partir da foto (IA)"}
+              </button>
+            </div>
+
+            {photoAiError ? (
+              <p role="alert" className="text-xs font-medium text-red-700">
+                {photoAiError}
+              </p>
+            ) : null}
+
+            {photoAiSuggestions.length > 0 ? (
+              <div className="grid grid-cols-1 gap-2">
+                {photoAiSuggestions.map((sug, idx) => (
+                  <div
+                    key={idx}
+                    className="flex flex-col gap-1.5 rounded-lg border border-line bg-white p-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm font-semibold text-ink">
+                        {sug.title}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          startTransition(() => {
+                            setNewTitle(sug.title);
+                            setNewText(sug.text);
+                            setPhotoAiSuggestions([]);
+                          });
+                        }}
+                        className="shrink-0 rounded-md border border-brand/30 bg-brand/5 px-2.5 py-1 text-xs font-semibold text-brand transition hover:bg-brand/15"
+                      >
+                        Usar esta
+                      </button>
+                    </div>
+                    <p className="text-xs leading-relaxed text-ink-soft">
+                      {sug.text}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
 
         <div className="rounded-lg border border-line bg-white p-3">
           {sealedLocked && upgradeToInesquecivelCents !== null ? (

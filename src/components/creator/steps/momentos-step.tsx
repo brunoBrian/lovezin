@@ -285,6 +285,8 @@ export function MomentosStep({
 
       <div hidden={subStep !== "carta"}>
         <CartaFinal
+          storyId={storyId}
+          tones={props.occasion.ai.tones}
           epilogue={props.epilogue}
           setEpilogue={props.setEpilogue}
           persistPatch={props.persistPatch}

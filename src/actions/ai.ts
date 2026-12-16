@@ -6,11 +6,16 @@ import { prisma } from "@/lib/db";
 import {
   AiOutputValidationError,
   generateMagicDraft,
+  generateMomentFromPhoto,
   generateMomentRewrites,
   generateNarrativeArc,
+  generatePoemOrLetter,
+  generateTimelineFromFreeText,
   spellCheckTexts,
   type MagicDraftAnswer,
+  type PhotoMomentSuggestion,
 } from "@/lib/ai/narrator";
+import { getStorage } from "@/lib/storage";
 import {
   AiUnavailableError,
   isAiConfigured,
@@ -1094,4 +1099,496 @@ export async function persistMagicDraftAction(
 
   revalidateStoryIfPaid(story);
   return { ok: true, data: { moments: createdMoments } };
+}
+
+// --- 1. Poema ou Carta sob medida ---
+
+export type PoemOrLetterActionState =
+  | { status: "idle" }
+  | {
+      status: "success";
+      text: string;
+      style: "poem" | "letter";
+      tone: string;
+      remaining: number;
+    }
+  | {
+      status: "quota_exceeded";
+      reason: AiQuotaDenialReason;
+      message: string;
+    }
+  | {
+      status: "unavailable";
+      message: string;
+    }
+  | {
+      status: "error";
+      message: string;
+    };
+
+const PoemOrLetterFormSchema = z.object({
+  storyId: z.string().trim().min(1),
+  style: z.enum(["poem", "letter"]).default("poem"),
+  toneId: z.string().trim().min(1).optional(),
+  extraNotes: z.string().trim().max(500).optional(),
+});
+
+export async function generatePoemOrLetterAction(
+  _prevState: PoemOrLetterActionState,
+  formData: FormData
+): Promise<PoemOrLetterActionState> {
+  const parsed = PoemOrLetterFormSchema.safeParse({
+    storyId: getFormString(formData, "storyId"),
+    style: getFormString(formData, "style") ?? "poem",
+    toneId: getFormString(formData, "toneId"),
+    extraNotes: getFormString(formData, "extraNotes"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      message: "Dados inválidos para gerar o texto.",
+    };
+  }
+
+  const auth = await authorizeStoryMutation(parsed.data.storyId);
+  if (!auth.ok) {
+    return { status: "error", message: auth.error };
+  }
+
+  if (!isAiConfigured()) {
+    return { status: "unavailable", message: AI_UNAVAILABLE_MESSAGE };
+  }
+
+  const story = await prisma.story.findUnique({
+    where: { id: auth.story.id },
+    select: {
+      id: true,
+      occasionId: true,
+      status: true,
+      planId: true,
+      recipientNames: true,
+      creatorName: true,
+      dedication: true,
+      intro: true,
+      moments: {
+        orderBy: { position: "asc" },
+        select: { title: true, text: true, date: true },
+      },
+    },
+  });
+
+  if (!story) {
+    return { status: "error", message: "História não encontrada." };
+  }
+
+  const occasion = getOccasion(story.occasionId);
+  if (!occasion) {
+    return { status: "error", message: "Ocasião da história não encontrada." };
+  }
+
+  const ipHash = await getClientIpHash();
+  const quota = await checkAiQuota({
+    storyId: story.id,
+    storyStatus: story.status,
+    planId: story.planId as PlanId | null,
+    feature: "rewrite",
+    ipHash,
+  });
+
+  if (!quota.allowed) {
+    return {
+      status: "quota_exceeded",
+      reason: quota.reason,
+      message: getQuotaExceededMessage(quota.reason, "rewrite"),
+    };
+  }
+
+  const tone = resolveTone(occasion, parsed.data.toneId);
+  if (!tone) {
+    return { status: "error", message: "Tom de narrativa inválido." };
+  }
+
+  try {
+    const generated = await generatePoemOrLetter({
+      occasion,
+      tone,
+      style: parsed.data.style,
+      recipientNames: story.recipientNames,
+      creatorName: story.creatorName,
+      dedication: story.dedication,
+      intro: story.intro,
+      moments: story.moments,
+      extraNotes: parsed.data.extraNotes,
+    });
+
+    await recordAiUsage({
+      storyId: story.id,
+      feature: "rewrite",
+      model: generated.usage.model,
+      inputTokens: generated.usage.inputTokens,
+      outputTokens: generated.usage.outputTokens,
+      costUsdMicros: generated.usage.costUsdMicros,
+      ipHash,
+    });
+
+    return {
+      status: "success",
+      text: generated.text,
+      style: parsed.data.style,
+      tone: tone.id,
+      remaining: Math.max(0, quota.remaining - 1),
+    };
+  } catch (error) {
+    if (error instanceof AiUnavailableError) {
+      return { status: "unavailable", message: AI_UNAVAILABLE_MESSAGE };
+    }
+    if (error instanceof AiOutputValidationError) {
+      return { status: "error", message: error.message };
+    }
+    return {
+      status: "error",
+      message: "Não foi possível gerar o texto agora. Tente novamente.",
+    };
+  }
+}
+
+// --- 2. Foto -> Momento pronto (IA com Visão) ---
+
+export type PhotoToMomentResult =
+  | {
+      status: "success";
+      suggestions: [
+        PhotoMomentSuggestion,
+        PhotoMomentSuggestion,
+        PhotoMomentSuggestion,
+      ];
+      tone: string;
+      remaining: number;
+    }
+  | {
+      status: "quota_exceeded";
+      reason: AiQuotaDenialReason;
+      message: string;
+    }
+  | {
+      status: "unavailable";
+      message: string;
+    }
+  | {
+      status: "error";
+      message: string;
+    };
+
+export async function generateMomentFromPhotoAction(input: {
+  storyId: string;
+  mediaId: string;
+  toneId?: string;
+  hint?: string;
+}): Promise<PhotoToMomentResult> {
+  const storyId = input.storyId?.trim();
+  const mediaId = input.mediaId?.trim();
+  if (!storyId || !mediaId) {
+    return { status: "error", message: "Foto ou história inválida." };
+  }
+
+  const auth = await authorizeStoryMutation(storyId);
+  if (!auth.ok) {
+    return { status: "error", message: auth.error };
+  }
+
+  if (!isAiConfigured()) {
+    return { status: "unavailable", message: AI_UNAVAILABLE_MESSAGE };
+  }
+
+  const [story, media] = await Promise.all([
+    prisma.story.findUnique({
+      where: { id: auth.story.id },
+      select: {
+        id: true,
+        occasionId: true,
+        status: true,
+        planId: true,
+        recipientNames: true,
+        creatorName: true,
+      },
+    }),
+    prisma.media.findFirst({
+      where: {
+        id: mediaId,
+        storyId: auth.story.id,
+        kind: "PHOTO",
+      },
+      select: { id: true, storageKey: true },
+    }),
+  ]);
+
+  if (!story) {
+    return { status: "error", message: "História não encontrada." };
+  }
+  if (!media) {
+    return { status: "error", message: "Foto não encontrada nesta história." };
+  }
+
+  const occasion = getOccasion(story.occasionId);
+  if (!occasion) {
+    return { status: "error", message: "Ocasião da história não encontrada." };
+  }
+
+  const ipHash = await getClientIpHash();
+  const quota = await checkAiQuota({
+    storyId: story.id,
+    storyStatus: story.status,
+    planId: story.planId as PlanId | null,
+    feature: "rewrite",
+    ipHash,
+  });
+
+  if (!quota.allowed) {
+    return {
+      status: "quota_exceeded",
+      reason: quota.reason,
+      message: getQuotaExceededMessage(quota.reason, "rewrite"),
+    };
+  }
+
+  const tone = resolveTone(occasion, input.toneId);
+  if (!tone) {
+    return { status: "error", message: "Tom de narrativa inválido." };
+  }
+
+  try {
+    const storage = getStorage();
+    const signedUrl = await storage.getSignedReadUrl(media.storageKey, 600);
+
+    const generated = await generateMomentFromPhoto({
+      occasion,
+      tone,
+      imageUrl: signedUrl,
+      recipientNames: story.recipientNames,
+      creatorName: story.creatorName,
+      hint: input.hint,
+    });
+
+    await recordAiUsage({
+      storyId: story.id,
+      feature: "rewrite",
+      model: generated.usage.model,
+      inputTokens: generated.usage.inputTokens,
+      outputTokens: generated.usage.outputTokens,
+      costUsdMicros: generated.usage.costUsdMicros,
+      ipHash,
+    });
+
+    return {
+      status: "success",
+      suggestions: generated.suggestions,
+      tone: tone.id,
+      remaining: Math.max(0, quota.remaining - 1),
+    };
+  } catch (error) {
+    if (error instanceof AiUnavailableError) {
+      return { status: "unavailable", message: AI_UNAVAILABLE_MESSAGE };
+    }
+    if (error instanceof AiOutputValidationError) {
+      return { status: "error", message: error.message };
+    }
+    return {
+      status: "error",
+      message:
+        "Não foi possível analisar a foto agora. Tente novamente em instantes.",
+    };
+  }
+}
+
+// --- 3. Transformar texto solto em Linha do Tempo ---
+
+export type FreeTextTimelineActionState =
+  | { status: "idle" }
+  | {
+      status: "success";
+      moments: GeneratedDraftMoment[];
+      tone: string;
+      remaining: number;
+    }
+  | {
+      status: "quota_exceeded";
+      reason: AiQuotaDenialReason;
+      message: string;
+    }
+  | {
+      status: "unavailable";
+      message: string;
+    }
+  | {
+      status: "error";
+      message: string;
+    };
+
+const FreeTextTimelineFormSchema = z.object({
+  storyId: z.string().trim().min(1),
+  freeText: z
+    .string()
+    .trim()
+    .min(20, "Escreva pelo menos 20 caracteres contando um pouco da história.")
+    .max(6000, "O texto pode ter no máximo 6.000 caracteres."),
+  toneId: z.string().trim().min(1).optional(),
+});
+
+export async function generateTimelineFromFreeTextAction(
+  _prevState: FreeTextTimelineActionState,
+  formData: FormData
+): Promise<FreeTextTimelineActionState> {
+  const parsed = FreeTextTimelineFormSchema.safeParse({
+    storyId: getFormString(formData, "storyId"),
+    freeText: getFormString(formData, "freeText") ?? "",
+    toneId: getFormString(formData, "toneId"),
+  });
+
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0]?.message;
+    return {
+      status: "error",
+      message: firstIssue || "Informe um texto para gerar a linha do tempo.",
+    };
+  }
+
+  const auth = await authorizeStoryMutation(parsed.data.storyId);
+  if (!auth.ok) {
+    return { status: "error", message: auth.error };
+  }
+
+  if (!isAiConfigured()) {
+    return { status: "unavailable", message: AI_UNAVAILABLE_MESSAGE };
+  }
+
+  const story = await prisma.story.findUnique({
+    where: { id: auth.story.id },
+    select: {
+      id: true,
+      shortCode: true,
+      occasionId: true,
+      status: true,
+      planId: true,
+      recipientNames: true,
+      creatorName: true,
+    },
+  });
+
+  if (!story) {
+    return { status: "error", message: "História não encontrada." };
+  }
+
+  const occasion = getOccasion(story.occasionId);
+  if (!occasion) {
+    return { status: "error", message: "Ocasião da história não encontrada." };
+  }
+
+  const ipHash = await getClientIpHash();
+  const quota = await checkAiQuota({
+    storyId: story.id,
+    storyStatus: story.status,
+    planId: story.planId as PlanId | null,
+    feature: "magic_draft",
+    ipHash,
+  });
+
+  if (!quota.allowed) {
+    return {
+      status: "quota_exceeded",
+      reason: quota.reason,
+      message: getQuotaExceededMessage(quota.reason, "magic_draft"),
+    };
+  }
+
+  const tone = resolveTone(occasion, parsed.data.toneId);
+  if (!tone) {
+    return { status: "error", message: "Tom de narrativa inválido." };
+  }
+
+  try {
+    const generated = await generateTimelineFromFreeText({
+      occasion,
+      tone,
+      recipientNames: story.recipientNames,
+      creatorName: story.creatorName,
+      freeText: parsed.data.freeText,
+    });
+
+    let momentsToPersist = generated.moments;
+    if (story.status === "PAID" && story.planId) {
+      const plan = getPlan(story.planId as PlanId);
+      if (plan.maxMoments !== null) {
+        const existingCount = await prisma.moment.count({
+          where: { storyId: story.id },
+        });
+        const remainingSlots = Math.max(0, plan.maxMoments - existingCount);
+        momentsToPersist = generated.moments.slice(0, remainingSlots);
+      }
+    }
+
+    const lastMoment = await prisma.moment.findFirst({
+      where: { storyId: story.id },
+      orderBy: { position: "desc" },
+      select: { position: true },
+    });
+    const startPosition = lastMoment ? lastMoment.position + 1 : 0;
+
+    const createdMoments = await prisma.$transaction(async (tx) => {
+      const created: GeneratedDraftMoment[] = [];
+      for (let idx = 0; idx < momentsToPersist.length; idx += 1) {
+        const item = momentsToPersist[idx]!;
+        const row = await tx.moment.create({
+          data: {
+            storyId: story.id,
+            position: startPosition + idx,
+            title: item.title,
+            text: item.text,
+            date: item.date ?? null,
+            kind: "STANDARD",
+          },
+          select: {
+            id: true,
+            title: true,
+            text: true,
+            date: true,
+            position: true,
+          },
+        });
+        created.push(row);
+      }
+      return created;
+    });
+
+    await recordAiUsage({
+      storyId: story.id,
+      feature: "magic_draft",
+      model: generated.usage.model,
+      inputTokens: generated.usage.inputTokens,
+      outputTokens: generated.usage.outputTokens,
+      costUsdMicros: generated.usage.costUsdMicros,
+      ipHash,
+    });
+
+    revalidateStoryIfPaid(story);
+
+    return {
+      status: "success",
+      moments: createdMoments,
+      tone: tone.id,
+      remaining: Math.max(0, quota.remaining - 1),
+    };
+  } catch (error) {
+    if (error instanceof AiUnavailableError) {
+      return { status: "unavailable", message: AI_UNAVAILABLE_MESSAGE };
+    }
+    if (error instanceof AiOutputValidationError) {
+      return { status: "error", message: error.message };
+    }
+    return {
+      status: "error",
+      message:
+        "Não foi possível organizar a linha do tempo agora. Tente novamente.",
+    };
+  }
 }

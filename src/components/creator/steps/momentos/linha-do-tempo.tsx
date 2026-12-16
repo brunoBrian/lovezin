@@ -22,6 +22,7 @@ import {
   type NarrationAudioInfo,
 } from "../../tell-by-audio-panel";
 import { UpgradeNotice } from "../../upgrade-notice";
+import { FreeTextTimelinePanel } from "./free-text-timeline-panel";
 import { HelpDialog } from "./help-dialog";
 import { NarrativeArcPanel } from "./narrative-arc-panel";
 
@@ -55,7 +56,7 @@ export interface LinhaDoTempoProps {
   momentDraftRef?: RefObject<UnsavedMomentHandle | null>;
 }
 
-type HelpPanel = "audio" | "arc" | null;
+type HelpPanel = "audio" | "arc" | "freetext" | null;
 
 export function LinhaDoTempo({
   storyId,
@@ -120,6 +121,9 @@ export function LinhaDoTempo({
             ? undefined
             : () => startTransition(() => setMagicDraftOpen(true))
         }
+        onFreeTextTimeline={
+          isFormDisabled ? undefined : () => setHelpPanel("freetext")
+        }
         onTellByAudio={() => setHelpPanel("audio")}
         onNarrativeArc={isFormDisabled ? undefined : () => setHelpPanel("arc")}
         locked={{ tellByAudio: tellByAudioLocked, arc: arcLocked }}
@@ -173,6 +177,37 @@ export function LinhaDoTempo({
             onBusyChange={setAudioBusy}
           />
         )}
+      </HelpDialog>
+
+      <HelpDialog
+        open={helpPanel === "freetext"}
+        onOpenChange={(open) => setHelpPanel(open ? "freetext" : null)}
+        title="Transformar texto solto em Linha do Tempo"
+      >
+        <FreeTextTimelinePanel
+          storyId={storyId}
+          tones={occasion.ai.tones}
+          disabled={isFormDisabled}
+          onMomentsGenerated={(created) => {
+            startTransition(() => {
+              setMoments((prev) => [
+                ...prev,
+                ...created.map((m) => ({
+                  id: m.id,
+                  position: m.position,
+                  kind: "STANDARD" as const,
+                  title: m.title,
+                  text: m.text,
+                  date: m.date ?? null,
+                  transition: null,
+                  photoUrl: null,
+                  photoMediaId: null,
+                })),
+              ]);
+              setHelpPanel(null);
+            });
+          }}
+        />
       </HelpDialog>
 
       <HelpDialog
