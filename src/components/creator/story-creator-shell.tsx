@@ -3,6 +3,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import Link from "next/link";
 import {
+  AlertTriangle,
   Bookmark,
   Check,
   ExternalLink,
@@ -63,7 +64,10 @@ import {
   MagicDraftModal,
   type MagicDraftResultPayload,
 } from "./magic-draft-modal";
-import { type CreatorMoment } from "./moments-editor";
+import {
+  type CreatorMoment,
+  type UnsavedMomentHandle,
+} from "./moments-editor";
 import { type GalleryVideoInfo } from "./gallery-video-uploader";
 import { type UploadedPhoto } from "./photo-uploader";
 import {
@@ -308,10 +312,52 @@ export function StoryCreatorShell({
     setMomentosMounted(true);
   }
 
+  const momentDraftRef = useRef<UnsavedMomentHandle | null>(null);
+  const [pendingLeave, setPendingLeave] = useState<{
+    proceed: () => void;
+    hasTitle: boolean;
+  } | null>(null);
+  const [pendingMomentSaving, setPendingMomentSaving] = useState(false);
+  const [pendingMomentError, setPendingMomentError] = useState<string | null>(
+    null
+  );
+
+  function guardUnsavedMoment(proceed: () => void) {
+    if (
+      step === "momentos" &&
+      momentosSubStep === "linha-do-tempo" &&
+      momentDraftRef.current?.hasUnsavedDraft()
+    ) {
+      setPendingMomentError(null);
+      setPendingLeave({
+        proceed,
+        hasTitle: momentDraftRef.current.hasTitle(),
+      });
+      return;
+    }
+    proceed();
+  }
+
+  function handleSelectStepGuarded(nextStep: CreatorStepId) {
+    if (nextStep === step) return;
+    guardUnsavedMoment(() => {
+      startTransition(() => setStep(nextStep));
+    });
+  }
+
+  function handleMomentosSubStepGuarded(nextSubStep: MomentosSubStep) {
+    if (nextSubStep === momentosSubStep) return;
+    guardUnsavedMoment(() => {
+      startTransition(() => setMomentosSubStep(nextSubStep));
+    });
+  }
+
   function goToStep(target: CreatorStepId, subStep?: MomentosSubStep) {
-    startTransition(() => {
-      if (subStep) setMomentosSubStep(subStep);
-      setStep(target);
+    guardUnsavedMoment(() => {
+      startTransition(() => {
+        if (subStep) setMomentosSubStep(subStep);
+        setStep(target);
+      });
     });
   }
 
@@ -904,8 +950,8 @@ export function StoryCreatorShell({
         };
       case "momentos": {
         const nav = getMomentosNavigation(momentosSubStep, {
-          onSubStepChange: setMomentosSubStep,
-          setStep,
+          onSubStepChange: handleMomentosSubStepGuarded,
+          setStep: handleSelectStepGuarded,
         });
         return {
           onBack: nav.back,
@@ -1214,7 +1260,7 @@ export function StoryCreatorShell({
         steps={STEPS.map((s) => s.id)}
         statuses={stepStatuses}
         labels={stepLabels}
-        onSelect={setStep}
+        onSelect={handleSelectStepGuarded}
       />
 
       <div className="grid grid-cols-1 gap-8 pb-28 lg:grid-cols-12 lg:pb-0">
@@ -1235,7 +1281,15 @@ export function StoryCreatorShell({
               counterStartAt={counterStartAt}
               setCounterDateError={setCounterDateError}
               handleToggleAllFields={handleToggleAllFields}
-              setStep={setStep}
+              setStep={(next) => {
+                if (typeof next === "function") {
+                  guardUnsavedMoment(() =>
+                    startTransition(() => setStep(next))
+                  );
+                } else {
+                  handleSelectStepGuarded(next);
+                }
+              }}
               setMagicDraftOpen={setMagicDraftOpen}
               mode={mode}
               maxRecipientNames={maxRecipientNames}
@@ -1272,7 +1326,8 @@ export function StoryCreatorShell({
               active={step === "momentos"}
               subStep={momentosSubStep}
               isPreparingDraft={bootstrapping}
-              onSubStepChange={setMomentosSubStep}
+              onSubStepChange={handleMomentosSubStepGuarded}
+              momentDraftRef={momentDraftRef}
               maxMoments={maxMoments}
               momentsAtLimit={momentsAtLimit}
               moments={moments}
@@ -1311,7 +1366,15 @@ export function StoryCreatorShell({
               epilogue={epilogue}
               setEpilogue={setEpilogue}
               persistPatch={persistPatch}
-              setStep={setStep}
+              setStep={(next) => {
+                if (typeof next === "function") {
+                  guardUnsavedMoment(() =>
+                    startTransition(() => setStep(next))
+                  );
+                } else {
+                  handleSelectStepGuarded(next);
+                }
+              }}
               goToPlans={goToPlans}
               planExcesses={planExcesses}
               momentsOverLimitFrom={momentsOverLimit}
@@ -1338,7 +1401,15 @@ export function StoryCreatorShell({
               musicLocked={musicLocked}
               musicUrl={musicUrl}
               setMusicUrl={setMusicUrl}
-              setStep={setStep}
+              setStep={(next) => {
+                if (typeof next === "function") {
+                  guardUnsavedMoment(() =>
+                    startTransition(() => setStep(next))
+                  );
+                } else {
+                  handleSelectStepGuarded(next);
+                }
+              }}
               goToPlans={goToPlans}
               planExcesses={planExcesses}
             />
@@ -1351,7 +1422,15 @@ export function StoryCreatorShell({
               dedication={dedication}
               moments={moments}
               galleryPhotos={galleryPhotos}
-              setStep={setStep}
+              setStep={(next) => {
+                if (typeof next === "function") {
+                  guardUnsavedMoment(() =>
+                    startTransition(() => setStep(next))
+                  );
+                } else {
+                  handleSelectStepGuarded(next);
+                }
+              }}
               goToPlans={goToPlans}
               storyId={storyId}
               spellCheckStatus={spellCheckStatus}
@@ -1558,6 +1637,119 @@ export function StoryCreatorShell({
                 galleryVideoUrl={galleryVideo?.url ?? null}
                 className="min-h-[60vh]"
               />
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+      <Dialog.Root
+        open={pendingLeave !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && !pendingMomentSaving) {
+            setPendingLeave(null);
+            setPendingMomentError(null);
+          }
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-neutral-950/60 backdrop-blur-[2px]" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-line bg-white p-5 shadow-2xl focus:outline-none sm:p-6">
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div className="flex-1">
+                <Dialog.Title className="text-base font-semibold text-ink">
+                  Você tem um momento não salvo
+                </Dialog.Title>
+                <Dialog.Description className="mt-1 text-sm text-ink-soft">
+                  {pendingLeave?.hasTitle
+                    ? 'Você preencheu um novo momento, mas ainda não clicou em "Adicionar momento". O que deseja fazer?'
+                    : 'Você começou a preencher um novo momento (foto ou texto), mas ainda falta informar o título e clicar em "Adicionar momento".'}
+                </Dialog.Description>
+              </div>
+            </div>
+
+            {pendingMomentError ? (
+              <p
+                role="alert"
+                className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+              >
+                {pendingMomentError}
+              </p>
+            ) : null}
+
+            <div className="mt-5 flex flex-col gap-2">
+              {pendingLeave?.hasTitle ? (
+                <Button
+                  variant="primary"
+                  type="button"
+                  disabled={pendingMomentSaving}
+                  onClick={() => {
+                    const action = pendingLeave.proceed;
+                    setPendingMomentSaving(true);
+                    setPendingMomentError(null);
+                    void momentDraftRef.current
+                      ?.savePendingDraft()
+                      .then((res) => {
+                        setPendingMomentSaving(false);
+                        if (res && res.ok) {
+                          setPendingLeave(null);
+                          action();
+                        } else {
+                          setPendingMomentError(
+                            res && !res.ok
+                              ? res.error
+                              : "Não foi possível salvar o momento."
+                          );
+                        }
+                      });
+                  }}
+                >
+                  {pendingMomentSaving
+                    ? "Salvando momento..."
+                    : "Salvar momento e continuar"}
+                </Button>
+              ) : (
+                <Button
+                  variant="primary"
+                  type="button"
+                  onClick={() => {
+                    setPendingLeave(null);
+                    setPendingMomentError(null);
+                    momentDraftRef.current?.focusTitle();
+                  }}
+                >
+                  Voltar e completar título
+                </Button>
+              )}
+
+              <button
+                type="button"
+                disabled={pendingMomentSaving}
+                onClick={() => {
+                  const action = pendingLeave?.proceed;
+                  setPendingLeave(null);
+                  setPendingMomentError(null);
+                  action?.();
+                }}
+                className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-2.5 text-sm font-semibold text-amber-900 transition hover:bg-amber-100 disabled:opacity-50"
+              >
+                Continuar sem salvar
+              </button>
+
+              {pendingLeave?.hasTitle ? (
+                <button
+                  type="button"
+                  disabled={pendingMomentSaving}
+                  onClick={() => {
+                    setPendingLeave(null);
+                    setPendingMomentError(null);
+                  }}
+                  className="rounded-xl border border-line bg-white px-4 py-2 text-sm font-medium text-ink-soft transition hover:bg-cream disabled:opacity-50"
+                >
+                  Voltar para editar
+                </button>
+              ) : null}
             </div>
           </Dialog.Content>
         </Dialog.Portal>

@@ -10,7 +10,15 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { startTransition, useActionState, useId, useState } from "react";
+import {
+  startTransition,
+  useActionState,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import {
   addMomentAction,
   deleteMomentAction,
@@ -48,6 +56,14 @@ export interface CreatorMoment {
   mediaDurationSec?: number | null;
 }
 
+export interface UnsavedMomentHandle {
+  hasUnsavedDraft: () => boolean;
+  hasTitle: () => boolean;
+  savePendingDraft: () => Promise<{ ok: true } | { ok: false; error: string }>;
+  discardPendingDraft: () => void;
+  focusTitle: () => void;
+}
+
 export interface MomentsEditorProps {
   storyId: string;
   moments: CreatorMoment[];
@@ -63,6 +79,8 @@ export interface MomentsEditorProps {
   overLimitFrom?: number | null;
   /** Nome do plano em vigor, para o selo "Fora do {planName}". */
   planName?: string;
+  /** Ref opcional para inspecionar/salvar/descartar rascunho pendente ao sair da etapa. */
+  draftRef?: RefObject<UnsavedMomentHandle | null>;
 }
 
 interface AddMomentFormState {
@@ -171,6 +189,7 @@ export function MomentsEditor({
   onRequestUpgrade,
   overLimitFrom = null,
   planName,
+  draftRef,
 }: MomentsEditorProps) {
   const titleId = useId();
   const dateId = useId();
@@ -178,6 +197,7 @@ export function MomentsEditor({
   const transitionId = useId();
   const newSealedId = useId();
   const newUnlockAtId = useId();
+  const titleInputRef = useRef<HTMLInputElement>(null);
 
   const [newTitle, setNewTitle] = useState("");
   const [newDate, setNewDate] = useState("");
@@ -206,6 +226,113 @@ export function MomentsEditor({
   const momentsAtLimit = maxMoments !== null && moments.length >= maxMoments;
 
   const sortedMoments = [...moments].sort((a, b) => a.position - b.position);
+
+  useImperativeHandle(draftRef, () => ({
+    hasUnsavedDraft: () => {
+      if (disabled || momentsAtLimit) return false;
+      return Boolean(
+        newTitle.trim() ||
+          newText.trim() ||
+          newDate.trim() ||
+          newTransition.trim() ||
+          newPhoto !== null
+      );
+    },
+    hasTitle: () => Boolean(newTitle.trim()),
+    savePendingDraft: async () => {
+      const title = newTitle.trim();
+      const text = newText.trim();
+      const date = newDate.trim();
+      const transition = newTransition.trim();
+      const isSealed = newIsSealed && !sealedLocked;
+      const rawUnlockAt = newUnlockAt.trim();
+
+      if (!title) {
+        return { ok: false, error: "Informe um título para o momento." };
+      }
+
+      let unlockAtIso: string | null = null;
+      if (isSealed) {
+        if (!rawUnlockAt) {
+          return {
+            ok: false,
+            error: "Informe a data e hora de abertura da carta lacrada.",
+          };
+        }
+        const parsedDate = new Date(rawUnlockAt);
+        if (Number.isNaN(parsedDate.getTime())) {
+          return {
+            ok: false,
+            error: "Data de abertura da carta lacrada inválida.",
+          };
+        }
+        unlockAtIso = parsedDate.toISOString();
+      }
+
+      const uploadedPhoto = newPhoto;
+      const result = await addMomentAction(storyId, {
+        title,
+        text,
+        date: date || null,
+        transition: transition || null,
+        kind: isSealed ? "SEALED" : "STANDARD",
+        ...(isSealed ? { unlockAt: unlockAtIso } : {}),
+        ...(uploadedPhoto ? { photoMediaId: uploadedPhoto.mediaId } : {}),
+      });
+
+      if (!result.ok) {
+        return { ok: false, error: result.error };
+      }
+
+      const created: CreatorMoment = {
+        id: result.data.momentId,
+        position: result.data.position,
+        kind: isSealed ? "SEALED" : "STANDARD",
+        unlockAt: unlockAtIso,
+        title,
+        text,
+        date: date || null,
+        transition: transition || null,
+        photoUrl: uploadedPhoto?.url ?? null,
+        photoMediaId: uploadedPhoto?.mediaId ?? null,
+      };
+
+      startTransition(() => {
+        onMomentsChange(normalizePositions([...sortedMoments, created]));
+        setNewTitle("");
+        setNewDate("");
+        setNewText("");
+        setNewTransition("");
+        setNewIsSealed(false);
+        setNewUnlockAt("");
+        setNewPhoto(null);
+      });
+
+      return { ok: true };
+    },
+    discardPendingDraft: () => {
+      const orphanedPhotoId = newPhoto?.mediaId ?? null;
+      startTransition(() => {
+        setNewTitle("");
+        setNewDate("");
+        setNewText("");
+        setNewTransition("");
+        setNewIsSealed(false);
+        setNewUnlockAt("");
+        setNewPhoto(null);
+      });
+      if (orphanedPhotoId) {
+        void deleteMediaAction(storyId, orphanedPhotoId);
+      }
+    },
+    focusTitle: () => {
+      titleInputRef.current?.scrollIntoView?.({
+        behavior: "smooth",
+        block: "center",
+      });
+      titleInputRef.current?.focus();
+    },
+  }));
 
   const [addState, addDispatch, isAdding] = useActionState<
     AddMomentFormState,
@@ -851,6 +978,7 @@ export function MomentsEditor({
               Título do momento
             </label>
             <input
+              ref={titleInputRef}
               id={titleId}
               name="title"
               type="text"

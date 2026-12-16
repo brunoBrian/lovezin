@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   type Dispatch,
+  type RefObject,
   type SetStateAction,
 } from "react";
 import type { NarrativeArcActionState } from "@/actions/ai";
@@ -19,7 +20,7 @@ import {
   type MomentosSubStep,
 } from "../creator-steps";
 import type { GalleryVideoInfo } from "../gallery-video-uploader";
-import type { CreatorMoment } from "../moments-editor";
+import type { CreatorMoment, UnsavedMomentHandle } from "../moments-editor";
 import { PlanExcessBanner } from "../plan-excess-banner";
 import type { UploadedPhoto } from "../photo-uploader";
 import { revealStepSection } from "../reveal-step-section";
@@ -83,6 +84,7 @@ export interface MomentosStepProps {
   momentsOverLimitFrom: number | null;
   /** Primeira foto da galeria fora do plano, ou null. */
   galleryOverLimitFrom: number | null;
+  momentDraftRef?: RefObject<UnsavedMomentHandle | null>;
 }
 
 const SUB_STEP_TITLES: Record<MomentosSubStep, string> = {
@@ -245,6 +247,7 @@ export function MomentosStep({
             arcState={props.arcState}
             goToPlans={props.goToPlans}
             overLimitFrom={props.momentsOverLimitFrom}
+            momentDraftRef={props.momentDraftRef}
           />
         ) : (
           <PreparingDraft failed={!isPreparingDraft} />

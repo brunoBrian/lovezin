@@ -293,7 +293,7 @@ describe("Momentos em 3 sub-etapas", () => {
     ).toBeInTheDocument();
   });
 
-  it("mantém o rascunho de novo momento ao trocar de sub-etapa", async () => {
+  it("alerta sobre rascunho de novo momento ao trocar de sub-etapa e mantém o texto se continuar sem salvar", async () => {
     const user = userEvent.setup();
     renderShell();
 
@@ -303,6 +303,15 @@ describe("Momentos em 3 sub-etapas", () => {
       "Primeiro café"
     );
     await user.click(momentosSection().getByRole("button", { name: "Próximo: Galeria" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(/você tem um momento não salvo/i)
+    ).toBeInTheDocument();
+    await user.click(
+      within(dialog).getByRole("button", { name: /continuar sem salvar/i })
+    );
+
     expect(
       screen.queryByRole("textbox", { name: /título do momento/i })
     ).not.toBeInTheDocument();
@@ -313,7 +322,7 @@ describe("Momentos em 3 sub-etapas", () => {
     ).toHaveValue("Primeiro café");
   });
 
-  it("mantém o rascunho de novo momento ao sair de Momentos e voltar", async () => {
+  it("alerta sobre rascunho de novo momento ao sair de Momentos e mantém o texto se continuar sem salvar", async () => {
     const user = userEvent.setup();
     renderShell();
 
@@ -323,6 +332,12 @@ describe("Momentos em 3 sub-etapas", () => {
       "Primeiro café"
     );
     await user.click(screen.getByRole("button", { name: /3\. aparência/i }));
+
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: /continuar sem salvar/i })
+    );
+
     expect(
       screen.queryByRole("textbox", { name: /título do momento/i })
     ).not.toBeInTheDocument();
