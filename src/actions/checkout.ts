@@ -36,7 +36,7 @@ const CheckoutFormSchema = z.object({
 
 /** Active promo codes — maps code (uppercase) to override price in cents. */
 const ACTIVE_PROMOS: Record<string, number> = {
-  TESTE: 1,
+  // TESTE: 1, // Desabilitado temporariamente
 };
 
 const EmailSchema = z.string().trim().email("Informe um e-mail válido.");
