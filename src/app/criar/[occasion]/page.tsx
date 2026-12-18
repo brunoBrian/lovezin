@@ -53,6 +53,11 @@ export default async function CreateStoryPage({
   }
 
   let initialStory: CreatorStoryData | null = null;
+  // Key do criador: segue a história da sessão em qualquer status. Quando o
+  // pagamento é aprovado a história vira PAID e deixa de ser um rascunho
+  // editável (`initialStory` fica null), mas a key não pode mudar: senão o
+  // re-render da rota remonta o criador e apaga a tela de sucesso.
+  let shellKey: string = occasion.id;
 
   const store = await cookies();
   const token = store.get(DRAFT_SESSION_COOKIE)?.value;
@@ -82,6 +87,10 @@ export default async function CreateStoryPage({
         },
       },
     });
+
+    if (existing && existing.occasionId === occasion.id) {
+      shellKey = existing.id;
+    }
 
     if (
       existing &&
@@ -195,7 +204,7 @@ export default async function CreateStoryPage({
   return (
     <main className="min-h-screen bg-cream">
       <StoryCreatorShell
-        key={initialStory?.id ?? occasion.id}
+        key={shellKey}
         mode="create"
         occasion={occasion}
         initialStory={initialStory}
